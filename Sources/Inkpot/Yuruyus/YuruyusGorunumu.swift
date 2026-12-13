@@ -17,15 +17,6 @@ import SwiftUI
 // tekrar", Esc "Kasabaya dön".
 
 extension AksamRenkleri {
-    /// Yürüyüşün gök durakları (tuval): gök `#1A2440 → #2B3A62` %45'e kadar, altında yer
-    /// `#3A4A3E → #26362A`.
-    static let yuruyusGokDuraklari: [Gradient.Stop] = [
-        .init(color: renk(0x1A2440), location: 0), .init(color: renk(0x2B3A62), location: 0.45),
-        .init(color: renk(0x3A4A3E), location: 0.452), .init(color: renk(0x26362A), location: 1),
-    ]
-    /// Bulanık ev siluetleri (tuval): iki kahve tonu.
-    static let yuruyusEvi = renk(0x5E3A2C)
-    static let yuruyusEviKoyu = renk(0x4A3226)
     /// Sorudaki resmin halkası (`#3A3430`); cevapta halka yanık amber olur.
     static let resimHalkasi = renk(0x3A3430)
 }
@@ -102,52 +93,98 @@ private func fareTiklamasi() -> Bool {
 
 // MARK: - Zemin
 
-/// Yürüyüşün tam pencere zemini (`AnaGorunum`): yürüyüş duraklarıyla yıldızlı gök ve ay, ufukta
-/// bulanık ev siluetleri ve iki amber pencere parıltısı (tuvaldeki konumlar, 1440×900'e oranlı).
+/// Yürüyüşün tam pencere zemini (`AnaGorunum`): kasabanın kendisi, odak dışında. Gök, hilal ve yıldızlar
+/// kasabadakiyle aynı ve keskin; ufuktaki şehir (siluet ve yanan pencereleri), açık deniz, rıhtımlar ve
+/// liman suyu `KasabaSahnesi`'nin çizimleriyle, üstüne rıhtım boyunca yanık pencereli cepheler ve
+/// fenerlerin sudaki yansımaları; bu katman bulanıktır (kart önde, kasaba arkada). Altta hafif koyulaşma
+/// kartı ve lamba şeridini öne çıkarır. Tek `Canvas`, girdileri değişmedikçe yeniden çizilmez.
 struct YuruyusSahnesi: View {
-    /// Tuvaldeki ev kutusunun (sol %8, alt %18, 140×180) `box-shadow` kopyaları: kaydırma ve ton.
-    private static let evler: [(dx: CGFloat, dy: CGFloat, koyu: Bool)] = [
-        (0, 0, false), (220, -30, true), (440, 10, false), (820, -20, true), (1040, 20, false),
-    ]
-    /// Pencere parıltıları: evin solundan 50, altından 90 pt; birinci, ikinci ve dördüncü evde.
-    private static let pencereler: [(dx: CGFloat, dy: CGFloat)] = [(0, 0), (220, -30), (820, -20)]
+    /// İçerik alanının pencere solundan uzaklığı (kenar çubuğu ve payları); liman içerik ortasındadır.
+    let icerikSolu: CGFloat
+    /// Uzak şehrin yanan pencere sayısı (`Sehir.yananSayi`), kasabadakiyle aynı.
+    let yananPencere: Int
+    /// Odak dışı bulanıklık (pt).
+    static let bulaniklik: CGFloat = 7
 
     var body: some View {
-        ZStack {
-            YildizliGok(duraklar: AksamRenkleri.yuruyusGokDuraklari)
-            GeometryReader { g in
-                let W = g.size.width, H = g.size.height
-                let sx = W / 1440, s = H / 900
-                // İlk evin sol kenarı ve alt kenarı.
-                let sol = 0.08 * W, alt = H - 0.18 * H
-                ZStack(alignment: .topLeading) {
-                    ZStack(alignment: .topLeading) {
-                        ForEach(Self.evler.indices, id: \.self) { i in
-                            let e = Self.evler[i]
-                            Rectangle()
-                                .fill(e.koyu ? AksamRenkleri.yuruyusEviKoyu : AksamRenkleri.yuruyusEvi)
-                                .frame(width: 140 * s, height: 180 * s)
-                                .position(x: sol + e.dx * sx + 70 * s, y: alt + e.dy * s - 90 * s)
-                        }
+        ZStack(alignment: .topLeading) {
+            YildizliGok(duraklar: AksamRenkleri.kasabaGokDuraklari, ay: .hilal, yildizlar: YildizliGok.aksamYildizlari)
+            Canvas { ctx, boyut in
+                let icerik = CGRect(x: icerikSolu, y: 0, width: max(0, boyut.width - icerikSolu), height: boyut.height)
+                KasabaSahnesi.sehir(&ctx, boyut, yanan: yananPencere)
+                KasabaSahnesi.deniz(&ctx, boyut, icerik: icerik)
+                KasabaSahnesi.liman(ctx, icerik)
+                Self.cepheler(ctx, icerik)
+                Self.fenerler(ctx, icerik)
+            }
+            .blur(radius: Self.bulaniklik)
+            LinearGradient(stops: [.init(color: AksamRenkleri.ortu.opacity(0), location: 0.3),
+                                   .init(color: AksamRenkleri.ortu.opacity(0.38), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// Derinlik adımları (`0,72^n`): uzaktan yakına çizilir, yakın cephe uzaktakini örter.
+    private static let adimlar: [Double] = (0..<10).reversed().map { pow(0.72, Double($0)) }
+
+    /// Rıhtım boyunca bitişik cepheler (kasabanın sıra evlerinin iç kenarında) ve yanık pencereleri.
+    /// Tuğla paleti kasabadan; pencerelerin yanıp yanmadığı adım ve yandan kararlı.
+    private static func cepheler(_ cizim: GraphicsContext, _ r: CGRect) {
+        guard r.width > 0, r.height > 0 else { return }
+        var ctx = cizim
+        ctx.clip(to: Path(r))
+        let L = KasabaDuzeni.liman(genislik: Double(r.width), yukseklik: Double(r.height))
+        let sx = Double(r.width) / 1190, sy = Double(r.height) / 900
+        let ic = 581 * sx - 162.4 * sy
+        let orta = Double(r.midX)
+        for (n, k) in adimlar.enumerated() {
+            let taban = Double(r.minY) + L.taban(k)
+            let w = 168 * sy * k, h = (250 + 40 * Double(n % 3)) * sy * k
+            for yon in [-1.0, 1.0] {
+                let yakin = orta + yon * ic * k
+                let x0 = yon < 0 ? yakin - w : yakin
+                let cephe = CGRect(x: x0, y: taban - h, width: w, height: h)
+                let renk = AksamRenkleri.tuglalar[(n * 2 + (yon < 0 ? 0 : 5)) % AksamRenkleri.tuglalar.count]
+                ctx.fill(Path(cephe), with: .color(renk.opacity(0.92)))
+                // İki kat, iki pencere: sıcak amber ya da sönük.
+                let pw = w * 0.2, ph = h * 0.16
+                for kat in 0..<2 {
+                    for sutun in 0..<2 {
+                        let yanik = (n + kat + sutun + (yon < 0 ? 0 : 1)) % 3 != 0
+                        let px = x0 + w * (sutun == 0 ? 0.2 : 0.6)
+                        let py = taban - h + h * (kat == 0 ? 0.2 : 0.5)
+                        let pencere = Path(CGRect(x: px, y: py, width: pw, height: ph))
+                        ctx.fill(pencere, with: .color(yanik ? AksamRenkleri.yanik : AksamRenkleri.vitrinCamiSonuk))
                     }
-                    .frame(width: W, height: H, alignment: .topLeading)
-                    .blur(radius: 6)
-                    .opacity(0.8)
-                    ZStack(alignment: .topLeading) {
-                        ForEach(Self.pencereler.indices, id: \.self) { i in
-                            let p = Self.pencereler[i]
-                            Circle()
-                                .fill(AksamRenkleri.yanik)
-                                .frame(width: 40 * s, height: 40 * s)
-                                .position(x: sol + p.dx * sx + (50 + 20) * s, y: alt + p.dy * s - (90 + 20) * s)
-                        }
-                    }
-                    .frame(width: W, height: H, alignment: .topLeading)
-                    .blur(radius: 8)
                 }
             }
         }
-        .accessibilityHidden(true)
+    }
+
+    /// Rıhtım fenerleri (kasabadaki yerlerinde): direk, sıcak ışık halesi ve suda aşağı uzanan yansıma.
+    private static func fenerler(_ cizim: GraphicsContext, _ r: CGRect) {
+        guard r.width > 0, r.height > 0 else { return }
+        var ctx = cizim
+        ctx.clip(to: Path(r))
+        let L = KasabaDuzeni.liman(genislik: Double(r.width), yukseklik: Double(r.height))
+        let sy = r.height / 900
+        for f in RihtimFenerleri.yerler(L) {
+            let x = r.minX + f.x, taban = r.minY + f.taban
+            let boy = 130 * sy * f.s
+            ctx.fill(Path(CGRect(x: x - 1.2 * f.s, y: taban - boy, width: 2.4 * f.s, height: boy)),
+                     with: .color(AksamRenkleri.fenerDiregi))
+            let hale = 26 * sy * f.s
+            ctx.fill(Path(ellipseIn: CGRect(x: x - hale, y: taban - boy - hale, width: 2 * hale, height: 2 * hale)),
+                     with: .radialGradient(Gradient(colors: [AksamRenkleri.amberIsilti(0.85), AksamRenkleri.amberIsilti(0)]),
+                                           center: CGPoint(x: x, y: taban - boy), startRadius: 0, endRadius: hale))
+            // Yansıma: rıhtım kenarından suya doğru, fenerin su kenarındaki izdüşümünde dikey ışık sütunu.
+            let suX = r.midX + (x < r.midX ? -1 : 1) * CGFloat(L.kenar(Double(f.s) / 0.93)) * 0.86
+            let ust = taban + 16 * sy * f.s, uzunluk = 70 * sy * f.s
+            ctx.fill(Path(ellipseIn: CGRect(x: suX - 5 * f.s, y: ust, width: 10 * f.s, height: uzunluk)),
+                     with: .linearGradient(Gradient(colors: [AksamRenkleri.amberIsilti(0.55), AksamRenkleri.amberIsilti(0)]),
+                                           startPoint: CGPoint(x: suX, y: ust), endPoint: CGPoint(x: suX, y: ust + uzunluk)))
+        }
     }
 }
 
@@ -184,6 +221,10 @@ struct YuruyusGorunumu: View {
         .onKeyPress(.return) { hatirladimTusu() }
         .onKeyPress(.rightArrow) { hatirladimTusu() }
         .onKeyPress(.leftArrow) { azSonraTusu() }
+        .onKeyPress(.escape) {
+            don()
+            return .handled
+        }
         .onAppear {
             odakta = true
             sestenKendiliginden()
@@ -201,7 +242,11 @@ struct YuruyusGorunumu: View {
         VStack(spacing: o.sutunAraligi) {
             LambaSeridi(lambalar: yuruyus.lambalar, kalan: yuruyus.kalanMetni)
             kartAlani(o)
-            KasabayaDonBaglantisi(eylem: don)
+            // Bitince "kalanlar yarına kalır" yanlış olur ve kartın kendi "Kasabaya dön"üyle yinelenir: yalnız
+            // yürüyüş sürerken (Esc her hâlde döner, `onKeyPress(.escape)`).
+            if !yuruyus.bitti {
+                KasabayaDonBaglantisi(eylem: don)
+            }
         }
         .padding(.vertical, o.dikeyPay)
         .padding(.horizontal, 24)

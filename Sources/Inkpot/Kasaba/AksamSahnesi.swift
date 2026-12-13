@@ -281,7 +281,7 @@ struct KasabaSahnesi: View {
     ] as [(CGFloat, CGFloat)]).map { CGPoint(x: $0.0, y: $0.1) }
 
     /// Körfezin karşı kıyısındaki şehir: siluet ufka oturur; ilk taramada bilinen kelimeler yanan pencereleridir.
-    private static func sehir(_ ctx: inout GraphicsContext, _ b: CGSize, yanan: Int) {
+    static func sehir(_ ctx: inout GraphicsContext, _ b: CGSize, yanan: Int) {
         // Siluet pencerede üst 352, yükseklik 120 (900'lük pencereye oranlı), tam genişlik.
         let sx = b.width / 1440, sy = b.height / 900
         var yol = Path()
@@ -301,7 +301,7 @@ struct KasabaSahnesi: View {
     // MARK: Deniz
 
     /// Ufuktan liman ağzına açık deniz (tam pencere genişliği): ışığı yansıtan degrade ve ince ufuk çizgisi.
-    private static func deniz(_ ctx: inout GraphicsContext, _ b: CGSize, icerik r: CGRect) {
+    static func deniz(_ ctx: inout GraphicsContext, _ b: CGSize, icerik r: CGRect) {
         let liman = KasabaDuzeni.liman(genislik: Double(max(1, r.width)), yukseklik: Double(max(1, r.height)))
         let ufuk = CGFloat(liman.ufuk), agiz = CGFloat(liman.taban(KasabaLimani.agizOlcegi))
         // Rıhtımlar ağızda başlar: deniz bir nokta altına taşar, arada boşluk kalmasın.
@@ -321,7 +321,7 @@ struct KasabaSahnesi: View {
 
     // MARK: Liman
 
-    private static func liman(_ cizim: GraphicsContext, _ r: CGRect) {
+    static func liman(_ cizim: GraphicsContext, _ r: CGRect) {
         guard r.width > 0, r.height > 0 else { return }
         // Kopya bağlam içerik alanına kırpılır: derzler kenar çubuğunun arkasına taşmaz.
         var ctx = cizim

@@ -109,7 +109,7 @@ struct AnaGorunum: View {
                           karanlik: durum.kasabaKaranlik)
                 .transition(.opacity)
         case .yuruyus:
-            YuruyusSahnesi()
+            YuruyusSahnesi(icerikSolu: Self.icerikSolu, yananPencere: Sehir.yananSayi(bilinen: durum.kasabaSehir))
                 .transition(.opacity)
         case .oku:
             ArkaPlan(duzen: .oku)

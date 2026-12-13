@@ -347,7 +347,9 @@ enum EkranGoruntusu {
         let y = durum.yuruyus
         FileHandle.standardError.write(Data(("ekran: yürüyüş kart \(kartlar.count) yön \(yon.rawValue) "
             + "şimdiki \(y?.simdiki?.lemma ?? "yok") gösterildi \(y?.gosterildi ?? false) "
-            + "yanan \(y?.lambalar.filter { $0 }.count ?? 0) bitti \(y?.bitti ?? false)\n").utf8))
+            + "yanan \(y?.lambalar.filter { $0 }.count ?? 0) bitti \(y?.bitti ?? false) "
+            + "zemin kasaba (şehir penceresi \(Sehir.yananSayi(bilinen: durum.kasabaSehir)), "
+            + "fener \(RihtimFenerleri.olcekler.count * 2), bulanıklık \(Int(YuruyusSahnesi.bulaniklik)))\n").utf8))
     }
 
     /// `kart-uzun`: CI ekranı 1280×800 pencereyi almıyor (677 pt). Okuyucu ve kart, ekranla
