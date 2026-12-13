@@ -34,7 +34,10 @@ import Testing
         #expect(f.baloncuk == nil)
         // Fare ayrılıp yeniden gelince normal davranış.
         f.sozcuk(3, false, resimli: true)
-        await bekle(80)
+        // Ayrılış (30 ms) gerçekten işlensin: CI yükünde sabit bekleme yetmeyebilir; erken yeniden giriş
+        // ayrılışı iptal eder ve kapalı hâl sürer.
+        await gelene { f.ustunde == nil }
+        #expect(f.ustunde == nil)
         f.sozcuk(3, true, resimli: true)
         await gelene { f.baloncuk == 3 }
         #expect(f.baloncuk == 3)
@@ -56,7 +59,10 @@ import Testing
         #expect(f.baloncuk == nil)
         // Ayrılıp yeniden gelince yine açılır.
         f.sozcuk(3, false, resimli: true)
-        await bekle(80)
+        // Ayrılış (30 ms) gerçekten işlensin: CI yükünde sabit bekleme yetmeyebilir; erken yeniden giriş
+        // ayrılışı iptal eder ve kapalı hâl sürer.
+        await gelene { f.ustunde == nil }
+        #expect(f.ustunde == nil)
         f.sozcuk(3, true, resimli: true)
         await gelene { f.baloncuk == 3 }
         #expect(f.baloncuk == 3)

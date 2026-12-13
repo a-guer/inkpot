@@ -150,7 +150,7 @@ struct OkunanVurgusu: View {
     }
 }
 
-/// Sözcüğün üstündeki yuvarlak resim, renk halkasıyla. `AkisDuzeni` yerleştirir ve boyutunu önerir (çakışmada
+/// Sözcüğün üstündeki yuvarlak resim. `AkisDuzeni` yerleştirir ve boyutunu önerir (çakışmada
 /// küçülebilir; sıfır önerilirse gizlidir). Tıklama ve fare sözcükle aynıdır; tek tıklama hedefi.
 /// Saydamlık kelimenin durumundan (`resimSaydamligi`, K2: oturan kelimede 0,55); değişim yay ile,
 /// "Hareketi azalt"ta solma.
@@ -160,17 +160,11 @@ struct SozcukResmi: View {
     let tikla: () -> Void
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
-    /// Renk halkası (`halkaRengi`, kartla aynı dil); nötr sözcükte kâğıt halka kalır.
-    private var halkaDolgusu: AnyShapeStyle? {
-        let halka = SozcukGorunumu.halka(parca)
-        return halka == .notr ? nil : Tema.Renk.halkaDolgusu(halka)
-    }
-
     var body: some View {
         GeometryReader { g in
             let boyut = g.size.width.rounded()
             if boyut >= 8 {
-                SVGResmi(parca.resim, boyut: boyut, yerTutucu: false, halka: halkaDolgusu)
+                SVGResmi(parca.resim, boyut: boyut, yerTutucu: false)
                     .contentShape(Circle())
                     .onHover { fare.resim(parca.id, $0) }
                     .onTapGesture {

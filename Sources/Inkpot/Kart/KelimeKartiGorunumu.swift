@@ -1079,7 +1079,7 @@ private struct DahaFazlaBolumu: View {
             } icon: {
                 Image(systemName: "exclamationmark.triangle")
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Tema.Renk.sayilamaz)
+                    .foregroundStyle(Tema.Renk.soluk)
                     .accessibilityHidden(true)
             }
             .symbolRenderingMode(.hierarchical)
@@ -1103,7 +1103,8 @@ private struct DahaFazlaBolumu: View {
 // MARK: - Kasaba satırı
 
 /// Kartın "kasabada nerede" satırı (metin çekirdekten, `kartYeriSatiri`): 13 pt soluk yazı, vurgu ("a/an",
-/// "some" ya da parçacık) Fraunces italik ve yerin renginde; simge SF Symbol, yerin renginde.
+/// "some" ya da parçacık) Fraunces italik ve yerin renginde (köşe başında "a/an" mavi, "some" kehribar);
+/// simge SF Symbol, yerin renginde (köşe başında iki renk).
 private struct KasabaSatiri: View {
     let satir: KartYeriSatiri
     /// Yerin rengi: sıralarda ve köşe başında sayılabilirlik, limanda düzensiz fiilin moru; yoksa soluk.
@@ -1138,11 +1139,32 @@ private struct KasabaSatiri: View {
     }
 
     private var metin: Text {
+        // Köşe başı (iki türlü): satırdaki "a/an" ve "some" kendi renginde (`HalkaIsareti` gibi).
+        if renk == .ikili { return Self.ikiRenkli(satir.onEk + (satir.vurgu ?? "") + satir.sonEk) }
         guard let vurgu = satir.vurgu else { return Text(verbatim: satir.onEk + satir.sonEk) }
-        let v = Text(verbatim: vurgu)
-            .font(Tema.Yazi.baslik(15, agirlik: 500, italik: true))
-            .foregroundStyle(renk.map(Tema.Renk.halkaTonu) ?? Tema.Renk.murekkep)
+        let v = Self.vurgulu(vurgu, renk.map(Tema.Renk.halkaTonu) ?? Tema.Renk.murekkep)
         return Text("\(Text(verbatim: satir.onEk))\(v)\(Text(verbatim: satir.sonEk))")
+    }
+
+    private static func vurgulu(_ metin: String, _ renk: Color) -> Text {
+        Text(verbatim: metin)
+            .font(Tema.Yazi.baslik(15, agirlik: 500, italik: true))
+            .foregroundStyle(renk)
+    }
+
+    /// "a/an" sayılabilir mavisinde, "some" sayılamaz kehribarında vurgulu; gerisi düz.
+    private static func ikiRenkli(_ metin: String) -> Text {
+        let isaretler: [(String, Color)] = [("a/an", Tema.Renk.sayilabilir), ("some", Tema.Renk.sayilamaz)]
+        var sonuc = Text(verbatim: "")
+        var kalan = metin[...]
+        while true {
+            let adaylar = isaretler.compactMap { aday in kalan.range(of: aday.0).map { ($0, aday.1) } }
+            guard let ilk = adaylar.min(by: { $0.0.lowerBound < $1.0.lowerBound }) else { break }
+            let duz = Text(verbatim: String(kalan[..<ilk.0.lowerBound]))
+            sonuc = Text("\(sonuc)\(duz)\(vurgulu(String(kalan[ilk.0]), ilk.1))")
+            kalan = kalan[ilk.0.upperBound...]
+        }
+        return Text("\(sonuc)\(Text(verbatim: String(kalan)))")
     }
 }
 
