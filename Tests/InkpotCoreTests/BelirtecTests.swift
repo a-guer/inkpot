@@ -23,3 +23,10 @@ import Testing
     #expect(t.filter(\.kelimeMi).map(\.metin) == ["kat", "huis"])
     #expect(t.map(\.metin).joined() == "‘kat’ huis’ ")
 }
+
+@Test func kisaltmaVeIyelikBelirtecleri() {
+    let t = belirtecle("I'm sure Ayşe's kids' toys don't fit.")
+    #expect(t.filter(\.kelimeMi).map(\.metin) == ["I'm", "sure", "Ayşe's", "kids", "toys", "don't", "fit"])
+    let kids = t.firstIndex { $0.metin == "kids" }!
+    #expect(!t[kids + 1].kelimeMi && t[kids + 1].metin.hasPrefix("'"))
+}

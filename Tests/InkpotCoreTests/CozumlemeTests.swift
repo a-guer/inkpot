@@ -3,29 +3,63 @@ import Foundation
 @testable import InkpotCore
 
 /// Sıkı biçim: her sözcük tek dize "i:lemma|kod[|#anlamNo][|>bagli]".
-private let gecerli = #"{"s":["0:ayşe|o","1:opbellen|f|>3","2:moeder|de","3:opbellen|f"]}"#
+private let gecerli = #"{"s":["0:ayşe|o","1:opbellen|f|>3","2:mother|c","3:opbellen|f"]}"#
 
 private let belirtecler = belirtecle("Ayşe belt moeder op")
 
 @Test func ayrilabilirFiilBaglanir() throws {
     let c = try Cozumleme.ayristir(gecerli, kelimeSayisi: 4)
     #expect(c.anahtar(3) == KelimeAnahtari(lemma: "opbellen", anlamNo: 1))
-    #expect(c.anahtar(2) == KelimeAnahtari(lemma: "moeder", anlamNo: 1))
+    #expect(c.anahtar(2) == KelimeAnahtari(lemma: "mother", anlamNo: 1))
     #expect(c.anahtar(9) == nil)
     #expect(c.sozcukler[1].bagli == 3)
     #expect(c.sozcukler[3].bagli == nil)
 }
 
 @Test func kodlarAlanlaraCevrilir() throws {
-    let j = #"{"s":["0:huis|het","1:bank|de|#2","2:lopen|f","3:groot|s","4:snel|z","5:de|w","6:utrecht|o","7:drie|n","8:hè|x","9:mensen|i"]}"#
+    let j = #"{"s":["0:house|c","1:bank|c|#2","2:walk|f","3:big|s","4:fast|z","5:the|w","6:london|o","7:three|n","8:hmm|x","9:water|u"]}"#
     let c = try Cozumleme.ayristir(j, kelimeSayisi: 10)
     let s = c.sozcukler
     #expect(s.map(\.i) == Array(0..<10))
-    #expect(s[0] == SozcukCozumu(i: 0, lemma: "huis", tur: .isim, sayilabilirlik: .c, anlamNo: 1, bagli: nil))
+    #expect(s[0] == SozcukCozumu(i: 0, lemma: "house", tur: .isim, sayilabilirlik: .c, anlamNo: 1, bagli: nil))
     #expect(s[1] == SozcukCozumu(i: 1, lemma: "bank", tur: .isim, sayilabilirlik: .c, anlamNo: 2, bagli: nil))
     #expect(s[2...8].map(\.tur) == [.fiil, .sifat, .zarf, .islev, .ozelAd, .sayi, .diger])
     #expect(s[2...8].allSatisfy { $0.sayilabilirlik == nil })
-    #expect(s[9].tur == .isim && s[9].sayilabilirlik == nil)
+    #expect(s[9].tur == .isim && s[9].sayilabilirlik == .u)
+}
+
+@Test func ingilizceKodlar() throws {
+    let j = #"{"s":["0:advice|u","1:child|c","2:coffee|cu","3:go|fd","4:walk|f"]}"#
+    let s = try Cozumleme.ayristir(j, kelimeSayisi: 5).sozcukler
+    #expect(s.map(\.tur) == [.isim, .isim, .isim, .fiil, .fiil])
+    #expect(s.map(\.sayilabilirlik) == [.u, .c, .cu, nil, nil])
+    #expect(s.map(\.duzensiz) == [false, false, false, true, false])
+    // Tüm kodlar yanıt metninden geri okunur.
+    #expect(try Cozumleme.ayristir(Cozumleme.yanitMetni(s), kelimeSayisi: 5).sozcukler == s)
+    #expect(Cozumleme.yanitMetni(s).contains("3:go|fd"))
+}
+
+@Test func phrasalBagi() throws {
+    let j = #"{"s":["0:she|w","1:pick up|f|>4","2:the|w","3:kid|c","4:pick up|f"]}"#
+    let c = try Cozumleme.ayristir(j, kelimeSayisi: 5)
+    #expect(c.anahtar(4) == KelimeAnahtari(lemma: "pick up", anlamNo: 1))
+    #expect(c.anahtar(1) == KelimeAnahtari(lemma: "pick up", anlamNo: 1))
+    #expect(KelimeAnahtari(lemma: "pick up", anlamNo: 1).phrasalMi)
+    let sayim = SayfaSayimi(c)
+    #expect(sayim.icerik[KelimeAnahtari(lemma: "pick up", anlamNo: 1)] == 1)
+    #expect(sayim.islev == 2)
+}
+
+@Test func eskiHollandacaKodReddedilir() {
+    #expect(throws: YZHatasi.bicim) { try Cozumleme.ayristir(#"{"s":["0:huis|het"]}"#, kelimeSayisi: 1) }
+    #expect(throws: YZHatasi.bicim) { try Cozumleme.ayristir(#"{"s":["0:huis|de"]}"#, kelimeSayisi: 1) }
+    #expect(throws: YZHatasi.bicim) { try Cozumleme.ayristir(#"{"s":["0:huis|i"]}"#, kelimeSayisi: 1) }
+}
+
+@Test func sistemIstemiIngilizce() {
+    #expect(Cozumleme.sistem.contains("İngilizce"))
+    #expect(!Cozumleme.sistem.contains("de ya da het"))
+    #expect(Cozumleme.sistem.contains("1:pick up|f|>4"))
 }
 
 @Test func siraNumarayaGoreDuzelir() throws {
@@ -67,15 +101,28 @@ private let belirtecler = belirtecle("Ayşe belt moeder op")
     #expect(throws: YZHatasi.bicim) { try Cozumleme.ayristir(#"{"s":["0:a|z|#0"]}"#, kelimeSayisi: 1) }
 }
 
+@Test func phrasalBolunmusSayfadaLemmaKorunur() async throws {
+    // Tam sayfa bozuk yanıtlanır; yarılar ayrı çözülünce bağ yitse de iki belirteç aynı lemmayla döner.
+    let metin = "She picked the kids up. Tom ran to the shop and he bought some milk."
+    let b = belirtecle(metin)
+    let yari1 = #"{"s":["0:she|w","1:pick up|f","2:the|w","3:kid|c","4:pick up|f"]}"#
+    let yari2 = #"{"s":["0:tom|o","1:run|fd","2:to|w","3:the|w","4:shop|c","5:and|w","6:he|w","7:buy|fd","8:some|w","9:milk|u"]}"#
+    let g = SahteGonderici([.success("bozuk"), .success("bozuk"), .success(yari1), .success(yari2)])
+    let c = try await Cozumleme.coz(belirtecler: b, gonderici: g)
+    #expect(c.sozcukler.count == 15)
+    #expect(c.sozcukler[1].lemma == "pick up" && c.sozcukler[4].lemma == "pick up")
+    #expect(c.anahtar(4) == KelimeAnahtari(lemma: "pick up", anlamNo: 1))
+}
+
 @Test func istekBicimi() throws {
-    let i = Cozumleme.istek(belirtecler: belirtecle("Het regent."))
+    let i = Cozumleme.istek(belirtecler: belirtecle("It rains."))
     #expect(i.model == "claude-haiku-5-5")
     #expect(i.dusunme == true)
     #expect(i.efor == "low")
     #expect(i.maxTokens == 16000)
     #expect(i.zamanAsimi == Cozumleme.zamanAsimi)
-    #expect(i.kullanici.contains("0:Het 1:regent"))
-    #expect(i.kullanici.contains("Het regent."))
+    #expect(i.kullanici.contains("0:It 1:rains"))
+    #expect(i.kullanici.contains("It rains."))
     let json = String(decoding: try JSONEncoder().encode(i), as: UTF8.self)
     #expect(json.contains("json_schema"))
     #expect(json.contains("additionalProperties"))

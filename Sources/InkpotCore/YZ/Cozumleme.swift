@@ -41,14 +41,17 @@ public enum Cozumleme {
     static let enKisaBolunen = 8
 
     static let sistem = """
-    Sen bir Hollandaca dil çözümleyicisisin. Kullanıcı, bir okuma sayfasındaki sözcükleri "numara:sözcük" biçiminde ve ardından özgün metni verir. Her numara için "s" dizisine, sırayla, tek bir kısa dize yaz; numara atlama, ekleme ya da yineleme.
+    Sen bir İngilizce dil çözümleyicisisin. Kullanıcı, bir okuma sayfasındaki sözcükleri "numara:sözcük" biçiminde ve ardından özgün metni verir. Her numara için "s" dizisine, sırayla, tek bir kısa dize yaz; numara atlama, ekleme ya da yineleme.
 
     Dize biçimi: numara:lemma|kod  ve gerekirse ekler:  |#anlamNo  |>bağlı
-    - lemma: sözcüğün sözlük biçimi, küçük harfle. Fiillerde mastar (regent → regenen), isimlerde tekil (huizen → huis), sıfatlarda yalın biçim (grote → groot). Çekimli ya da kısaltılmış biçimleri sözlük biçimine indir.
-    - kod: isimlerde artikel: de ya da het (artikeli belirsiz isimde i). Diğerleri: f fiil, s sıfat, z zarf, w işlev sözcüğü (de, het, en, naar, ik, die …), o özel ad (kişi, yer, kurum), n sayı, x diğer.
-    - |#anlamNo: yalnızca birbiriyle ilgisiz anlamları olan sözcüklerde ve bağlama uyan anlam 1 değilse (örn. bank: 1 sıra, 2 banka → |#2). Aynı anlamın yakın kullanımları için hiç yazma.
-    - |>bağlı: ayrılabilen fiillerde yalnız fiil sözcüğünün dizesinde, ayrık parçacığın numarası. Parçacığın dizesinde lemma yine fiilin mastarıdır, eki yoktur.
-    Örnek: "Ayşe belt haar moeder op." → "0:ayşe|o", "1:opbellen|f|>4", "2:haar|w", "3:moeder|de", "4:opbellen|f"
+    - lemma: sözcüğün sözlük biçimi, küçük harfle. Fiillerde mastar (went → go), isimlerde tekil (children → child), sıfatlarda yalın biçim. Çekimli ya da kısaltılmış biçimleri sözlük biçimine indir. Yazım varyantları tek lemmaya iner ve Amerikan yazımı kanoniktir (colour → color, travelling → travel).
+    - kod, isimlerde: c sayılabilir, u sayılamaz, cu iki türlü kullanılan isim. Sayılabilirlik anlama bağlıdır: bu bağlamdaki anlam sayılabilirse c, sayılamazsa u yaz; cu yalnız gerçekten karar veremezsen. Aynı sözcüğün sayılabilirliğe göre ayrışan anlamlarını ayrı anlam say (paper: malzeme u, #1; gazete c, #2).
+    - kod, diğerleri: f düzenli fiil, fd düzensiz fiil (lemma mastar), s sıfat, z zarf, w işlev sözcüğü (the, a, of, to, I, which …; be/have/do/will/can gibi yardımcı fiiller yardımcı kullanımda da w), o özel ad (kişi, yer, kurum), n sayı, x diğer.
+    - Kısaltmalar (don't, I'm, she'd) tek sözcüktür: w yaz, lemma açık biçimdir (don't → do not). İyelik eki ('s) sözcüğe yapışık kalır, lemma kök isimdir (Ayşe's → ayşe).
+    - Yardımcı kullanımdaki fiil w olur; asıl fiil kullanımı normal fiil kodunu ve aynı anlamı taşır.
+    - |#anlamNo: yalnızca birbiriyle ilgisiz ya da sayılabilirliğe göre ayrışan anlamları olan sözcüklerde ve bağlama uyan anlam 1 değilse (örn. bank: 1 kıyı, 2 banka → |#2). Aynı anlamın yakın kullanımları için hiç yazma.
+    - Phrasal verb: lemma iki kelimelik biçimdir (pick up). Fiil sözcüğünün dizesine |>N ile parçacığın numarasını ekle; parçacığın dizesinde lemma yine aynıdır (pick up), eki yoktur. Bitişik kullanımda da (pick up the kids) ikisi aynı lemmayı taşır. Fiilsiz edat/zarf kullanımı phrasal sayılmaz.
+    Örnek: "She picked the kids up." → "0:she|w", "1:pick up|f|>4", "2:the|w", "3:kid|c", "4:pick up|f"
     Yalnızca şemaya uyan JSON döndür.
     """
 
@@ -72,15 +75,17 @@ public enum Cozumleme {
 
     // MARK: Sıkı biçim
 
-    private static let kodlar: [String: (SozcukTuru, Sayilabilirlik?)] = [
-        "de": (.isim, .c), "het": (.isim, .c), "i": (.isim, nil), "f": (.fiil, nil), "s": (.sifat, nil),
-        "z": (.zarf, nil), "w": (.islev, nil), "o": (.ozelAd, nil), "n": (.sayi, nil), "x": (.diger, nil),
+    private static let kodlar: [String: (SozcukTuru, Sayilabilirlik?, Bool)] = [
+        "c": (.isim, .c, false), "u": (.isim, .u, false), "cu": (.isim, .cu, false),
+        "f": (.fiil, nil, false), "fd": (.fiil, nil, true), "s": (.sifat, nil, false),
+        "z": (.zarf, nil, false), "w": (.islev, nil, false), "o": (.ozelAd, nil, false),
+        "n": (.sayi, nil, false), "x": (.diger, nil, false),
     ]
 
-    private static func kod(_ tur: SozcukTuru, _ sayilabilirlik: Sayilabilirlik?) -> String {
+    private static func kod(_ tur: SozcukTuru, _ sayilabilirlik: Sayilabilirlik?, _ duzensiz: Bool) -> String {
         switch tur {
-        case .isim: sayilabilirlik != nil ? "de" : "i"
-        case .fiil: "f"
+        case .isim: (sayilabilirlik ?? .c).rawValue
+        case .fiil: duzensiz ? "fd" : "f"
         case .sifat: "s"
         case .zarf: "z"
         case .islev: "w"
@@ -93,7 +98,7 @@ public enum Cozumleme {
     /// Çözümün sıkı biçimdeki yanıt metni (sınamalar ve boy ölçümü için).
     static func yanitMetni(_ sozcukler: [SozcukCozumu]) -> String {
         let ogeler = sozcukler.map { s in
-            var d = "\(s.i):\(s.lemma)|\(kod(s.tur, s.sayilabilirlik))"
+            var d = "\(s.i):\(s.lemma)|\(kod(s.tur, s.sayilabilirlik, s.duzensiz))"
             if s.anlamNo != 1 { d += "|#\(s.anlamNo)" }
             if let b = s.bagli { d += "|>\(b)" }
             return d
@@ -110,7 +115,7 @@ public enum Cozumleme {
               let i = Int(d[..<iki].trimmingCharacters(in: .whitespaces)) else { return nil }
         let alanlar = d[d.index(after: iki)...].split(separator: "|", omittingEmptySubsequences: false)
             .map { $0.trimmingCharacters(in: .whitespaces) }
-        guard alanlar.count >= 2, !alanlar[0].isEmpty, let (tur, sayilabilirlik) = kodlar[alanlar[1]] else { return nil }
+        guard alanlar.count >= 2, !alanlar[0].isEmpty, let (tur, sayilabilirlik, duzensiz) = kodlar[alanlar[1]] else { return nil }
         var anlamNo = 1
         var bagli: Int?
         for ek in alanlar.dropFirst(2) {
@@ -122,7 +127,7 @@ public enum Cozumleme {
                 bagli = Int(ek.dropFirst())
             }
         }
-        return SozcukCozumu(i: i, lemma: alanlar[0].lowercased(), tur: tur, sayilabilirlik: sayilabilirlik,
+        return SozcukCozumu(i: i, lemma: alanlar[0].lowercased(), tur: tur, sayilabilirlik: sayilabilirlik, duzensiz: duzensiz,
                             anlamNo: anlamNo, bagli: bagli)
     }
 

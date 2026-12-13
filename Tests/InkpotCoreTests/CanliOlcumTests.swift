@@ -95,7 +95,7 @@ import FoundationNetworking
         var sorunlar: [String] = []
         if dizi.count != n { sorunlar.append("kayıt sayısı \(dizi.count), beklenen \(n)") }
         var iler: [Int] = []
-        let kodlar: Set<String> = ["de", "het", "i", "f", "s", "z", "w", "o", "n", "x"]
+        let kodlar: Set<String> = ["c", "u", "cu", "f", "fd", "s", "z", "w", "o", "n", "x"]
         for d in dizi {
             let iki = d.split(separator: ":", maxSplits: 1)
             guard iki.count == 2, let i = Int(iki[0]) else { sorunlar.append("numarasız kayıt: \(d)"); continue }
