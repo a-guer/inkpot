@@ -295,8 +295,9 @@ private let natteMaandag1 = elle("""
                                        kelimeSayisi: belirtecle(kolay.metin).filter(\.kelimeMi).count)
         }
 
-        let siklik = try SiklikListesi.yukle(svgKlasoru.deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("veri/siklik/nl-siklik.txt"))
+        // Örnek kitaplık Görev 11'de İngilizceye geçene dek Hollandacadır; İngilizce liste onun lemmalarını
+        // tanımaz. Kolaylaştırmanın indiği kelimelerden kurulan liste: hepsi tarama eşiğinin (2000) altında.
+        let siklik = SiklikListesi(metin: kolay.cozum.sozcukler.map(\.lemma).joined(separator: "\n"))
         let defter = OgrenmeDefteri(depo: depo, saat: { simdi }, takvim: takvim)
         try await defter.yukle(kelimeler: await depo.kelimeler())
         let anlik = await defter.anlik()
@@ -336,7 +337,7 @@ private let natteMaandag1 = elle("""
     /// çizimler örnek çizimlerden. İki kurulum aynı lemmaları verir.
     @Test func kalabalikKoy() async throws {
         let siklik = try SiklikListesi.yukle(svgKlasoru.deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("veri/siklik/nl-siklik.txt"))
+            .deletingLastPathComponent().appendingPathComponent("veri/siklik/en-siklik.txt"))
         let simdi = Date(timeIntervalSince1970: 1_765_000_000)
 
         func kur() async throws -> (ornek: [KoyKelimesi], koy: [KoyKelimesi], depo: Depo, kok: URL) {

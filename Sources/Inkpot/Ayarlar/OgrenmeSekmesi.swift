@@ -37,7 +37,7 @@ struct OgrenmeSekmesi: View {
             } header: {
                 Text("Öğrenme")
             } footer: {
-                Text("Sıklık listesi: Hermit Dave, FrequencyWords (OpenSubtitles 2018), CC BY-SA 4.0 · süzgeç: OpenTaal")
+                Text("Sıklık listesi: Hermit Dave, FrequencyWords (OpenSubtitles 2018), CC BY-SA 4.0 · süzgeç: SCOWL · lemma: 12dicts")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

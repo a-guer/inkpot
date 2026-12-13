@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Hollandaca sıklık listesini üretir (veri/siklik/nl-siklik.txt).
+"""İngilizce sıklık listesini üretir (veri/siklik/en-siklik.txt).
 
 Kullanım: python3 -I scripts/siklik-uret.py veri/siklik [--katlamalar] [--girdi=<klasör>]
 
-1. Sabit işlem adreslerinden üç dosyayı yeni bir geçici klasöre indirir, sha256 doğrular.
+1. Sabit adreslerden üç dosyayı yeni bir geçici klasöre indirir, sha256 doğrular.
    --girdi: daha önce indirilmiş üç dosya bu klasörden okunur (aynı sha256 denetimiyle; ağ yok).
-2. Biçim süzgeci (OpenTaal'da tam küçük biçimle bulunur, haric.txt'de değildir).
-3. Çekimli biçimleri lemmaya katlar (duzensiz.tsv, sonra düzenli kurallar).
-4. İlk 20.000 kelimeyi sıklık sırasıyla yazar; bant örneklerini yazdırır.
+2. Biçim süzgeci: SCOWLv2 (en_US + en_GB, boyut <= 60) içinde tam küçük biçimle bulunur, haric.txt'de değildir.
+3. Çekimli biçimleri lemmaya katlar: SCOWL/VarCon İngiliz -> Amerikan yazımı, duzensiz.tsv, 12dicts 2+2+3lem
+   (yalnız çekimler), düzenli kurallar.
+4. Lemma sayıları biçimlerin sayılarının toplamıdır; ilk 20.000 lemmayı sıklık sırasıyla yazar, bant örneklerini
+   yazdırır.
 Yalnız standart kütüphane. --katlamalar: katlanan çiftlerin ilk 400'ünü de yazdırır.
 """
 import hashlib
@@ -18,39 +20,40 @@ import sys
 import tempfile
 import unicodedata
 import urllib.request
+import zipfile
 from datetime import datetime, timezone
 
 FW = "525f9b560de45753a5ea01069454e72e9aa541c6"
-OT = "b250510dda431785f962019167d1415198ff3905"
+SCOWL = "7e99edab8e32f9f9ea2b15f249ca8d4d67237410"  # en-wl/wordlist rel-2026.02.25
 GIRDILER = [
-    ("nl_50k.txt",
-     f"https://raw.githubusercontent.com/hermitdave/FrequencyWords/{FW}/content/2018/nl/nl_50k.txt",
-     "099bd0c27b514d54284360ad9ce2b4ef7b6903b22e848b67ab10f6aa2adb4baa"),
-    ("wordlist.txt",
-     f"https://raw.githubusercontent.com/OpenTaal/opentaal-wordlist/{OT}/wordlist.txt",
-     "12e5fb5e3c73840b583b30016926d1f63a75e9bf1652a3a6634b2ba7c49ad7be"),
-    ("basiswoorden-gekeurd.txt",
-     f"https://raw.githubusercontent.com/OpenTaal/opentaal-wordlist/{OT}/elements/basiswoorden-gekeurd.txt",
-     "28af5de8297e4ebcd94d6cf8fafa1fd02a4b88820147f24cc33227e40ab8a704"),
+    ("en_50k.txt",
+     f"https://raw.githubusercontent.com/hermitdave/FrequencyWords/{FW}/content/2018/en/en_50k.txt",
+     "5351ff405b1126ef555791dd4d9798a48e3e9a501a9fc481a9da957752cfb458"),
+    ("scowl-pre.txt",
+     f"https://raw.githubusercontent.com/en-wl/wordlist/{SCOWL}/data/scowl-pre.txt",
+     "c4f5cfaabce46bc6fe151c2aa29b121425aa045a14166ed6daaffe2cc872f0f3"),
+    ("12dicts-6.0.2.zip",
+     "https://downloads.sourceforge.net/project/wordlist/12Dicts/6.0/12dicts-6.0.2.zip",
+     "64ac1d35acb66b550c7ebc56e080b62e0bad8f5984d72059dc2e05ac48780e52"),
 ]
+LEM_YOLU = "Lemmatized/2+2+3lem.txt"
 HEDEF = 20_000
+# -ing biçimi çoğulu en az bu oranda geçiyorsa ad olarak da kullanılır (feeling 0,35; wedding 0,046; evening 0,025;
+# going 0,0002): asıl lemmasına ve kendine sayılır.
+ING_COGUL_ORANI = 0.015
+SCOWL_BOYUT = 60
 BANTLAR = [(1, 500), (501, 1000), (1001, 2000), (2001, 3000), (3001, 4000),
            (4001, 6000), (6001, 8000), (8001, 11000), (11001, 15000), (15001, 20000)]
-BICIM = re.compile(r"[a-zà-ÿ][a-zà-ÿ'-]*")
-HARF = re.compile(r"[a-zà-ÿ]")
+BICIM = re.compile(r"[a-z][a-z'-]*")
+HARF = re.compile(r"[a-z]")
 UNLU = "aeiou"
-UNLUDEN_SONRA_CIFT = {"aa": "a", "ee": "e", "oo": "o", "uu": "u"}
-IKILI_UNLU = {"aa", "ee", "oo", "uu", "ie", "oe", "eu", "ui", "ei", "ou", "au"}
-# Katlama yalnız lemma yeterince sıkken kabul edilir: "het"->"heten" gibi yanlışları keser.
-SIRA_CARPAN, SIRA_PAYI, ORAN = 3, 200, 8
-# OpenTaal temel listesinde olmayan biçim (gewone, klopt, uitgenodigd) zaten çekimlidir: lemma yalnız temel listede ve
-# kaynakta olmalı, sırası en çok GEVSEK_CARPAN * sıra + GEVSEK_PAY, en az sıra / GEVSEK_ORAN olabilir.
-GEVSEK_CARPAN, GEVSEK_PAY, GEVSEK_ORAN = 30, 3000, 80
-# Ayrılabilen fiil ön ekleri (opgeslagen, uitgenodigd) ve bitişik ön ekler (verklaard, betaald).
-AYRILAN = ("aan af bij binnen buiten door in mee na om onder op over terug toe uit vast voor weg neer los samen "
-           "tegen thuis rond achter open dicht kapot vrij mis klaar goed schoon dood kwijt teleur voorbij heen "
-           "terecht omhoog omlaag plaats deel stil vooruit achteruit").split()
-BITISIK = ("be", "ver", "ont", "her", "er")
+
+# SCOWL satırında yazım bilgisi: A Amerikan, B/Z İngiliz, C Kanada, D Avustralya, _ diğer; ardından düzey.
+YAZIM_SOZCUGU = re.compile(r"[ABZCD_][.=?v~V\-@x]?|\{\d+\}|\+")
+TURETILMIS_YAZIM = re.compile(r"[ABZCD_]*[.=?v~V\-@x]?")
+DUZEY = {"": 0, ".": 1, "=": 2, "?": 3, "v": 4, "~": 5, "V": 6, "-": 7, "@": 8, "x": 9}
+BOLGE = {"US", "GB", "CA", "AU"}
+ISARET = "*-@~!†"
 
 
 def nfc(s):
@@ -68,7 +71,8 @@ def dogrula(yol, ad, sha):
 def indir(klasor):
     for ad, url, sha in GIRDILER:
         yol = os.path.join(klasor, ad)
-        with urllib.request.urlopen(url, timeout=120) as r, open(yol, "wb") as f:
+        istek = urllib.request.Request(url, headers={"User-Agent": "siklik-uret"})
+        with urllib.request.urlopen(istek, timeout=300) as r, open(yol, "wb") as f:
             f.write(r.read())
         dogrula(yol, ad, sha)
 
@@ -83,268 +87,388 @@ def satirlar(yol):
         return [nfc(s.rstrip("\n")) for s in f]
 
 
-def oku_kume(yol):
-    return {s for s in satirlar(yol) if s}
-
-
 def oku_haric(yol):
     return {s.strip().lower() for s in satirlar(yol) if s.strip() and not s.startswith("#")}
 
 
-def oku_duzensiz(yol):
-    tablo = {}
+def _duzensiz_satirlari(yol):
     for s in satirlar(yol):
-        if not s.strip() or s.startswith("#"):
+        if s.strip() and not s.startswith("#"):
+            sutunlar = s.split("\t")
+            yield sutunlar[0], sutunlar[1], sutunlar[2:] == ["+"]
+
+
+def oku_duzensiz(yol):
+    """biçim -> lemma."""
+    return {bicim: lemma for bicim, lemma, _ in _duzensiz_satirlari(yol)}
+
+
+def oku_duzensiz_ikili(yol):
+    """Üçüncü sütunu '+' olan biçimler: lemmasına ve kendine sayılır (left: leave + left)."""
+    return {bicim for bicim, _, ikili in _duzensiz_satirlari(yol) if ikili}
+
+
+# --- SCOWLv2 (data/scowl-pre.txt) ---
+
+class Scowl:
+    """kume: boyut <= 60 en_US ya da en_GB kelimeleri (küçük harfli olanlar). buyuk: büyük harfle yazılan genel
+    kelimeler (gün, ay, millet adı; kişi, yer, marka adı değil), küçük harf -> özgün yazım. gb_us: İngiliz yazımı ->
+    Amerikan (aynı grup ve sözcük türünde, aynı konumdaki biçim). cekim: çekimli biçim -> lemmalar (her boyut, küçük
+    harfle). sifat: boyut <= 60 sıfat ya da ünlem grubunun lemması olan kelimeler (interested, used, thanks)."""
+
+    def __init__(self, kume, buyuk, gb_us, cekim, sifat):
+        self.kume, self.buyuk, self.gb_us, self.cekim, self.sifat = kume, buyuk, gb_us, cekim, sifat
+
+
+def _boyut(bilgi):
+    """'35 [] [12dicts] 50 hacker 60 US [town]' -> bölgesiz, ABD ya da İngiltere bölümlerinin en küçük boyutu.
+    Kategorili bölümler (hacker, roman-numerals) sayılmaz."""
+    en_kucuk = None
+    sozcukler = bilgi.split()
+    i = 0
+    while i < len(sozcukler):
+        if not sozcukler[i].isdigit():
+            i += 1
             continue
-        biçim, lemma = s.split("\t")
-        tablo[biçim] = lemma
-    return tablo
+        boyut = int(sozcukler[i])
+        i += 1
+        bolge = kategori = None
+        while i < len(sozcukler) and not sozcukler[i].isdigit():
+            s = sozcukler[i]
+            if s in BOLGE:
+                bolge = s
+            elif not s.startswith("["):
+                kategori = s
+            i += 1
+        if kategori is None and bolge in (None, "US", "GB") and (en_kucuk is None or boyut < en_kucuk):
+            en_kucuk = boyut
+    return en_kucuk
 
 
-def unlu_mu(c):
-    return c in UNLU
-
-
-def kok_biçimleri(k):
-    """Bir gövdeden (sonu atılmış kelime) olası kök yazımları: ünlü/ünsüz teklenmesi, v->f, z->s."""
-    adaylar = {k}
-    for a in list(adaylar):
-        if len(a) >= 3 and a[-1] == a[-2] and not unlu_mu(a[-1]):
-            adaylar.add(a[:-1])  # katten -> kat
-    # Teklenen ünsüzün önündeki ünlü kısadır (grotten -> grot, slappe -> slap; groot, slaap değil): uzatma yalnız
-    # gövdenin kendisine uygulanır.
-    for a in [k]:
-        # açık hece: ramen -> raam
-        if len(a) >= 2 and unlu_mu(a[-2]) and not unlu_mu(a[-1]) and (len(a) == 2 or not unlu_mu(a[-3])):
-            adaylar.add(a[:-2] + a[-2] * 2 + a[-1])
-        # önünde ünlü varken (io, ia ikili ünlü değil): idioten -> idioot, speciale -> speciaal
-        if (len(a) >= 4 and unlu_mu(a[-2]) and not unlu_mu(a[-1]) and unlu_mu(a[-3])
-                and a[-3:-1] not in IKILI_UNLU and a[-2:-1] in "ao"):
-            adaylar.add(a[:-2] + a[-2] * 2 + a[-1])
-        # -ië- uzun e'dir: officiële -> officieel, potentiële -> potentieel
-        if len(a) >= 4 and a[-2] == "ë" and not unlu_mu(a[-1]):
-            adaylar.add(a[:-2] + "ee" + a[-1])
-    for a in list(adaylar):
-        if a.endswith("v"):
-            adaylar.add(a[:-1] + "f")
-        if a.endswith("z"):
-            adaylar.add(a[:-1] + "s")
-    return adaylar
-
-
-def mastar_gövdeleri(g, kisalt=True):
-    """Fiil gövdesi -> mastar adayları: werk->werken, loop->lopen, bel->bellen, leef->leven, lees->lezen.
-    kisalt: uzun ünlü teklenir (maak->maken, hoor->horen); teklenen gövdenin ünsüzü çiftlenmez (maan->manen,
-    mannen değil)."""
-    sonuc = {g + "en"}
-    gövdeler = {g}
-    if kisalt and len(g) >= 3 and g[-3:-1] in UNLUDEN_SONRA_CIFT and not unlu_mu(g[-1]):
-        a = g[:-3] + g[-2] + g[-1]  # tek ünlü
-        sonuc.add(a + "en")
-        gövdeler.add(a)
-    for x in gövdeler:
-        if x.endswith("f"):
-            sonuc.add(x[:-1] + "ven")
-        if x.endswith("s"):
-            sonuc.add(x[:-1] + "zen")
-    x = g
-    if len(x) >= 2 and unlu_mu(x[-2]) and not unlu_mu(x[-1]) and (len(x) == 2 or not unlu_mu(x[-3])):
-        sonuc.add(x + x[-1] + "en")  # bel -> bellen
+def _yazimlar(sozcukler):
+    """Yazım bilgisi sözcükleri -> {yazım: düzey}."""
+    sonuc = {}
+    for s in sozcukler:
+        if s[0] in "ABZCD_":
+            sonuc[s[0]] = DUZEY[s[1:]]
     return sonuc
 
 
+def _gecerli(yazim, kod_kumesi, en_cok=1):
+    """Yazım bilgisi yoksa her yazımda geçerli; varsa kod_kumesinden biri en_cok düzeyinde ya da altında olmalı
+    (1 'include': varsayılan yazım denetimi listesi; 3 'disagreement': gotten gibi tartışmalı ama standart)."""
+    if yazim is None:
+        return True
+    return any(yazim.get(k, 99) <= en_cok for k in kod_kumesi)
+
+
+US, GB = ("A", "_"), ("B", "Z", "_")
+SUZGEC_DUZEYI = 3
+# Büyük harfli kelimelerden yalnız sınıfsız (Monday, Christmas) ve millet adı (American, English) olanlar genel
+# kelimedir; place, person, name, surname, upper, trademark, abbr özel addır.
+GENEL_SINIF = ("", "demonym")
+SIFAT_TURU = ("aj", "a", "i")  # sıfat, sıfat/zarf, ünlem
+
+
+def _kelime(s):
+    """İşaretlerini atar: '-gray' -> 'gray', 'travels~' -> 'travels'. (kelime, işaret) döner."""
+    isaret = ""
+    if len(s) > 1 and s[0] in "-@!":
+        s = s[1:]
+    while s and s[-1] in ISARET:
+        isaret += s[-1]
+        s = s[:-1]
+    return s, isaret
+
+
+def _girdileri_bol(metin):
+    """'a, (A: b | B: c), -' -> ['a', '(A: b | B: c)', '-'] (parantez içindeki virgüller bölünmez)."""
+    parcalar, derinlik, bas = [], 0, 0
+    for i, c in enumerate(metin):
+        if c == "(":
+            derinlik += 1
+        elif c == ")":
+            derinlik -= 1
+        elif c == "," and derinlik == 0:
+            parcalar.append(metin[bas:i].strip())
+            bas = i + 1
+    parcalar.append(metin[bas:].strip())
+    return [p for p in parcalar if p]
+
+
+def _secenekler(girdi, satir_yazim):
+    """Bir girdinin biçimleri: [(kelime, işaret, yazım sözlüğü)]. Parantezli seçeneklerin kendi yazımı olabilir;
+    yazımsız seçenek satırın yazımını alır, yalnız düzey yazılmışsa ('~: abaci') satırın yazımlarına uygulanır."""
+    if not (girdi.startswith("(") and girdi.endswith(")")):
+        w, isaret = _kelime(girdi)
+        return [(w, isaret, satir_yazim)]
+    sonuc = []
+    for secenek in girdi[1:-1].split(" | "):
+        yazim = satir_yazim
+        if ": " in secenek:
+            bilgi, secenek = secenek.split(": ", 1)
+            sozcukler = bilgi.split()
+            if all(TURETILMIS_YAZIM.fullmatch(s) for s in sozcukler):
+                yazim = {}
+                for s in sozcukler:
+                    kodlar = s.rstrip(".=?v~V-@x") or None
+                    duzey = DUZEY[s[len(kodlar or ""):]]
+                    if kodlar:
+                        for k in kodlar:
+                            yazim[k] = duzey
+                    else:
+                        for k in (satir_yazim or {"A": 0, "B": 0, "Z": 0, "_": 0}):
+                            yazim[k] = max(duzey, (satir_yazim or {}).get(k, 0))
+        w, isaret = _kelime(secenek.strip())
+        sonuc.append((w, isaret, yazim))
+    return sonuc
+
+
+def _satir_coz(s):
+    """SCOWL satırı -> (boyut, yazım anahtarı, yazım sözlüğü ya da None, lemma ya da None ('-'), sözcük türü,
+    sözcük türü sınıfı, girdiler)."""
+    s = s.split(" #", 1)[0]
+    if ": " not in s:
+        return None
+    bilgi, kalan = s.split(": ", 1)
+    yazim_anahtari, yazim = "", None
+    ilk, ayrac, sonra = kalan.partition(": ")
+    if ayrac and ilk and all(YAZIM_SOZCUGU.fullmatch(x) for x in ilk.split()):
+        yazim_anahtari = ilk
+        yazim = _yazimlar(ilk.split())
+        kalan = sonra
+    lemma_bilgisi, _, girdiler = kalan.partition(": ")
+    lemma = re.split(r" [<{(]", lemma_bilgisi, maxsplit=1)[0].strip()
+    lemma = None if lemma == "-" else _kelime(lemma)[0]
+    tur = re.search(r" <([^>]*)>", lemma_bilgisi)
+    tur_adi, _, sinif = tur.group(1).partition("/") if tur else ("", "", "")
+    return (_boyut(bilgi), yazim_anahtari, yazim, lemma, tur_adi, sinif.rstrip("?"),
+            [_secenekler(g, yazim) for g in _girdileri_bol(girdiler)])
+
+
+def scowl_oku(satir_listesi):
+    kume, buyuk, gb_us, cekim, sifat = set(), {}, {}, {}, set()
+    us_gecerli = set()
+    eslesmeler = []
+
+    def grup_isle(grup):
+        cozulmus = [c for c in (_satir_coz(s) for s in grup) if c]
+        son_lemma = {}
+        ilk_lemma = None
+        sira_sayaci = {}
+        konumlu = {}  # (yazım anahtarı, k) -> (lemma, yazım, girdiler); k: o anahtarın gruptaki kaçıncı satırı
+        for boyut, anahtar, yazim, lemma, tur_adi, sinif, girdiler in cozulmus:
+            if (lemma and tur_adi in SIFAT_TURU and boyut is not None and boyut <= SCOWL_BOYUT
+                    and lemma == lemma.lower()):
+                sifat.add(lemma)
+            if lemma is not None:
+                son_lemma[anahtar] = lemma
+                ilk_lemma = ilk_lemma or lemma
+            lemma_cozulmus = son_lemma.get(anahtar, ilk_lemma)
+            k = sira_sayaci.get(anahtar, 0)
+            sira_sayaci[anahtar] = k + 1
+            konumlu[(anahtar, k)] = (lemma, yazim, girdiler)
+            kelimeler = []
+            if lemma is not None:
+                kelimeler.append((lemma, "", yazim))
+            for g in girdiler:
+                kelimeler += [x for x in g if x[0] != "-"]
+            for w, isaret, y in kelimeler:
+                if " " in w:
+                    continue
+                if _gecerli(y, US) and "@" not in isaret and "!" not in isaret:
+                    us_gecerli.add(w)
+                if (boyut is not None and boyut <= SCOWL_BOYUT
+                        and (_gecerli(y, US, SUZGEC_DUZEYI) or _gecerli(y, GB, SUZGEC_DUZEYI))
+                        and not set(isaret) & set("@!~")):
+                    if w == w.lower():
+                        kume.add(w)
+                    elif sinif in GENEL_SINIF:
+                        buyuk.setdefault(w.lower(), w)
+                if lemma_cozulmus and w != lemma_cozulmus and " " not in lemma_cozulmus:
+                    cekim.setdefault(w.lower(), set()).add(lemma_cozulmus.lower())
+            # Parantez içi yazım seçenekleri: (A: traveling | B: travelling)
+            for g in girdiler:
+                us = [w for w, _, y in g if y and y.get("A", 99) == 0]
+                for w, _, y in g:
+                    if us and y and ("B" in y or "Z" in y) and w != us[0]:
+                        eslesmeler.append((w, us[0]))
+        # Satır düzeyinde yazım: A (düzey 0) satırı Amerikan; B/Z içeren öbür satırlar aynı konumda eşlenir.
+        anahtarlar = list(dict.fromkeys(a for a, _ in konumlu))  # görünüş sırası: çıktı belirlenimci
+        us_anahtar = next((a for a in anahtarlar if a and "A" in a.split()), None)
+        if us_anahtar is None:
+            return
+        for a in anahtarlar:
+            if a == us_anahtar or not a or not ({"B", "Z"} & set(_yazimlar(a.split()))):
+                continue
+            k = 0
+            while (a, k) in konumlu and (us_anahtar, k) in konumlu:
+                gl, _, gg = konumlu[(a, k)]
+                ul, _, ug = konumlu[(us_anahtar, k)]
+                if gl and ul:
+                    eslesmeler.append((gl, ul))
+                if len(gg) == len(ug):
+                    for x, y in zip(gg, ug):
+                        if x[0][0] != "-" and y[0][0] != "-":
+                            eslesmeler.append((x[0][0], y[0][0]))
+                k += 1
+
+    grup = []
+    for s in list(satir_listesi) + [""]:
+        if s.startswith("#"):
+            continue
+        if not s.strip():
+            if grup:
+                grup_isle(grup)
+            grup = []
+        else:
+            grup.append(s)
+    for gb, us in eslesmeler:
+        # İkisi de boyut <= 60 (tae -> te, notre -> noter gibi seyrek eşleşmeler alınmaz)
+        if gb != us and gb in kume and us in kume and gb not in us_gecerli:
+            gb_us.setdefault(gb, us)
+    for w in kume:
+        buyuk.pop(w, None)  # küçük harfli yazımı da olan kelime (god, april değil) küçük harfle kalır
+    return Scowl(kume, buyuk, gb_us, cekim, sifat)
+
+
+# --- 12dicts 2+2+3lem ---
+
+def lem_oku(metin):
+    """2+2+3lem: başlık satırı, ardından girintili, virgülle ayrılmış ilgili kelimeler (çekim, yazım türevi,
+    -ful/-ish/-less/-ly/-ness türetmesi). 'x -> [y]' x'in başka başlıkla da ilgili olduğunu gösterir.
+    (biçim -> başlıklar, başlıklar) döner; '!' (yeni kelime) işareti atılır."""
+    formlar, basliklar = {}, set()
+    baslik = None
+    for s in metin.replace("\r", "").split("\n"):
+        if not s.strip():
+            continue
+        if s[0] in " \t":
+            if baslik is None:
+                continue
+            for parca in s.strip().split(", "):
+                w = parca.split(" -> ")[0].strip().rstrip("!")
+                if w and w != baslik:
+                    formlar.setdefault(w, set()).add(baslik)
+        else:
+            baslik = s.split(" -> ")[0].strip().rstrip("!")
+            basliklar.add(baslik)
+    return formlar, basliklar
+
+
+# --- düzenli kurallar ---
+
+def kural_adaylari(w):
+    """Düzenli çekim kurallarıyla olası lemmalar: -s/-es/-ies, -ed/-ied, -ing, -er/-est (çift ünsüz, -e)."""
+    c = set()
+    n = len(w)
+
+    def ciftsiz(k):
+        # stopp -> stop, bigg -> big (ll, ss, ff, zz hariç: kendi yazımlarıdır)
+        if len(k) >= 3 and k[-1] == k[-2] and k[-1] not in UNLU + "lsfz":
+            c.add(k[:-1])
+
+    if n >= 4 and w.endswith("ies"):
+        c.add(w[:-3] + "y")
+    elif n >= 4 and w.endswith("es"):
+        c.add(w[:-2])
+        c.add(w[:-1])
+    elif n >= 3 and w.endswith("s") and not w.endswith("ss"):
+        c.add(w[:-1])
+    if n >= 5 and w.endswith("ied"):
+        c.add(w[:-3] + "y")
+    elif n >= 4 and w.endswith("ed"):
+        k = w[:-2]
+        c.update({k, k + "e"})
+        ciftsiz(k)
+    if n >= 5 and w.endswith("ying"):
+        c.add(w[:-4] + "ie")  # lying -> lie
+    if n >= 5 and w.endswith("ing"):
+        k = w[:-3]
+        c.update({k, k + "e"})
+        ciftsiz(k)
+    for ek in ("est", "er"):
+        if n >= len(ek) + 3 and w.endswith(ek):
+            k = w[:-len(ek)]
+            if k.endswith("i"):
+                c.add(k[:-1] + "y")  # happier -> happy
+            c.update({k, k + "e"})
+            ciftsiz(k)
+            break
+    c.discard(w)
+    return {x for x in c if len(x) >= 2}
+
+
 class Katlayici:
-    def __init__(self, siralama, temel, duzensiz):
-        self.sira = siralama      # kelime -> 1 tabanlı sıra (süzülmüş liste)
-        self.temel = temel
+    def __init__(self, kume, gb_us, duzensiz, lem_formlar, lem_basliklar, cekim, sayim, sifat=frozenset(),
+                 ikili=frozenset()):
+        self.kume = kume
+        self.gb_us = gb_us
         self.duzensiz = duzensiz
-        self.korumali = {l for l in duzensiz.values()} | {f for f, l in duzensiz.items() if f == l}
+        self.lem_formlar = lem_formlar
+        self.lem_basliklar = lem_basliklar
+        self.cekim = cekim
+        self.sayim = sayim
+        self.sifat = sifat
+        self.ikili = ikili
 
-    def isim_adaylari(self, w):
-        """İsim ve sıfat kuralları: 's/-s, -en çoğulu, -e, -er(e), -st(e)."""
-        c = set()
-        if len(w) < 4:
-            return c
-        # -heden çoğulu: mogelijkheden -> mogelijkheid
-        if w.endswith("heden") and len(w) >= 7:
-            c.add(w[:-5] + "heid")
-        # küçültme çoğulu: meisjes -> meisje (küçültme kendi lemmasıdır)
-        if w.endswith("jes"):
-            return {w[:-1]}
-        # çoğul 's / -s
-        if w.endswith("'s"):
-            c.add(w[:-2])
-        elif w.endswith("s") and len(w) >= 5:
-            c.add(w[:-1])
-        # -dde(n)/-tte(n), önünde kısa tek ünlü yoksa geçmiş zamandır (landde, wachtte, kostten): ad ya da sıfat
-        # çekimi sayılmaz (nette, latte sıfattır; katten çoğuldur).
-        kok = w[:-1] if w.endswith("n") else w
-        gecmis = kok[-3:] in ("dde", "tte") and len(kok) >= 5 and not (unlu_mu(kok[-4]) and not unlu_mu(kok[-5]))
-        # çoğul -en (ve isim olarak -en); -e ile biten adın -n çoğulu katla()'dadır
-        if w.endswith("en") and len(w) >= 5 and not gecmis:
-            c |= kok_biçimleri(w[:-2])
-        if w.endswith("e") and len(w) >= 4 and not gecmis:
-            c |= kok_biçimleri(w[:-1])
-        if w.endswith("er") and len(w) >= 5:
-            c |= kok_biçimleri(w[:-2])
-        if w.endswith("ere") and len(w) >= 6:
-            c |= kok_biçimleri(w[:-3])
-        # -r ile biten sıfatın üstünlüğü -der: zwaarder(e) -> zwaar, duurder -> duur
-        for ek in ("rder", "rdere"):
-            if w.endswith(ek):
-                c.add(w[:-len(ek) + 1])
-        if w.endswith("ste") and len(w) >= 6:
-            c |= kok_biçimleri(w[:-3])
-        if w.endswith("st") and len(w) >= 5:
-            c |= kok_biçimleri(w[:-2])
-        c.discard(w)
-        # Düzensiz bir çekim (lag, staat, namen) ad ya da sıfat lemması olamaz: lage -> laag (lag değil).
-        return {x for x in c if len(x) >= 3 and self.duzensiz.get(x, x) == x}
+    def us(self, w):
+        return self.gb_us.get(w, w)
 
-    def fiil_adaylari(self, w):
-        """Fiil kuralları: -t, -de/-te/-den/-ten, ge...d/t -> mastar."""
-        c = set()
-        if len(w) < 4:
-            return c
-        govdeler = set()
-        if w.endswith("t"):
-            govdeler.add(w[:-1])
-        for ek in ("de", "te"):
-            if w.endswith(ek):
-                govdeler.add(w[:-2])
-        for ek in ("den", "ten"):
-            if w.endswith(ek):
-                govdeler.add(w[:-3])
-        # -i ile biten ikili ünlü gövdesi: gegooid -> gooien, gedraaid -> draaien
-        if w.startswith("ge") and len(w) >= 6 and w[-1] in "dt" and (not unlu_mu(w[-2]) or w[-3:-1] in ("oi", "ai", "ei", "ui")):
-            govdeler.add(w[2:-1])
-            govdeler.add(w[2:])  # -d/-t gövdeli: gehecht -> hechten, gestart -> starten
-        # Ünlüden sonra -d/-t gövdeli ortaç (gered -> redden, gedood -> doden). Temel kelimeler (gebied, geluid) değil.
-        # Kısa ünlülü gövde ünsüzünü çiftler (redden; reden değil).
-        if w.startswith("ge") and len(w) >= 5 and w[-1] in "dt" and unlu_mu(w[-2]) and w not in self.temel:
-            g = w[2:]
-            if not unlu_mu(g[-3]) if len(g) >= 3 else True:
-                c.add(g + g[-1] + "en")
-            else:
-                govdeler.add(g)
-        # Ayrılabilen fiilin zayıf ortacı: uitgenodigd -> uit + nodig -> uitnodigen, afgelegd -> afleggen.
-        onekli = []
-        # Bitişik ön ekli kelime ünlü + d/t ile bitiyorsa çoğunlukla addır (verraad, verbod, behoud, bezet); yalnız
-        # -i ikili ünlüsü fiil gövdesidir (verdraaid, verspreid, bemoeid).
-        bitisik_uygun = not unlu_mu(w[-2]) or w[-3:-1] in ("oi", "ai", "ei", "ui")
-        if w[-1:] in ("d", "t"):
-            for on in AYRILAN:
-                if w.startswith(on + "ge") and len(w) >= len(on) + 5:
-                    onekli += [(on, w[len(on) + 2:-1]), (on, w[len(on) + 2:])]
-                # ayrılabilen + bitişik ön ek: voorbereid -> voorbereiden, aanbetaald -> aanbetalen
-                for b in BITISIK:
-                    if (w.startswith(on + b) and len(w) >= len(on) + len(b) + 3 and "ge" not in w[len(on):]
-                            and bitisik_uygun):
-                        onekli += [("", w[:-1]), ("", w)]
-            # Bitişik ön ekli zayıf ortaç temel listede de olabilir (verklaard, betaald, vernietigd); lemma eşiği
-            # sıfatları (bekend -> bekennen, beroemd -> beroemen) dışarıda bırakır, kalanlar duzensiz.tsv'de korunur.
-            if any(w.startswith(b) for b in BITISIK) and "ge" not in w[2:] and bitisik_uygun:
-                onekli += [("", w[:-1]), ("", w)]
-        if w not in self.temel:
-            # Ön eksiz zayıf ortaç: gebeurd -> gebeur, verteld -> vertel, betaald -> betaal. Temel kelimeler
-            # (gebied, verband) ortaç değildir; ayrılabilen fiilin ortacı (afgelegd) bu kurala girmez.
-            if w.endswith("d") and len(w) >= 5 and not unlu_mu(w[-2]) and "ge" not in w[2:]:
-                govdeler.add(w[:-1])
-            # Yalın gövde ya da emir (maak, vertel, probeer): üçüncü tekili de listedeyse fiil gövdesidir.
-            # Temel kelimeler (werk, boek) kendi lemmalarıdır.
-            if not w.endswith("t") and w + "t" in self.sira:
-                govdeler.add(w)
-            # -t ile biten gövdenin üçüncü tekili gövdenin kendisidir: schiet -> schieten, vergeet -> vergeten
-            if w.endswith("t") and len(w) >= 5:
-                govdeler.add(w)
-        # Temel bir kelime ortaç biçiminde değilse (waarde, staart, vaart, leegte) ünlüsü teklenmez: bunlar
-        # çoğunlukla addır. Ortaçlar (gevraagd, geleerd) teklenir.
-        ortac = w.startswith("ge") and w[-1] in "dt"
-        kisalt = w not in self.temel or ortac
-        for g in govdeler:
-            # Fiil gövdesi a/e/o/u ile bitmez (naai, bemoei -i ile biter; doe, ga, zie düzensizdir): groten -> gro değil.
-            if len(g) >= 3 and g[-1] not in "aeou":
-                c |= mastar_gövdeleri(g, kisalt)
-        for on, g in onekli:
-            if len(g) >= 2 and g[-1] not in "aeou":
-                c |= {on + m for m in mastar_gövdeleri(g)}
-        c.discard(w)
-        # Düzensiz bir çekim (waren, namen) lemma adayı olamaz.
-        return {x for x in c if len(x) >= 3 and self.duzensiz.get(x, x) == x}
+    def _en_iyi(self, adaylar):
+        return max(sorted(adaylar), key=lambda x: (self.sayim.get(x, 0), len(x)))
 
-    def fiil_mastari_mi(self, w):
-        """-en ile biten kelime mastar gibi mi (üçüncü tekil biçimi listede var)? Öyleyse isme katlanmaz."""
-        if not w.endswith("en") or len(w) < 5:
-            return False
-        for k in kok_biçimleri(w[:-2]):
-            if k.endswith("t"):
-                # -t gövdeli fiilin üçüncü tekili gövdenin kendisidir; aynı biçim -t'li adın tekilidir
-                # (soldaat, minuut). Mastar temel listededir, adın çoğulu değildir (soldaten, idioten).
-                if k in self.sira and w in self.temel:
-                    return True
-            elif k + "t" in self.sira:
-                return True
-        return False
-
-    def sifat_mi(self, c):
-        """c'nin sıfat çekimi (-e, -st, -ste) kaynakta var mı: rustig -> rustige, kalm -> kalme, vies -> vieze."""
-        e = {c + "e", c + "st", c + "ste", c + c[-1] + "e"}
-        if len(c) >= 3 and c[-3:-1] in UNLUDEN_SONRA_CIFT:
-            e.add(c[:-2] + c[-1] + "e")
-            if c[-1] in "fs":
-                e.add(c[:-2] + {"f": "v", "s": "z"}[c[-1]] + "e")
-        if c[-1] in "fs":
-            e.add(c[:-1] + {"f": "v", "s": "z"}[c[-1]] + "e")
-        return any(x in self.sira for x in e)
+    def ing_ad_mi(self, b):
+        """-ing biçimi ad olarak da kullanılıyor mu: çoğulu da sık (feelings, meetings, weddings; goings değil)."""
+        return self.sayim.get(b + "s", 0) >= ING_COGUL_ORANI * self.sayim.get(b, 0) > 0
 
     def katla(self, w):
+        """Asıl lemma: İngiliz yazımı -> Amerikan, iyelik, duzensiz.tsv, 12dicts (yalnız çekimler), düzenli kurallar.
+        Ad sayılmayan bir -ing başlığına katlanan çoğul bir adım daha katlanır (goings -> going -> go)."""
+        l = self._katla(w)
+        if l != self.us(w) and l.endswith("ing") and not self.ing_ad_mi(l):
+            return self._katla(l)
+        return l
+
+    def _katla(self, w):
+        w = self.us(w)
+        if w.endswith("'s") and len(w) > 3:
+            return self._katla(w[:-2])  # iyelik: colour's -> color
         if w in self.duzensiz:
-            return self.duzensiz[w]
-        if w in self.korumali or (w.endswith("je") and not w.endswith("ije")):
-            return w  # küçültme kendi lemmasıdır (çoğulu -jes ona katlanır; blije küçültme değil); zijn ve korumalılar duzensiz.tsv'de
-        r = self.sira[w]
-        uygun = []
-        yedek = []
-        if self.fiil_mastari_mi(w):
-            return w  # mastar gibi görünen kelime lemmadır
-        temel_disi = w not in self.temel
-        ust = GEVSEK_CARPAN * r + GEVSEK_PAY if temel_disi else SIRA_CARPAN * r + SIRA_PAYI
-        alt = r / (GEVSEK_ORAN if temel_disi else ORAN)
-        for c in self.isim_adaylari(w):
-            if c.endswith("heid") and w.endswith("heden") and c in self.temel:
-                return c  # -heden yalnız -heid çoğuludur; lemma kaynakta seyrek olabilir
-            a, u = alt, ust
-            # -er kişi adı da olabilir (herder, bestuurder): gevşek eşik yalnız sıfat çekimi de varsa (rustige, leukste)
-            if w.endswith(("rder", "rdere")) and c + "st" not in self.sira and c + "ste" not in self.sira:
-                continue  # -rder yalnız üstünlüğü de olan sıfatta (zwaarste): bestuurder, herder, huurder kişi adıdır
-            if temel_disi and w.endswith(("er", "ere")) and not self.sifat_mi(c):
-                a, u = r / ORAN, SIRA_CARPAN * r + SIRA_PAYI
-            # lemma çok daha sıkıysa ("water"->"wat") ya da çok seyrekse kabul edilmez
-            if c in self.temel and c in self.sira and a <= self.sira[c] <= u:
-                uygun.append(c)
-            # Temel listede olmayan çoğulun (satellietbeelden, sprinklers) tekili kaynakta hiç geçmeyebilir: tekil
-            # temel listedeyse yine katlanır (yedek aday; kaynakta geçen aday her zaman önce gelir). Adlaşmış sıfatın
-            # çoğulu (ongelovigen: ongelovige) sıfata katlanmaz.
-            elif (temel_disi and c in self.temel and c not in self.sira and len(c) >= 6
-                  and not (w.endswith("en") and w[:-1] in self.temel)
-                  and (w.endswith("s") and c == w[:-1] or w.endswith("en") and c in kok_biçimleri(w[:-2]))):
-                yedek.append(c)
-        # -e ile biten adın -n çoğulu: groenten -> groente, seconden -> seconde. Ad kendi lemmasıdır (andere, arme
-        # değil) ve kelime fiil gibi görünmez (gamen, racen, dopen mastardır: üçüncü tekili ya da ortacı yok).
-        e = w[:-1]
-        if (w.endswith("en") and len(w) >= 6 and not unlu_mu(e[-2]) and e[-2] not in "gkc"
-                and e in self.temel and e in self.sira and alt <= self.sira[e] <= ust
-                and not any(x in self.sira for x in (w[:-2] + "t", "ge" + w[:-2] + "d", "ge" + w[:-2] + "t"))
-                and self.katla(e) == e):
-            uygun.append(e)
-        fiil = [c for c in self.fiil_adaylari(w) if c in self.temel and c in self.sira and self.sira[c] <= ust]
-        # -st/-ste fiil çekimidir, fiil adayı varsa üstünlük sayılmaz: danst -> dansen (dan değil), botste -> botsen
-        if fiil and (w.endswith("st") or w.endswith("ste")):
-            uygun = []
-        uygun += fiil
-        if not uygun:
-            return min(yedek, key=len) if len(yedek) == 1 else w
-        return min(uygun, key=lambda x: self.sira[x])
+            return self.us(self.duzensiz[w])
+        baslik = w in self.lem_basliklar
+        if baslik and w.endswith(("er", "est")):
+            return w  # 12dicts başlığı olan karşılaştırma biçimi (number, stranger, liver) kendi kelimesidir
+        # 12dicts çekim yanında -ful/-ish/-ly/-ness türetmelerini de yazar: yalnız SCOWL'un çekim saydığı ya da
+        # düzenli kuralların ürettiği çiftler katlanır. Başlık olan biçimde (art, crew, media) SCOWL'un eski çekimleri
+        # (be, crow, medium) sayılmaz, yalnız düzenli kurallar.
+        basliklar = {h for h in self.lem_formlar.get(w, ())
+                     if h in kural_adaylari(w) or (not baslik and h in self.cekim.get(w, ()))}
+        if basliklar:
+            return self.us(self._en_iyi(basliklar))
+        if baslik:
+            return w
+        adaylar = {a for a in kural_adaylari(w) if a in self.kume}
+        if adaylar:
+            return self.us(self._en_iyi(adaylar))
+        return w
+
+    def lemmalar(self, w):
+        """Biçimin sayıldığı lemmalar. Katlanan düzenli biçim kendi başına da kelimeyse (12dicts başlığı ya da SCOWL
+        sıfat/ünlem lemması, -ed hariç: married, feeling, thanks) kendine de sayılır; çözümleme hangisini verirse
+        versin sırası bulunur. Düzensiz biçimde bu yalnız duzensiz.tsv'deki '+' ile olur (left, thought); be/have/do
+        biçimleri (are, doing, having) hiç ayrı sayılmaz."""
+        l = self.katla(w)
+        b = self.us(w)
+        if b.endswith("'s") or b == l or l in ("be", "have", "do"):
+            return [l]
+        if b in self.duzensiz:
+            return [l, b] if b in self.ikili else [l]
+        if b.endswith("ing"):
+            return [l, b] if self.ing_ad_mi(b) else [l]  # going, trying ayrı sayılmaz
+        if b in self.lem_basliklar or (b in self.sifat and not b.endswith("ed")):
+            return [l, b]  # SCOWL'un -ed sıfatlarının çoğu ortaçtır (opened, traveled): yalnız 12dicts başlığı
+        return [l]
 
 
 def uret(cikti, katlamalari_goster, girdi=None):
@@ -352,6 +476,7 @@ def uret(cikti, katlamalari_goster, girdi=None):
     yardim = os.path.join(betik_klasoru, "siklik")
     haric = oku_haric(os.path.join(yardim, "haric.txt"))
     duzensiz = oku_duzensiz(os.path.join(yardim, "duzensiz.tsv"))
+    ikili = oku_duzensiz_ikili(os.path.join(yardim, "duzensiz.tsv"))
 
     with tempfile.TemporaryDirectory(prefix="siklik-") as gecici:
         if girdi:
@@ -360,45 +485,47 @@ def uret(cikti, katlamalari_goster, girdi=None):
         else:
             indir(gecici)
         ham = []
-        for s in satirlar(os.path.join(gecici, "nl_50k.txt")):
+        for s in satirlar(os.path.join(gecici, "en_50k.txt")):
             parca = s.split(" ")
-            if len(parca) == 2:
-                ham.append(parca[0])
-        wordlist = oku_kume(os.path.join(gecici, "wordlist.txt"))
-        temel = oku_kume(os.path.join(gecici, "basiswoorden-gekeurd.txt"))
+            if len(parca) == 2 and parca[1].isdigit():
+                ham.append((parca[0], int(parca[1])))
+        scowl = scowl_oku(satirlar(os.path.join(gecici, "scowl-pre.txt")))
+        with zipfile.ZipFile(os.path.join(gecici, "12dicts-6.0.2.zip")) as z:
+            lem_formlar, lem_basliklar = lem_oku(nfc(z.read(LEM_YOLU).decode("utf-8")))
 
-    suzulmus = []
-    goruldu = set()
-    for w in ham:
-        if w in goruldu:
-            continue
-        goruldu.add(w)
+    sayim = {}
+    ilk_sira = {}
+    for w, n in ham:
+        if w not in sayim:
+            ilk_sira[w] = len(ilk_sira) + 1
+        sayim[w] = sayim.get(w, 0) + n
+    sozluk = scowl.kume | set(scowl.buyuk)
+    kat = Katlayici(sozluk, scowl.gb_us, duzensiz, lem_formlar, lem_basliklar, scowl.cekim, sayim, scowl.sifat,
+                    ikili)
+
+    toplam = {}
+    lemma_ilk = {}
+    cift = []
+    suzulmus = 0
+    for w, r in ilk_sira.items():
         if not BICIM.fullmatch(w) or len(HARF.findall(w)) < 2:
             continue
-        if w not in wordlist or w in haric:
+        if w not in sozluk and kat.us(w) not in sozluk and w not in duzensiz:
             continue
-        suzulmus.append(w)
-    sira = {w: i + 1 for i, w in enumerate(suzulmus)}
-
-    kat = Katlayici(sira, temel, duzensiz)
-    en_iyi = {}
-    cift = []
-    for w in suzulmus:
-        l = kat.katla(w)
-        # Ortacın sıfat çekimi bir adım daha katlanır: gemaakte -> gemaakt -> maken, vermoorde -> vermoord ->
-        # vermoorden. Yalnız -d/-t ile biten ortaçtan mastara; speler -> spel gibi zincirler kurulmaz.
-        if l != w and w.endswith(("e", "en")) and l in sira and l[-1] in "dt" and l not in duzensiz:
-            m = kat.katla(l)
-            if m.endswith("en") and (m in sira or m in kat.korumali) and m != l:
-                l = m
-        if l in haric:
-            continue  # dışlanan lemmanın çekimi de dışarıda kalır (captains -> captain)
-        if l != w:
-            cift.append((sira[w], w, l))
-        en_iyi[l] = min(en_iyi.get(l, sira[w]), sira[w])
-    # lemma listede yoksa kendi sırası yok: en küçük biçim sırası kullanılır (yukarıda).
-    liste = [k for k, _ in sorted(en_iyi.items(), key=lambda kv: (kv[1], kv[0]))]
-    print(f"süzülmüş: {len(suzulmus)}  katlanan çift: {len(cift)}  katlama sonrası: {len(liste)}")
+        suzulmus += 1
+        if kat.us(w) in haric or kat.katla(w) in haric:
+            continue  # dışlanan kelime (his: hi'ye katlanmaz) ve dışlanan lemmanın çekimi (fucking -> fuck)
+        for l in kat.lemmalar(w):
+            if l in haric:
+                continue
+            if l != w:
+                cift.append((r, w, l))
+            toplam[l] = toplam.get(l, 0) + sayim[w]
+            lemma_ilk.setdefault(l, r)
+    liste = [k for k, _ in sorted(toplam.items(), key=lambda kv: (-kv[1], lemma_ilk[kv[0]], kv[0]))]
+    # Büyük harfle yazılan genel kelimeler (Monday, English) özgün yazımıyla yazılır; Tarama onları seçmez.
+    liste = [scowl.buyuk.get(k, k) if k not in scowl.kume else k for k in liste]
+    print(f"süzülmüş: {suzulmus}  katlanan çift: {len(cift)}  katlama sonrası: {len(liste)}")
     if len(liste) < HEDEF:
         sys.exit(f"yetersiz: {len(liste)} < {HEDEF}")
     liste = liste[:HEDEF]
@@ -409,16 +536,18 @@ def uret(cikti, katlamalari_goster, girdi=None):
 
     girdi_sha = {ad: sha for ad, _, sha in GIRDILER}
     baslik = [
-        "# Hollandaca sıklık listesi: en sık 20.000 kelime, sıklık sırasıyla (satır numarası = sıra).",
-        f"# kaynak: hermitdave/FrequencyWords content/2018/nl/nl_50k.txt, işlem {FW}, sha256 {girdi_sha['nl_50k.txt']}",
-        f"# süzgeç: OpenTaal opentaal-wordlist işlem {OT}; wordlist.txt sha256 {girdi_sha['wordlist.txt']}; "
-        f"basiswoorden-gekeurd.txt sha256 {girdi_sha['basiswoorden-gekeurd.txt']}",
-        "# işlem: OpenTaal ile süzüldü, çekimli biçimler lemmaya katlandı (scripts/siklik-uret.py), sayılar çıkarıldı, ilk 20.000 alındı",
+        "# İngilizce sıklık listesi: en sık 20.000 lemma, sıklık sırasıyla (satır numarası = sıra).",
+        f"# kaynak: hermitdave/FrequencyWords content/2018/en/en_50k.txt, işlem {FW}, sha256 {girdi_sha['en_50k.txt']}",
+        f"# süzgeç: SCOWLv2 en-wl/wordlist data/scowl-pre.txt, işlem {SCOWL}, sha256 {girdi_sha['scowl-pre.txt']} "
+        f"(en_US + en_GB, boyut <= {SCOWL_BOYUT})",
+        f"# lemma: 12dicts 6.0.2 {LEM_YOLU}, 12dicts-6.0.2.zip sha256 {girdi_sha['12dicts-6.0.2.zip']}",
+        "# işlem: SCOWL ile süzüldü, İngiliz yazımı Amerikan'a ve çekimli biçimler lemmaya katlandı, sayılar "
+        "toplandı (scripts/siklik-uret.py), ilk 20.000 alındı",
         f"# üretim tarihi: {datetime.now(timezone.utc).date().isoformat()}",
         "# lisans: CC BY-SA 4.0 (bkz. LISANS.md)",
     ]
     os.makedirs(cikti, exist_ok=True)
-    with open(os.path.join(cikti, "nl-siklik.txt"), "w", encoding="utf-8") as f:
+    with open(os.path.join(cikti, "en-siklik.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(baslik + liste) + "\n")
 
     rng = random.Random(2026)

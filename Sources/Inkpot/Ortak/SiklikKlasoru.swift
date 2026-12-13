@@ -1,11 +1,11 @@
 #if os(macOS)
 import Foundation
 
-/// Sıklık listesinin (`nl-siklik.txt`, CC BY-SA 4.0) yeri. Paketlenmiş uygulamada
+/// Sıklık listesinin (`en-siklik.txt`, CC BY-SA 4.0) yeri. Paketlenmiş uygulamada
 /// `Contents/Resources/Siklik` (`scripts/paketle.sh` `veri/siklik/`'i oraya kopyalar); `swift run` ile
 /// geliştirirken kaynak ağacındaki `veri/siklik/` (`OrnekKlasoru` düzeni).
 enum SiklikKlasoru {
-    static let dosyaAdi = "nl-siklik.txt"
+    static let dosyaAdi = "en-siklik.txt"
 
     static func adaylar(kaynaklar: URL?, kaynakDosyasi: String = #filePath) -> [URL] {
         var adaylar: [URL] = []

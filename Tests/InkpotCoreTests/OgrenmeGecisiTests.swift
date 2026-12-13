@@ -7,7 +7,7 @@ private let depoKoku = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
 private func gercekListe() throws -> SiklikListesi {
-    try SiklikListesi.yukle(depoKoku.appendingPathComponent("veri/siklik/nl-siklik.txt"))
+    try SiklikListesi.yukle(depoKoku.appendingPathComponent("veri/siklik/en-siklik.txt"))
 }
 
 @Suite struct OgrenmeGecisiTests {
@@ -377,42 +377,42 @@ private func gercekListe() throws -> SiklikListesi {
         let kok = geciciKok(); defer { try? FileManager.default.removeItem(at: kok) }
         let depo = try Depo(kok: kok)
         let liste = try gercekListe()
-        // Planın denemesinde 141.; işlenmiş listede 125. Test yalnız eşiğin altında olmasına dayanır.
-        #expect(try #require(liste.sira("huis")) <= 2000)
+        // Test yalnız eşiğin altında olmasına dayanır.
+        #expect(try #require(liste.sira("house")) <= 2000)
         let tarama = TaramaSonucu(tarih: an(2026, 12, 10), tahmin: 3000, esik: 2000,
-                                  bilinenler: ["huis"], atlandi: false)
+                                  bilinenler: ["house"], atlandi: false)
         try await depo.dosyaKaydet(Depo.kodlayici().encode(tarama), .tarama)
         let d = defter(depo)
         try await d.yukle(kelimeler: [:])
         let anlik = await d.anlik()
         #expect(anlik.tarama == tarama)
-        #expect(anlik.kayitlar[Self.k("huis")] == nil)
-        #expect(anlik.durum(Self.k("huis"), siklik: liste) == .bilinen)
+        #expect(anlik.kayitlar[Self.k("house")] == nil)
+        #expect(anlik.durum(Self.k("house"), siklik: liste) == .bilinen)
         let seyrek = KelimeAnahtari(lemma: try #require(liste.kelime(sira: 2500)), anlamNo: 1)
         #expect(anlik.durum(seyrek, siklik: liste) == nil)
-        #expect(anlik.durum(Self.k("huis"), siklik: nil) == nil)
-        #expect(OgrenmeAnligi.bos.durum(Self.k("huis"), siklik: liste) == nil)
+        #expect(anlik.durum(Self.k("house"), siklik: nil) == nil)
+        #expect(OgrenmeAnligi.bos.durum(Self.k("house"), siklik: liste) == nil)
     }
 
     @Test func anlikKayitTaramadanOnceGelir() throws {
         let liste = try gercekListe()
         let t = an(2026, 12, 10)
-        let huis = OgrenmeKaydi(anahtar: Self.k("huis"),
+        let huis = OgrenmeKaydi(anahtar: Self.k("house"),
                                 fsrs: FSRSDurumu(stabilite: 0.212, zorluk: 6.4, sonTekrar: t, siradaki: t))
         let anlik = OgrenmeAnligi(
             kayitlar: [huis.anahtar: huis],
             tarama: TaramaSonucu(tarih: t, tahmin: 3000, esik: 2000, bilinenler: [], atlandi: false),
             bugun: "2026-12-11", sonukler: [])
         // Taramada bilinen sayılsa da tıklanan kelime "yeni"dir.
-        #expect(anlik.durum(Self.k("huis"), siklik: liste) == .yeni)
+        #expect(anlik.durum(Self.k("house"), siklik: liste) == .yeni)
         // Yalnız geçilmiş (durumu olmayan) kayıt eşiğin altındaysa taramadan bilinendir (K2).
-        let gecilmis = OgrenmeKaydi(anahtar: Self.k("huis"), gecisGunleri: ["2026-12-10"])
+        let gecilmis = OgrenmeKaydi(anahtar: Self.k("house"), gecisGunleri: ["2026-12-10"])
         var anlik2 = anlik
         anlik2.kayitlar = [gecilmis.anahtar: gecilmis]
         #expect(gecilmis.durum == nil)
-        #expect(anlik2.durum(Self.k("huis"), siklik: liste) == .bilinen)
+        #expect(anlik2.durum(Self.k("house"), siklik: liste) == .bilinen)
         anlik2.tarama = nil
-        #expect(anlik2.durum(Self.k("huis"), siklik: liste) == nil)
+        #expect(anlik2.durum(Self.k("house"), siklik: liste) == nil)
     }
 
     // MARK: R2-19 onarımı

@@ -9,7 +9,7 @@ private let depoKoku = URL(fileURLWithPath: #filePath)
     private let tarih = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func liste() throws -> SiklikListesi {
-        try SiklikListesi.yukle(depoKoku.appendingPathComponent("veri/siklik/nl-siklik.txt"))
+        try SiklikListesi.yukle(depoKoku.appendingPathComponent("veri/siklik/en-siklik.txt"))
     }
 
     private func kelimeler(_ bilinenSayilari: [Int]) throws -> (tum: [TaramaKelimesi], bilinen: Set<String>) {
@@ -62,6 +62,34 @@ private let depoKoku = URL(fileURLWithPath: #filePath)
         }
     }
 
+    /// Türkçede de kullanılan ödünçler (radio, hotel, taxi, television) bilgi vermez: taramaya hiç konmaz.
+    @Test func odunclerTaramadaYok() throws {
+        let l = try liste()
+        let ornekler = ["radio", "hotel", "taxi", "television"]
+        for k in ornekler { #expect(l.sira(k) != nil, "\(k) listede olmalı") }
+        var u = SabitUretec(tohum: 2026)
+        var gorulen = Set<String>()
+        for _ in 0..<1000 { gorulen.formUnion(Tarama.kelimeler(liste: l, uretec: &u).map(\.kelime)) }
+        #expect(gorulen.isDisjoint(with: Tarama.oduncler))
+        for k in ornekler { #expect(!gorulen.contains(k), "\(k) taramaya girmemeli") }
+        // Büyük harfli kelimeler (Monday, English) taramada küçük harfle görüneceğinden seçilmez.
+        let buyukler = Set((1...l.sayi).filter { l.buyukHarfli(sira: $0) }.compactMap { l.kelime(sira: $0) })
+        #expect(!buyukler.isEmpty)
+        #expect(gorulen.isDisjoint(with: buyukler))
+        // Ödünçler dışarıda kalınca da her bant dolu.
+        var v = SabitUretec(tohum: 7)
+        #expect(Tarama.kelimeler(liste: l, uretec: &v).count == 40)
+    }
+
+    /// `Tarama.oduncler` belgeli kaynağıyla (`scripts/siklik/odunc.txt`) aynı.
+    @Test func odunclerDosyaylaAyni() throws {
+        let metin = try String(contentsOf: depoKoku.appendingPathComponent("scripts/siklik/odunc.txt"), encoding: .utf8)
+        let dosya = Set(metin.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("#") })
+        #expect(dosya == Tarama.oduncler)
+        #expect(Tarama.oduncler.isSuperset(of: ["radio", "hotel", "taxi", "television"]))
+    }
+
     @Test func kucukListeBandiAtlar() {
         let l = SiklikListesi(metin: (1...600).map { "kelime\($0)" }.joined(separator: "\n"))
         var u = SabitUretec(tohum: 1)
@@ -109,18 +137,18 @@ private let depoKoku = URL(fileURLWithPath: #filePath)
         let l = try liste()
         let ust = try #require(l.kelime(sira: 2500))
         let baska = try #require(l.kelime(sira: 3000))
-        #expect(try #require(l.sira("huis")) <= 500)
+        #expect(try #require(l.sira("house")) <= 500)
         let (d, _) = try await kur()
         let baskaAnahtar = KelimeAnahtari(lemma: baska, anlamNo: 1)
         try await d.kartAcildi(baskaAnahtar, tur: .isim)
         let once = try #require(await d.anlik().kayitlar[baskaAnahtar])
 
         let s = TaramaSonucu(tarih: tarih, tahmin: 2000, esik: 2000,
-                             bilinenler: ["huis", ust, baska], atlandi: false)
+                             bilinenler: ["house", ust, baska], atlandi: false)
         try await d.taramaKaydet(s, siklik: l)
 
         let anlik = await d.anlik()
-        #expect(anlik.kayitlar[KelimeAnahtari(lemma: "huis", anlamNo: 1)] == nil)
+        #expect(anlik.kayitlar[KelimeAnahtari(lemma: "house", anlamNo: 1)] == nil)
         let yeni = try #require(anlik.kayitlar[KelimeAnahtari(lemma: ust, anlamNo: 1)])
         #expect(yeni.bilinen == .tarama)
         #expect(anlik.kayitlar[baskaAnahtar] == once)
@@ -190,7 +218,7 @@ private let depoKoku = URL(fileURLWithPath: #filePath)
         let a = taramaSonucMetni(tahmin: 3249)
         #expect(a.sayi == "3.200" && a.ustSatir == "Altı yıl boşa gitmemiş.")
         #expect(a.onEk == "Aslında yaklaşık " && a.sonEk == " kelime biliyorsun.")
-        #expect(a.paragraf.hasPrefix("Gündelik bir Hollandaca"))
+        #expect(a.paragraf.hasPrefix("Gündelik bir İngilizce metnin"))
         let b = taramaSonucMetni(tahmin: 347)
         #expect(b.sayi == "350" && b.ustSatir == "Sağlam bir temel var.")
         #expect(b.paragraf == "Inkpot bilmediğin kelimelere resim çizecek; bildiklerini rahat bırakacak.")

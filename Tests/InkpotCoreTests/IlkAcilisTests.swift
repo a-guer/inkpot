@@ -10,7 +10,7 @@ private let depoKoku = URL(fileURLWithPath: #filePath)
     private let tarih = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func kelimeler() throws -> [TaramaKelimesi] {
-        let l = try SiklikListesi.yukle(depoKoku.appendingPathComponent("veri/siklik/nl-siklik.txt"))
+        let l = try SiklikListesi.yukle(depoKoku.appendingPathComponent("veri/siklik/en-siklik.txt"))
         var u = SabitUretec(tohum: 7)
         return Tarama.kelimeler(liste: l, uretec: &u)
     }
@@ -112,7 +112,7 @@ private let depoKoku = URL(fileURLWithPath: #filePath)
         #expect(Tarama.listeYeterli(SiklikListesi(metin: "")) == false)
         #expect(Tarama.listeYeterli(SiklikListesi(metin: "\u{0}\u{1}\n####\n12345\n")) == false)
         #expect(Tarama.listeYeterli(SiklikListesi(metin: "huis\nfiets\nboek")) == false)
-        let l = try SiklikListesi.yukle(depoKoku.appendingPathComponent("veri/siklik/nl-siklik.txt"))
+        let l = try SiklikListesi.yukle(depoKoku.appendingPathComponent("veri/siklik/en-siklik.txt"))
         #expect(Tarama.listeYeterli(l))
         #expect(Tarama.listeYeterli(SiklikListesi(metin: (1...600).map { "kelime\($0)" }.joined(separator: "\n"))))
     }
@@ -130,7 +130,7 @@ private let depoKoku = URL(fileURLWithPath: #filePath)
 
     /// Yeniden taramada atlama `tarama.json`'a dokunmaz: dosya bayt bayt aynı kalır.
     @Test func yenidenTaramaAtlamasiDosyayaDokunmaz() async throws {
-        let l = try SiklikListesi.yukle(depoKoku.appendingPathComponent("veri/siklik/nl-siklik.txt"))
+        let l = try SiklikListesi.yukle(depoKoku.appendingPathComponent("veri/siklik/en-siklik.txt"))
         let kok = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let d = OgrenmeDefteri(depo: try Depo(kok: kok), saat: { Date(timeIntervalSince1970: 1_800_000_000) })
         try await d.yukle(kelimeler: [:])
@@ -150,7 +150,7 @@ private let depoKoku = URL(fileURLWithPath: #filePath)
 
     /// İlk taramada "atla" yalnız `tarama.json`'u yazar (atlandı, eşik 0); kayıtlara dokunmaz.
     @Test func atlamaKayitlaraDokunmaz() async throws {
-        let l = try SiklikListesi.yukle(depoKoku.appendingPathComponent("veri/siklik/nl-siklik.txt"))
+        let l = try SiklikListesi.yukle(depoKoku.appendingPathComponent("veri/siklik/en-siklik.txt"))
         let kok = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let d = OgrenmeDefteri(depo: try Depo(kok: kok), saat: { Date(timeIntervalSince1970: 1_800_000_000) })
         try await d.yukle(kelimeler: [:])

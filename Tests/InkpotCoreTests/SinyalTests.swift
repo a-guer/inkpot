@@ -41,7 +41,7 @@ private final class SahteSaat: @unchecked Sendable {
     }
 
     private func liste() throws -> SiklikListesi {
-        try SiklikListesi.yukle(depoKoku.appendingPathComponent("veri/siklik/nl-siklik.txt"))
+        try SiklikListesi.yukle(depoKoku.appendingPathComponent("veri/siklik/en-siklik.txt"))
     }
 
     // MARK: Defter
@@ -147,12 +147,12 @@ private final class SahteSaat: @unchecked Sendable {
     @Test func taramaBilineneKayitAcilmaz() async throws {
         let (d, _, _) = try await kur()
         let l = try liste()
-        #expect(try #require(l.sira("huis")) <= 2000)
+        #expect(try #require(l.sira("house")) <= 2000)
         try await d.degistir {
             $0.tarama = TaramaSonucu(tarih: an(11), tahmin: 2000, esik: 2000, bilinenler: [], atlandi: false)
         }
-        try await d.sayfaGecildi([sozcuk(Self.k("huis"))], siklik: l)
-        #expect(await d.anlik().kayitlar[Self.k("huis")] == nil)
+        try await d.sayfaGecildi([sozcuk(Self.k("house"))], siklik: l)
+        #expect(await d.anlik().kayitlar[Self.k("house")] == nil)
     }
 
     // MARK: Ziyaret

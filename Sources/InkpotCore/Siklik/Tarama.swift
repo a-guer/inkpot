@@ -23,15 +23,36 @@ public enum Tarama {
     public static let bantBasina = 4
     static let esikOrani = 0.75
 
-    /// Her banttan en az 4 harfli, kesme ve tire içermeyen 4 kelime; sıraya göre artan. Liste bir
-    /// bandı dolduramıyorsa o bant atlanır.
+    /// Türkçede de kullanılan ödünçler (radio, hotel, taxi, television …): Türk okur İngilizce bilmeden de
+    /// tanır, taramada bilgi vermez; seçilmez. Belgeli kaynağı `scripts/siklik/odunc.txt` (ikisi aynı kalır).
+    public static let oduncler: Set<String> = [
+        "radio", "hotel", "taxi", "television", "telephone", "doctor", "police", "bank", "film", "camera",
+        "video", "photo", "music", "sport", "football", "tennis", "golf", "volleyball", "basketball",
+        "chocolate", "pizza", "hamburger", "sandwich", "salad", "tomato", "potato", "lemon", "menu",
+        "restaurant", "cafe", "bar", "club", "party", "cinema", "theater", "concert", "opera", "piano",
+        "guitar", "orchestra", "program", "project", "plan", "problem", "system", "model", "modern", "normal",
+        "classic", "energy", "internet", "email", "station", "metro", "passport", "visa", "democracy",
+        "politics", "economy", "professor", "university", "academy", "office", "balcony", "garage",
+        "apartment", "toilet", "shampoo", "cream", "perfume", "jacket", "champion", "goal", "penalty",
+        "ambulance", "virus", "vitamin", "protein", "diet", "stress", "panic", "crisis", "fantastic", "super",
+        "okay", "bravo", "lamp", "robot", "laser", "radar", "motor", "kilometer", "meter", "kilogram", "kilo",
+        "million", "billion", "number", "card", "credit", "dollar", "euro", "gas", "petrol", "plastic",
+        "metal", "style", "artist", "actor", "director", "manager", "secretary", "technology", "electric",
+        "electronic", "mechanic", "physics", "biology", "mathematics", "ballet", "festival", "carnival",
+        "picnic", "camp", "villa", "motel", "tour", "tourist",
+    ]
+
+    /// Her banttan en az 4 harfli, kesme ve tire içermeyen 4 kelime; sıraya göre artan. Ödünçler ve
+    /// büyük harfle yazılan kelimeler (Monday, English) seçilmez. Liste bir bandı dolduramıyorsa o bant
+    /// atlanır.
     public static func kelimeler<R: RandomNumberGenerator>(liste: SiklikListesi,
                                                            uretec: inout R) -> [TaramaKelimesi] {
         var sonuc: [TaramaKelimesi] = []
         for (i, bant) in bantlar.enumerated() where bant.alt <= liste.sayi {
             var adaylar: [TaramaKelimesi] = []
             for sira in bant.alt...min(bant.ust, liste.sayi) {
-                guard let k = liste.kelime(sira: sira), uygun(k) else { continue }
+                guard let k = liste.kelime(sira: sira), uygun(k), !oduncler.contains(k),
+                      !liste.buyukHarfli(sira: sira) else { continue }
                 adaylar.append(TaramaKelimesi(kelime: k, sira: sira, bant: i))
             }
             guard adaylar.count >= bantBasina else { continue }
@@ -178,7 +199,7 @@ public func taramaSonucMetni(tahmin t: Int) -> TaramaSonucMetni {
     let ust = t >= 1000 ? "Altı yıl boşa gitmemiş."
         : t >= 100 ? "Sağlam bir temel var." : "Birlikte başlıyoruz."
     let paragraf = t >= 1000
-        ? "Gündelik bir Hollandaca metnin büyük kısmını zaten tanıyorsun. Inkpot yalnızca eksik kalanlara resim çizecek, gerisini rahat bırakacak."
+        ? "Gündelik bir İngilizce metnin büyük kısmını zaten tanıyorsun. Inkpot yalnızca eksik kalanlara resim çizecek, gerisini rahat bırakacak."
         : "Inkpot bilmediğin kelimelere resim çizecek; bildiklerini rahat bırakacak."
     if t >= 20_000 {
         return TaramaSonucMetni(ustSatir: ust, onEk: "Aslında ", sayi: binlik(20_000), deger: 20_000,

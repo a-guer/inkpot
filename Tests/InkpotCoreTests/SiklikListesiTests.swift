@@ -5,59 +5,82 @@ import Testing
 /// Depo kökü: bu dosya Tests/InkpotCoreTests/ altındadır.
 private let depoKoku = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-private let listeURL = depoKoku.appendingPathComponent("veri/siklik/nl-siklik.txt")
+private let listeURL = depoKoku.appendingPathComponent("veri/siklik/en-siklik.txt")
 
 private func gercekListe() throws -> SiklikListesi { try SiklikListesi.yukle(listeURL) }
 
 @Test func listeBicimi() throws {
     let liste = try gercekListe()
     #expect(liste.sayi == 20_000)
-    #expect(liste.kelime(sira: 1) == "ik")
-    #expect((1...5).compactMap { liste.kelime(sira: $0) } == ["ik", "je", "het", "de", "dat"])
+    #expect(liste.kelime(sira: 1) != nil)
     #expect(liste.kelime(sira: 0) == nil)
     #expect(liste.kelime(sira: 20_001) == nil)
 }
 
+/// İngilizce liste (Inkpot §5.7): işlev sözcükleri dışarıda, çekimler lemmaya, İngiliz yazımı Amerikan'a katlanır.
+@Test func listeIngilizce() throws {
+    let liste = try gercekListe()
+    #expect(liste.sira("the") == nil)
+    let house = try #require(liste.sira("house"))
+    #expect(house <= 1000)
+    #expect(liste.sira("went") == nil)
+    #expect(liste.sira("go") != nil)
+    #expect(liste.sira("colour") == nil)
+    #expect(liste.sira("color") != nil)
+}
+
 @Test func lemmalasmis() throws {
     let liste = try gercekListe()
-    #expect(liste.sira("lopen") != nil)
-    #expect(liste.sira("loopt") == nil)
-    #expect(liste.sira("mooie") == nil)
-    #expect(liste.sira("tafels") == nil)
-    #expect(liste.sira("tafel") != nil)
-    #expect(liste.sira("tucker") == nil)
-    #expect(liste.sira("sir") == nil)
-    // Plan 2 son düzeltmesi: çekimli biçimler lemmaya katlandı, sızan yabancı kelimeler ve gürültü çıktı.
-    for bicim in ["werkten", "gebruikten", "stuurde", "vaders", "moeders", "geholpen", "gesloten", "mensen"] {
+    for bicim in ["walked", "cats", "children", "goes", "taken", "stopped", "cities", "bigger", "organise",
+                  "travelled", "centre", "theatre"] {
         #expect(liste.sira(bicim) == nil, "\(bicim) katlanmalıydı")
     }
-    for lemma in ["werken", "gebruiken", "sturen", "vader", "moeder", "helpen", "sluiten", "mens"] {
+    for lemma in ["walk", "cat", "child", "good", "make", "stop", "city", "big", "organize", "travel", "center",
+                  "theater"] {
         #expect(liste.sira(lemma) != nil, "\(lemma) listede olmalı")
     }
-    for gurultu in ["alchemist", "deux", "femme", "deer", "cheerio", "señor", "cutter", "bv", "mp", "pk"] {
+    // Kendi başına da kelime olan biçim hem lemmasına hem kendine sayılır (better: good + better; going yalnız go).
+    #expect(liste.sira("better") != nil && liste.sira("good") != nil)
+    #expect(liste.sira("going") == nil)
+    // İşlev sözcükleri, özel adlar ve kaba sözcükler listede yok.
+    for gurultu in ["of", "and", "you", "john", "london", "fuck", "shit", "bitch", "asshole"] {
         #expect(liste.sira(gurultu) == nil, "\(gurultu) listeden çıkmalıydı")
     }
 }
 
-/// R2-36 (Plan 2 yeniden inceleme O1/O2): uzun ünlülü gövdeler, ön eksiz zayıf ortaçlar ve `-t`'li adların
-/// çoğulları lemmaya katlanır; `captain` çıkar.
-@Test func cekimliBicimlerYok() throws {
+/// Phrasal verb listede yoktur; sırası fiilinin sırasıdır (get up ≈ get).
+@Test func phrasalSirasiFiilden() throws {
     let liste = try gercekListe()
-    for bicim in ["maak", "maakt", "gebeurd", "betaal", "vertel", "probeer", "gehoord", "captain", "idioten"] {
-        #expect(liste.sira(bicim) == nil, "\(bicim) katlanmalıydı")
-    }
-    for lemma in ["maken", "gebeuren", "betalen", "vertellen", "proberen", "horen"] {
-        #expect(liste.sira(lemma) != nil, "\(lemma) listede olmalı")
-    }
+    let pick = try #require(liste.sira("pick"))
+    #expect(liste.sira("pick up") == pick)
+    #expect(liste.sira(" Pick  Up ") == pick)
+    #expect(liste.sira("give up") == liste.sira("give"))
+    let kucuk = SiklikListesi(metin: "go\npick\n")
+    #expect(kucuk.sira("pick up") == 2)
+    #expect(kucuk.sira("look after") == nil)
+    #expect(kucuk.sira("go") == 1)
+}
+
+/// Büyük harfle yazılan genel kelimeler (Monday, English) küçük harfle eşleşir; liste özgün yazımı bilir.
+@Test func buyukHarfliKelimeler() throws {
+    let kucuk = SiklikListesi(metin: "# baş\nMonday\nhouse\nT-shirt\n")
+    #expect(kucuk.sira("monday") == 1 && kucuk.sira("Monday") == 1)
+    #expect(kucuk.kelime(sira: 1) == "monday")
+    #expect(kucuk.buyukHarfli(sira: 1) && !kucuk.buyukHarfli(sira: 2) && kucuk.buyukHarfli(sira: 3))
+    #expect(!kucuk.buyukHarfli(sira: 4))
+    let liste = try gercekListe()
+    let english = try #require(liste.sira("english"))
+    #expect(liste.buyukHarfli(sira: english))
+    #expect(!liste.buyukHarfli(sira: try #require(liste.sira("house"))))
 }
 
 @Test func bantlarMakul() throws {
     let liste = try gercekListe()
     // Bu sıra öbür görevlerin eşik testleri için ölçüttür (R2-11).
-    let vergadering = try #require(liste.sira("vergadering"))
-    #expect((1001...2000).contains(vergadering))
-    let huis = try #require(liste.sira("huis"))
-    #expect(huis <= 500)
+    let house = try #require(liste.sira("house"))
+    #expect(house <= 500)
+    let appointment = try #require(liste.sira("appointment"))
+    #expect((1001...2000).contains(appointment))
 }
 
 @Test func nfcVeKucukHarfleEslesir() {
@@ -80,6 +103,9 @@ private func gercekListe() throws -> SiklikListesi { try SiklikListesi.yukle(lis
     let metin = try String(contentsOf: depoKoku.appendingPathComponent("veri/siklik/LISANS.md"), encoding: .utf8)
     #expect(metin.contains("CC BY-SA 4.0"))
     #expect(metin.contains("FrequencyWords"))
+    #expect(metin.contains("SCOWL"))
+    #expect(metin.contains("12dicts"))
+    #expect(metin.contains("Copyright 2000-2026 by Kevin Atkinson"))
 }
 
 @Test func yuklemeOlmayanDosyadaFirlatir() {

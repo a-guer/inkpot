@@ -46,12 +46,12 @@ done
 echo "Örnek çizimler: $(ls "$APP/Contents/Resources/Ornek" | wc -l | tr -d ' ')"
 
 # 2c. Sıklık listesi (CC BY-SA 4.0) ve lisansı: veri/siklik -> Resources/Siklik. Yoksa ya da boşsa durur.
-for D in nl-siklik.txt LISANS.md; do
+for D in en-siklik.txt LISANS.md; do
   [ -s "veri/siklik/$D" ] || { echo "veri/siklik/$D yok ya da boş" >&2; exit 1; }
 done
 mkdir -p "$APP/Contents/Resources/Siklik"
-cp veri/siklik/nl-siklik.txt veri/siklik/LISANS.md "$APP/Contents/Resources/Siklik/"
-echo "Sıklık listesi: $(grep -vc '^#' "$APP/Contents/Resources/Siklik/nl-siklik.txt") kelime"
+cp veri/siklik/en-siklik.txt veri/siklik/LISANS.md "$APP/Contents/Resources/Siklik/"
+echo "Sıklık listesi: $(grep -vc '^#' "$APP/Contents/Resources/Siklik/en-siklik.txt") kelime"
 
 # 3. Simge: SVG -> iconset -> icns
 ICONSET="$CIKTI/AppIcon.iconset"
