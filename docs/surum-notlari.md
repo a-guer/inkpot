@@ -2,4 +2,22 @@
 
 ## 0.1.0
 
-- İlk sürüm.
+İlk sürüm: İngilizce okurken kelime öğreten, resimli bir macOS 26 uygulaması.
+
+- **Resimli okuma:** anlamına baktığın kelimeye Claude küçük bir resim çizer; resim
+  kelime her geçtiğinde üstünde durur, öğrendikçe küçülür ve solar. Okurken
+  kendiliğinden Türkçe gösterilmez.
+- **Kelime kartı:** bu cümledeki Türkçe anlam, "aha" satırı, IPA okunuşu ve ses;
+  çoğul, fiil biçimleri, phrasal kalıplar, örnek cümle ve yanlış dost.
+- **Kasaba:** sayılabilir isimler a/an sırasında ev, sayılamazlar some vitrininde,
+  iki türlüler köşe başında; fiiller limanda tekne, düzensizlerin yelkeni mor,
+  phrasal verb'ler parçacık bayrağıyla aynı iskelede.
+- **Akşam yürüyüşü:** günde kısa, sakin bir tekrar; resimden, kelimeden ya da sesten.
+- **İlk tarama:** seviye sormadan yaklaşık kaç kelime bildiğini tahmin eder; her
+  metin için "anlıyorsun" yüzdesi.
+- **Ses ve ölçün:** İngiliz ya da Amerikan okunuş ve ses; Dinle sayfayı okur.
+- **Kitaplık:** yapıştır, .txt/.md, EPUB ya da web bağlantısı; Kolaylaştır, cümle
+  çevirisi, günün hikâyesi, yedek ve geri yükleme.
+- **Örnek kitaplık:** `--ornek` ile ağsız deneme.
+- **Ayarlar:** uç nokta ve anahtar Ayarlar'dan ya da ayar dosyasından; anahtar
+  Anahtar Zinciri'nde.
