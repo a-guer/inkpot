@@ -293,7 +293,7 @@ private func butunCozumler() throws -> [(String, SayfaCozumu)] {
         }
         #expect(OrnekVeri.kelimeler.count >= 40)
         // Klasörde kullanılmayan çizim yok (Hollandaca dosyalar silindi).
-        let kullanilan = Set(OrnekVeri.kelimeler.map(\.svg) + OrnekVeri.parcaSimgeleri.values
+        let kullanilan = Set(OrnekVeri.kelimeler.map(\.svg) + Array(OrnekVeri.parcaSimgeleri.values)
             + (1...HikayeKurali.kareSayisi).map { "panel\($0)" })
         #expect(svgler == kullanilan)
         #expect(Set(OrnekVeri.kelimeler.map(\.lemma)).count == OrnekVeri.kelimeler.count)
