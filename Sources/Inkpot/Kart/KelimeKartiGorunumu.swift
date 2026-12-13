@@ -254,9 +254,10 @@ struct KelimeKarti: View {
             if let kart = h.kart, !kart.parcalar.isEmpty {
                 KurulusPaneli(lemma: h.lemma, kart: kart, halka: h.halka)
                     .transition(.opacity)
-            } else if h.yukleniyor && KartMantigi.cizilir(h.tur) {
+            } else if h.yukleniyor && kurulusPaneliBeklenir(anahtar, cizilir: KartMantigi.cizilir(h.tur)) {
                 // Parçalı kelimede panel gelir: iskelet yerini tutar. Kartın üst kenarı bu yükseklikle
                 // yerleşir; parça yoksa panel kalkar, kart alttan kısalır, kelime yerinde kalır.
+                // Phrasal verb parça almaz: yer tutulmaz (yoksa ölçü seçimi değişip kart yeniden kurulur).
                 IskeletPaneli()
                     .transition(.opacity)
             }
@@ -566,11 +567,21 @@ private struct KartResimAlani: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// Ekran modunda kartın resmi yüklenince günlüğe `ekran: kart resmi <yol> <pt> geldi|YOK` (çekimden
+    /// önce görünür resmin gerçekten geldiğini kanıtlar; Görev 12b `kart-fiil`). Başka modda nil.
+    private static func resimGunlugu(_ yol: String, _ boyut: CGFloat) -> ((Bool) -> Void)? {
+        guard Baslatma.simdiki.ekranModu else { return nil }
+        return { geldi in
+            FileHandle.standardError.write(Data(("ekran: kart resmi \(yol) \(Int(boyut)) pt "
+                + "\(geldi ? "geldi" : "YOK")\n").utf8))
+        }
+    }
+
     @ViewBuilder
     private var ic: some View {
         switch resim {
         case .resim(let yol, _):
-            SVGResmi(yol, boyut: olcu.resim, cerceve: false, solarak: true)
+            SVGResmi(yol, boyut: olcu.resim, cerceve: false, solarak: true, bitti: Self.resimGunlugu(yol, olcu.resim))
                 .accessibilityElement()
                 .accessibilityLabel(Text(KartMantigi.resimEtiketi(lemma)))
                 .accessibilityAddTraits(.isImage)

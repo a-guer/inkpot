@@ -87,6 +87,17 @@ public func dahaFazlaBasligi(_ kart: KartIcerigi) -> String? {
     return "Daha fazla: " + satirlar.map(\.tur.kisaAd).joined(separator: ", ")
 }
 
+// MARK: - İskeletteki kuruluş paneli
+
+/// İçerik gelmeden kartta "Nasıl kurulmuş?" panelinin yeri tutulur mu. Yalnız çizilen ve parça
+/// alabilecek kelimede: phrasal verb (çok sözcüklü lemma) biçimbirim tuğlası almaz (kart istemi parçayı
+/// birleşik ya da ekli tek sözcüğe verir). Yer boşuna tutulursa içerik gelince panel kalkar, kart
+/// yarıya yakın kısalır ve kartın ölçü seçimi (sıkışık → normal) değişir: bütün kart yeni bir dalda
+/// yeniden kurulur, kelime yerinden kayar (Görev 12b, `kart-fiil`).
+public func kurulusPaneliBeklenir(_ anahtar: KelimeAnahtari, cizilir: Bool) -> Bool {
+    cizilir && !anahtar.phrasalMi
+}
+
 // MARK: - Halka rengi
 
 /// Resim halkasının renk dili (§5.4): sayılabilir mavi, sayılamaz kehribar, iki türlü iki renkli,

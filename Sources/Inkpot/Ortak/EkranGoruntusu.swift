@@ -86,7 +86,7 @@ enum EkranGoruntusu {
             FileHandle.standardError.write(Data(("ekran: ses rehberi \(durum.seslendirici.rehber.map { "\($0)" } ?? "yok") "
                 + "ses \(durum.seslendirici.sesler.count)\n").utf8))
         }
-        if let kelime = bolum.kartKelimesi { karti(kelime, durum: durum) }
+        let kartIcerigi = bolum.kartKelimesi.flatMap { karti($0, durum: durum) }
         if bolum.hikayeMi {
             // Hikâye (Plan 4): zorlanan durum yalnız bellekte; görünümün `.task` yenilemesinden sonra da
             // `hikayeyiSurdur`/`hikayeyiDenetle` onu yeniden uygular (R4-6). `hikaye-ayarsiz` boş veriyle zorlamasız.
@@ -158,6 +158,17 @@ enum EkranGoruntusu {
         try? await Task.sleep(for: .milliseconds(1200))
         let bosaldi = await SVGRasterlestirici.ortak.bostaBekle(enFazla: .seconds(10))
         let hazir = saat.now - t0
+        if let kartIcerigi {
+            // Gecikmeli kart: içerik bekleme sırasında gelir; kart yeniden yerleşip resmini ondan sonra ister
+            // (12b: `kart-fiil` rasterleştirici erken boşaldığı için içerik oturmadan çekilmişti). İçerik
+            // geldikten sonra yerleşme ve resim için ayrıca beklenir.
+            await kartIcerigi.value
+            let t1 = saat.now
+            try? await Task.sleep(for: .milliseconds(1200))
+            let oturdu = await SVGRasterlestirici.ortak.bostaBekle(enFazla: .seconds(10))
+            FileHandle.standardError.write(Data(("ekran: kart içerik sonrası resimler "
+                + "\(oturdu ? "hazır" : "ZAMAN AŞIMI") \(CizimOlcumu.ms(saat.now - t1)) ms\n").utf8))
+        }
         try? await Task.sleep(for: .milliseconds(700))
         let r = SVGRasterlestirici.ortak
         FileHandle.standardError.write(Data(("ekran: resimler \(bosaldi ? "hazır" : "ZAMAN AŞIMI") "
@@ -254,21 +265,22 @@ enum EkranGoruntusu {
     }
 
     /// Kelime kartını okuyucunun üstünde açar; zorlanan durum yalnız bellekte kurulur (diske yazılmaz,
-    /// servise gidilmez).
-    private static func karti(_ lemma: String, durum: UygulamaDurumu) {
+    /// servise gidilmez). Gecikmeli zorlamada içeriği getiren görevi döndürür (çekim onu bekler).
+    private static func karti(_ lemma: String, durum: UygulamaDurumu) -> Task<Void, Never>? {
         let a = KelimeAnahtari(lemma: lemma, anlamNo: 1)
         guard var kayit = durum.kelimeler[a] else {
             FileHandle.standardError.write(Data("ekran: kart \(lemma) örnek veride yok\n".utf8))
-            return
+            return nil
         }
         let zorlama = Baslatma.simdiki.kartZorlamasi
         let isi = kayit.kart.map { CizimIsi.kelime(a, anlam: $0.anlam) }
+        var icerikGorevi: Task<Void, Never>? = nil
         switch zorlama {
         case .gecikmeli:
             // İskeletle açılır; içerik az sonra gelir (gerçek akıştaki gibi), kart üstten sabit kalmalı.
             let tam = kayit
             kayit.kart = nil
-            Task { @MainActor in
+            icerikGorevi = Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(900))
                 durum.kelimeler[a] = tam
                 FileHandle.standardError.write(Data("ekran: kart \(lemma) içerik geldi\n".utf8))
@@ -304,7 +316,9 @@ enum EkranGoruntusu {
         }
         let parca = kayit.kart?.parcalar.count ?? 0
         FileHandle.standardError.write(Data(("ekran: kart \(lemma) zorlama \(zorlama.map { "\($0)" } ?? "yok") "
-            + "parça \(parca) resim \(kayit.guncelCizim?.dosya ?? "yok")\n").utf8))
+            + "parça \(parca) resim \(kayit.guncelCizim?.dosya ?? "yok") "
+            + "panel \(kurulusPaneliBeklenir(a, cizilir: KartMantigi.cizilir(kayit.tur)) ? "bekler" : "yok")\n").utf8))
+        return icerikGorevi
     }
 
     /// Akşam yürüyüşü: örneğin bu akşamki lambaları, kartların yönü sabit (`--yuruyus-yon`, varsayılan

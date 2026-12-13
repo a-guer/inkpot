@@ -122,6 +122,20 @@ import Testing
         #expect(HalkaRengi.notr.erisimEtiketi == nil)
     }
 
+    // MARK: İskeletteki kuruluş paneli
+
+    /// İçerik gelmeden panelin yeri yalnız parça alabilecek kelimede tutulur. Phrasal verb (çok sözcüklü
+    /// lemma) biçimbirim tuğlası almaz: yer tutulursa içerik gelince panel kalkar, kart 601 → 426 kısalır ve
+    /// ölçü seçimi (sıkışık → normal) değişip bütün kart yeniden kurulur (Görev 12b, `kart-fiil` boş kart).
+    @Test func iskeletPaneliPhrasaldaYok() {
+        let ringUp = KelimeAnahtari(lemma: "ring up", anlamNo: 1)
+        let bicycle = KelimeAnahtari(lemma: "bicycle", anlamNo: 1)
+        #expect(!kurulusPaneliBeklenir(ringUp, cizilir: true))
+        #expect(kurulusPaneliBeklenir(bicycle, cizilir: true))
+        #expect(!kurulusPaneliBeklenir(bicycle, cizilir: false))
+        #expect(!kurulusPaneliBeklenir(ringUp, cizilir: false))
+    }
+
     // MARK: Öbür ölçün
 
     /// `okunus2` öbür ölçünündür: seçili ölçün GB ise çip "US" der, US ise "GB".

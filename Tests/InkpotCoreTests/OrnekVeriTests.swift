@@ -335,6 +335,10 @@ private func butunCozumler() throws -> [(String, SayfaCozumu)] {
         let ara = try #require(kelimeler[KelimeAnahtari(lemma: "ring up", anlamNo: 1)])
         #expect(ara.tur == .fiil && ara.kart?.duzensiz == true && ara.kart?.fiilBicimleri == ["rang up", "rung up"])
         #expect(ara.kart?.phrasal?.ayrilabilir == true)
+        // İskeletin dayandığı veri biçimi (`kurulusPaneliBeklenir`): hiçbir phrasal örnek kart parça taşımaz.
+        for (a, k) in kelimeler where a.phrasalMi {
+            #expect(k.kart?.parcalar.isEmpty == true, "\(a.lemma)")
+        }
         #expect(kelimeler[KelimeAnahtari(lemma: "cycle", anlamNo: 1)]?.tur == .fiil)
         for l in ["bicycle", "raincoat", "chalk"] {
             #expect(kelimeler[KelimeAnahtari(lemma: l, anlamNo: 1)]?.guncelCizim != nil)
