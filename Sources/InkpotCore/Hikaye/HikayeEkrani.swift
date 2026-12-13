@@ -154,8 +154,8 @@ public func hikayeEkranAdi(_ e: HikayeEkrani) -> String {
 /// Karenin VoiceOver etiketi: kare ve altyazısı tek öğedir. Varsayılan olarak yalnız İngilizce; Türkçe yalnız
 /// "Türkçesini göster" açıkken eklenir. Sahne tarifi hiç okunmaz.
 public func kareErisimEtiketi(no: Int, kare: HikayeKaresi, turkce: Bool) -> String {
-    let nl = "Kare \(no). \(kare.nl)"
-    return turkce ? "\(nl) Türkçesi: \(kare.tr)" : nl
+    let en = "Kare \(no). \(kare.en)"
+    return turkce ? "\(en) Türkçesi: \(kare.tr)" : en
 }
 
 /// Başlığın üstündeki satır: bugünün hikâyesi "Günün hikâyesi · 9 Aralık", bekleyen eski hikâye
@@ -233,7 +233,7 @@ public func hikayeDestegi(_ d: OgrenmeDurumu?) -> ResimDestegi? {
 
 /// Dört altyazı, aralarında boş satırla: Haiku'ya giden, seslendirilen ve parçalanan tek metin.
 public func altyaziMetni(_ h: Hikaye) -> String {
-    h.kareler.map(\.nl).joined(separator: "\n\n")
+    h.kareler.map(\.en).joined(separator: "\n\n")
 }
 
 private let kareAyiricisi = "\n\n"

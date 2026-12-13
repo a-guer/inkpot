@@ -380,7 +380,7 @@ private func altyaziYaniti(_ h: Hikaye) -> String {
         let gecerli = try #require(await d.dosya().gecerli)
         #expect(gecerli == h)
         #expect(gecerli.kareler.count == 4)
-        #expect(gecerli.kareler[1].nl == "Het regent hard.")
+        #expect(gecerli.kareler[1].en == "Het regent hard.")
         #expect(gecerli.baslik == "Ayşe en de fiets" && gecerli.baslikTr == "Ayşe ve bisiklet")
         // Yanıttaki 1, 2, 3, 4 numaraları: seçim listesinin kelimeleri, ilk geçiş sırasıyla.
         #expect(gecerli.kelimeler == ["fiets", "bord", "kat", "krijt"].map { KelimeAnahtari(lemma: $0, anlamNo: 1) })

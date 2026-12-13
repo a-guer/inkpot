@@ -21,17 +21,17 @@ public enum HikayeIstemi {
     static let enUzunBaslik = 60
 
     public static let sistem = """
-    Sen Hollandaca öğrenen Türk bir yetişkin için dört karelik, sıcak ve komik bir günlük çizgi hikâye yazarsın.
-    Ana karakter hep Ayşe: Hollanda'da yaşayan, meraklı ve biraz sakar bir kadın; kısa koyu saçlı, sarı yağmurluklu. Ayşe her hikâyede aynı kişidir.
+    Sen İngilizce öğrenen Türk bir yetişkin için dört karelik, sıcak ve komik bir günlük çizgi hikâye yazarsın.
+    Ana karakter hep Ayşe: İngiltere'de bir sahil kasabasına yeni taşınmış, meraklı ve biraz sakar bir kadın; kısa koyu saçlı, sarı yağmurluklu. Ayşe her hikâyede aynı kişidir.
 
     Kullanıcı numaralı bir kelime listesi verir: öğrencinin son günlerde resimleriyle tanıştığı kelimeler.
     Kurallar:
-    - Listedeki kelimelerin en az dördünü, olabildiğince çoğunu doğal biçimde kullan. Çekimli biçimler serbesttir (fietsen → fietst).
-    - nl: karenin altyazısı; A2 düzeyinde Hollandaca, bir ya da iki kısa cümle, en çok 18 sözcük. Listedekiler dışında yalnız çok yaygın kelimeler kullan.
+    - Listedeki kelimelerin en az dördünü, olabildiğince çoğunu doğal biçimde kullan. Çekimli biçimler serbesttir (give up → gave up, cat → cats).
+    - en: karenin altyazısı; A2–B1 düzeyinde İngilizce, bir ya da iki kısa cümle, en çok 18 sözcük. Listedekiler dışında yalnız çok yaygın kelimeler kullan.
     - tr: altyazının doğal Türkçe çevirisi.
     - sahne: çizer için karenin Türkçe tarifi, bir ya da iki cümle: Ayşe ne yapıyor, nerede, hangi nesneler görünüyor. Yazı, tabela ya da konuşma balonu isteme.
     - kelimeler: bu karenin altyazısında geçen liste numaraları.
-    - baslik: Hollandaca kısa başlık, en çok 40 karakter. baslikTr: başlığın Türkçesi.
+    - baslik: İngilizce kısa başlık, en çok 40 karakter. baslikTr: başlığın Türkçesi.
     - Dördüncü kare küçük, gülümseten bir sonla biter.
     Yalnızca şemaya uyan JSON döndür.
     """
@@ -43,12 +43,12 @@ public enum HikayeIstemi {
         let kare = JSONDegeri.nesne([
             "type": yazi("object"),
             "properties": .nesne([
-                "nl": metin,
+                "en": metin,
                 "tr": metin,
                 "sahne": metin,
                 "kelimeler": .nesne(["type": yazi("array"), "items": .nesne(["type": yazi("integer")])]),
             ]),
-            "required": gerekli(["nl", "tr", "sahne", "kelimeler"]),
+            "required": gerekli(["en", "tr", "sahne", "kelimeler"]),
             "additionalProperties": .mantik(false),
         ])
         // Kare sayısı şemada değil ayrıştırmada denetlenir (K5): minItems/maxItems yok.
@@ -86,7 +86,7 @@ public enum HikayeIstemi {
     }
 
     private struct Yanit: Decodable {
-        struct Kare: Decodable { let nl: String; let tr: String; let sahne: String; let kelimeler: [Int] }
+        struct Kare: Decodable { let en: String; let tr: String; let sahne: String; let kelimeler: [Int] }
         let baslik: String
         let baslikTr: String
         let kareler: [Kare]
@@ -94,7 +94,7 @@ public enum HikayeIstemi {
 
     private static func kirp(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    /// K5: tam `kareSayisi` kare; boş olmayan `nl` ve `sahne`; `nl` satır sonları boşluğa çevrilmiş ve en çok
+    /// K5: tam `kareSayisi` kare; boş olmayan `en` ve `sahne`; `en` satır sonları boşluğa çevrilmiş ve en çok
     /// `enUzunAltyazi` karakter; boş olmayan başlık (en çok `enUzunBaslik` karakter tutulur); aralık dışı
     /// numaralar atıldıktan sonra en az `min(4, kelimeSayisi)` farklı numara. Tutmazsa `.bicim`.
     public static func ayristir(_ metin: String, kelimeSayisi: Int) throws(YZHatasi) -> HikayeTaslagi {
@@ -110,10 +110,10 @@ public enum HikayeIstemi {
         var kareler: [HikayeKaresi] = []
         var kullanilan: [Int] = []
         for k in yanit.kareler {
-            let nl = kirp(String(k.nl.map { $0.isNewline ? " " : $0 }))
+            let en = kirp(String(k.en.map { $0.isNewline ? " " : $0 }))
             let sahne = kirp(k.sahne)
-            guard !nl.isEmpty, nl.count <= enUzunAltyazi, !sahne.isEmpty else { throw .bicim }
-            kareler.append(HikayeKaresi(nl: nl, tr: kirp(k.tr), sahne: sahne))
+            guard !en.isEmpty, en.count <= enUzunAltyazi, !sahne.isEmpty else { throw .bicim }
+            kareler.append(HikayeKaresi(en: en, tr: kirp(k.tr), sahne: sahne))
             for n in k.kelimeler where n >= 1 && n <= kelimeSayisi && !kullanilan.contains(n) {
                 kullanilan.append(n)
             }

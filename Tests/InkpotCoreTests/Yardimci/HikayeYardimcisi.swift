@@ -23,7 +23,7 @@ func testHikayesi(id: UUID = UUID(), gun: String = "2026-12-11", olusturma: Date
                   kelimeler: [String] = ["regenen", "bord", "vergelijking", "krijt"],
                   okundu: Date? = nil, cozum: SayfaCozumu? = nil) -> Hikaye {
     Hikaye(id: id, gun: gun, olusturma: olusturma, baslik: "Krijt", baslikTr: "Tebeşir",
-           kareler: kareler.map { HikayeKaresi(nl: $0, tr: "tr: \($0)", sahne: "sahne: \($0)") },
+           kareler: kareler.map { HikayeKaresi(en: $0, tr: "tr: \($0)", sahne: "sahne: \($0)") },
            kelimeler: kelimeler.map { KelimeAnahtari(lemma: $0, anlamNo: 1) },
            pencere: HikayeKurali.yakinGun, altyaziCozumu: cozum, okundu: okundu)
 }

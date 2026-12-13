@@ -355,7 +355,7 @@ private struct KareIzgarasi: View {
             ForEach(1...HikayeKurali.kareSayisi, id: \.self) { no in
                 KareHucresi(no: no,
                             kare: hikaye.kareler.indices.contains(no - 1)
-                                ? hikaye.kareler[no - 1] : HikayeKaresi(nl: "", tr: "", sahne: ""),
+                                ? hikaye.kareler[no - 1] : HikayeKaresi(en: "", tr: "", sahne: ""),
                             parcalar: gruplar.indices.contains(no - 1) ? gruplar[no - 1] : [],
                             hal: kareHali(durum.kareDurumu(no)),
                             okunuyor: okunanKare == no, okunan: okunan, turkce: turkce)

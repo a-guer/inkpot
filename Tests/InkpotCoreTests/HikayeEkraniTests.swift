@@ -91,7 +91,7 @@ private func a(_ l: String) -> KelimeAnahtari { KelimeAnahtari(lemma: l, anlamNo
 
     /// VoiceOver kareyi tek öğe okur: yalnız İngilizce; Türkçe yalnız "Türkçesini göster" açıkken eklenir.
     @Test func kareErisimEtiketleri() {
-        let k = HikayeKaresi(nl: "Het regent.", tr: "Yağmur yağıyor.", sahne: "gösterilmez")
+        let k = HikayeKaresi(en: "Het regent.", tr: "Yağmur yağıyor.", sahne: "gösterilmez")
         #expect(kareErisimEtiketi(no: 1, kare: k, turkce: false) == "Kare 1. Het regent.")
         #expect(kareErisimEtiketi(no: 3, kare: k, turkce: true) == "Kare 3. Het regent. Türkçesi: Yağmur yağıyor.")
         #expect(!kareErisimEtiketi(no: 1, kare: k, turkce: true).contains("gösterilmez"))

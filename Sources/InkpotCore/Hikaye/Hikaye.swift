@@ -4,12 +4,12 @@ import Foundation
 
 /// Hikâyenin bir karesi: İngilizce altyazı, Türkçesi ve çizer için sahne tarifi (Türkçe, gösterilmez).
 public struct HikayeKaresi: Codable, Equatable, Sendable {
-    public var nl: String
+    public var en: String
     public var tr: String
     public var sahne: String
 
-    public init(nl: String, tr: String, sahne: String) {
-        self.nl = nl; self.tr = tr; self.sahne = sahne
+    public init(en: String, tr: String, sahne: String) {
+        self.en = en; self.tr = tr; self.sahne = sahne
     }
 }
 

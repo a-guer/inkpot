@@ -92,6 +92,8 @@ import Testing
         #expect(!CizimTarzi.kare.contains(#"viewBox="0 0 512 512""#))
         #expect(!CizimTarzi.kare.contains("Zeminde yumuşak"))
         #expect(CizimTarzi.kare.contains("Ana karakter Ayşe"))
+        #expect(CizimTarzi.kare.contains("sahil kasabasına yeni taşınmış"))
+        #expect(!CizimTarzi.kare.contains("Hollanda"))
         #expect(CizimTarzi.kare.hasSuffix("<svg ...>...</svg>"))
     }
 
@@ -165,7 +167,6 @@ import Testing
         #expect(!CizimTarzi.kelime.contains("Kelime İngilizce kelime"))
     }
 
-    /// Hikâye istemi (`HikayeIstemi`) Görev 10'da İngilizceye çevrilir; o zamana dek bu döngüde yok.
     @Test func istemlerdeHollandacaYok() {
         let istekler: [MesajIstegi] = [
             CizimIstemi.kelimeIstegi(anahtar: KelimeAnahtari(lemma: "give up", anlamNo: 0), anlam: "vazgeçmek"),
@@ -175,6 +176,7 @@ import Testing
             KolayIstemi.istek(govde: "x", hazirlik: KolayHazirlik(bilinmeyenler: [], bilinenler: [], esik: 1500)),
             WebTemizlemeIstemi.istek(bloklar: []),
             Cozumleme.istek(belirtecler: []),
+            HikayeIstemi.istek(secim: HikayeSecimi(kelimeler: [], pencere: 7)),
             KartIstemi.istek(anahtar: KelimeAnahtari(lemma: "cat", anlamNo: 0), tur: .isim, cumle: "A cat.", olcun: .gb),
         ]
         for i in istekler {

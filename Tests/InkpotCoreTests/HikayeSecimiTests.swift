@@ -43,6 +43,15 @@ private func lemmalar(_ s: HikayeSecimi?) -> [String] { s?.kelimeler.map(\.anaht
 @Suite struct HikayeSecimiTests {
     // MARK: Kelime seçimi (K2)
 
+    @Test func hikayeSecimiPhrasal() throws {
+        let s = try #require(sec([("give up", once(gun: 1)), ("look after", once(gun: 2)), ("cat", once(gun: 3)),
+                                  ("raincoat", once(gun: 4))]))
+        #expect(lemmalar(s) == ["give up", "look after", "cat", "raincoat"])
+        let istek = HikayeIstemi.istek(secim: s)
+        #expect(istek.kullanici.contains("1. give up ("))
+        #expect(istek.kullanici.contains("2. look after ("))
+    }
+
     @Test func yediGunlukPencere() throws {
         let s = try #require(sec([("bord", once(gun: 5)), ("kat", once(gun: 9)), ("fiets", once(gun: 2)),
                                   ("krijt", once(gun: 6)), ("regenjas", once(gun: 3))]))

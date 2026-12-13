@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import InkpotCore
 
-/// Sınamalar için hikâye yanıtı: `kareler` her biri `(nl, kelimeler)`.
+/// Sınamalar için hikâye yanıtı: `kareler` her biri `(en, kelimeler)`.
 func hikayeYaniti(baslik: String = "Ayşe en de fiets", baslikTr: String = "Ayşe ve bisiklet",
                   kareler: [(String, [Int])] = [("Ayşe fietst naar de markt.", [1, 2]),
                                                 ("Het regent hard.", [3]),
@@ -12,7 +12,7 @@ func hikayeYaniti(baslik: String = "Ayşe en de fiets", baslikTr: String = "Ayş
     let nesne: [String: Any] = [
         "baslik": baslik,
         "baslikTr": baslikTr,
-        "kareler": kareler.map { nl, k in ["nl": nl, "tr": "tr: \(nl)", "sahne": sahne, "kelimeler": k] as [String: Any] },
+        "kareler": kareler.map { en, k in ["en": en, "tr": "tr: \(en)", "sahne": sahne, "kelimeler": k] as [String: Any] },
     ]
     let veri = try! JSONSerialization.data(withJSONObject: nesne, options: [.sortedKeys])
     return String(decoding: veri, as: UTF8.self)
@@ -35,8 +35,8 @@ func hikayeYaniti(baslik: String = "Ayşe en de fiets", baslikTr: String = "Ayş
     }
 
     @Test func sistemParmakIzi() {
-        #expect(HikayeIstemi.sistem.utf8.count == 1180)
-        #expect(fnv1a(HikayeIstemi.sistem) == 0xc979268685ecd306)
+        #expect(HikayeIstemi.sistem.utf8.count == 1233)
+        #expect(fnv1a(HikayeIstemi.sistem) == 0xf1708829d3d914ac)
     }
 
     @Test func istekAlanlari() {
@@ -82,9 +82,31 @@ func hikayeYaniti(baslik: String = "Ayşe en de fiets", baslikTr: String = "Ayş
         #expect(kok["required"] == .dizi(["baslik", "baslikTr", "kareler"].map(JSONDegeri.yazi)))
         #expect(kok["additionalProperties"] == .mantik(false))
         #expect(kareler["type"] == .yazi("array"))
-        #expect(oge["required"] == .dizi(["nl", "tr", "sahne", "kelimeler"].map(JSONDegeri.yazi)))
+        #expect(oge["required"] == .dizi(["en", "tr", "sahne", "kelimeler"].map(JSONDegeri.yazi)))
         #expect(oge["additionalProperties"] == .mantik(false))
         #expect(numaralar["items"] == .nesne(["type": .yazi("integer")]))
+    }
+
+    @Test func hikayeSemasiEn() throws {
+        guard case .nesne(let kok) = HikayeIstemi.sema,
+              case .nesne(let ozellikler)? = kok["properties"],
+              case .nesne(let kareler)? = ozellikler["kareler"],
+              case .nesne(let oge)? = kareler["items"],
+              case .nesne(let kareOzellik)? = oge["properties"] else {
+            Issue.record("şema yapısı beklenmedik"); return
+        }
+        #expect(oge["required"] == .dizi(["en", "tr", "sahne", "kelimeler"].map(JSONDegeri.yazi)))
+        #expect(kareOzellik["en"] != nil && kareOzellik["nl"] == nil)
+    }
+
+    @Test func hikayeIstemiKarakter() {
+        let s = HikayeIstemi.sistem
+        #expect(s.contains("sahil kasabası"))
+        #expect(s.contains("sarı yağmurluk"))
+        #expect(!s.contains("Hollanda"))
+        #expect(!s.contains("Dutch"))
+        #expect(s.contains("18 sözcük"))
+        #expect(s.contains("İngilizce"))
     }
 
     @Test func ayristirmaGecerli() throws {
@@ -92,7 +114,7 @@ func hikayeYaniti(baslik: String = "Ayşe en de fiets", baslikTr: String = "Ayş
         #expect(t.baslik == "Ayşe en de fiets")
         #expect(t.baslikTr == "Ayşe ve bisiklet")
         #expect(t.kareler.count == 4)
-        #expect(t.kareler[0] == HikayeKaresi(nl: "Ayşe fietst naar de markt.", tr: "tr: Ayşe fietst naar de markt.",
+        #expect(t.kareler[0] == HikayeKaresi(en: "Ayşe fietst naar de markt.", tr: "tr: Ayşe fietst naar de markt.",
                                              sahne: "Ayşe sarı yağmurluğuyla bisiklete biniyor."))
         #expect(t.kullanilan == [1, 2, 3, 4])
     }
@@ -105,7 +127,7 @@ func hikayeYaniti(baslik: String = "Ayşe en de fiets", baslikTr: String = "Ayş
         bicim("bozuk", 5, "JSON değil")
         bicim(hikayeYaniti(kareler: Array(dort.prefix(3))), 5, "3 kare")
         bicim(hikayeYaniti(kareler: dort + [("Vijf.", [5])]), 5, "5 kare")
-        bicim(hikayeYaniti(kareler: [("  \n ", [1, 2])] + dort.dropFirst()), 5, "boş nl")
+        bicim(hikayeYaniti(kareler: [("  \n ", [1, 2])] + dort.dropFirst()), 5, "boş en")
         bicim(hikayeYaniti(kareler: dort, sahne: " "), 5, "boş sahne")
         bicim(hikayeYaniti(kareler: [(String(repeating: "a", count: 241), [1, 2])] + dort.dropFirst()), 5, "241 karakter")
         bicim(hikayeYaniti(kareler: [("Een.", [1, 2]), ("Twee.", [3]), ("Drie.", [3, 1]), ("Vier.", [])]), 5,
@@ -115,7 +137,7 @@ func hikayeYaniti(baslik: String = "Ayşe en de fiets", baslikTr: String = "Ayş
         // 240 karakter sınırdadır.
         let sinir = try HikayeIstemi.ayristir(
             hikayeYaniti(kareler: [(String(repeating: "a", count: 240), [1, 2])] + dort.dropFirst()), kelimeSayisi: 5)
-        #expect(sinir.kareler[0].nl.count == 240)
+        #expect(sinir.kareler[0].en.count == 240)
 
         // Kelime sayısı 3 iken üç farklı numara yeter (min(4, n)).
         let uc = try HikayeIstemi.ayristir(
@@ -125,7 +147,7 @@ func hikayeYaniti(baslik: String = "Ayşe en de fiets", baslikTr: String = "Ayş
         // Satır sonları boşluğa çevrilir; baş ve son kırpılır.
         let satir = try HikayeIstemi.ayristir(
             hikayeYaniti(kareler: [(" Het regent.\nAyşe lacht. ", [1, 2])] + dort.dropFirst()), kelimeSayisi: 5)
-        #expect(satir.kareler[0].nl == "Het regent. Ayşe lacht.")
+        #expect(satir.kareler[0].en == "Het regent. Ayşe lacht.")
 
         // Aralık dışı numaralar atılır; tekrarlar bir kez sayılır, ilk geçiş sırasıyla.
         let disari = try HikayeIstemi.ayristir(

@@ -55,7 +55,7 @@ public enum CizimTarzi {
     Öğrenci Türkçe konuşan bir yetişkin; İngilizce öğreniyor. Her kelime için TEK bir akılda kalıcı sahne çizersin.
 
     Bu sefer 4 karelik bir çizgi hikâyenin BİR karesini çiziyorsun. viewBox="0 0 512 384" kullan (yatay).
-    Ana karakter Ayşe: kısa koyu saçlı, sarı yağmurluklu, gülümseyen bir kadın; her karede aynı görünsün.
+    Ana karakter Ayşe: İngiltere'de sahil kasabasına yeni taşınmış, kısa koyu saçlı, sarı yağmurluklu, gülümseyen bir kadın; her karede aynı görünsün.
     Zemin dairesi yerine kareyi dolduran sade bir arka plan (#F4EFE6 ve tek bir renk alanı).
     Çizim kuralları (hepsi zorunlu):
     - <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 384"> ; width/height yazma.
