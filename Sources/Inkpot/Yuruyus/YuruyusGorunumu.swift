@@ -3,14 +3,18 @@ import AppKit
 import InkpotCore
 import SwiftUI
 
-// Akşam yürüyüşü (tuvaldeki `Tekrar.dc.html`): gece, üstte bu akşamın lambaları, ortada en çok 560 pt
-// açık cam kart, altta her an "Köye dön". Gök ve renkler Kasaba'yla ortak (`AksamRenkleri`, `YildizliGok`,
-// R2-17). Bütün kararlar (sıra, yön, soru metinleri, kalan metni, VoiceOver cümlesi) çekirdekten
-// gelir (`AksamYuruyusu`, `yuruyusSorusu`, `lambaErisimMetni`); görünüm yalnız çizer ve düğme
-// olaylarını `UygulamaDurumu`'na iletir.
+// Akşam yürüyüşü (tuvaldeki `Tekrar.dc.html`, §5.6): akşam, üstte bu akşamın lambaları, ortada en çok 560 pt
+// açık cam kart, altta her an "Kasabaya dön". Gök ve renkler Kasaba'yla ortak (`AksamRenkleri`, `YildizliGok`,
+// R2-17). Bütün kararlar (sıra, yön, soru metinleri, göster adımının çipi ve biçimleri, kalan metni,
+// VoiceOver cümlesi) çekirdekten gelir (`AksamYuruyusu`, `yuruyusSorusu`, `yuruyusGosterimi`,
+// `lambaErisimMetni`); görünüm yalnız çizer, sesi çalar ve düğme olaylarını `UygulamaDurumu`'na iletir.
 //
-// Klavye: boşluk "Göster", ↩ ya da → "Hatırladım, lambayı yak" (bitince "Köye dön"), ← "Az sonra
-// tekrar", Esc "Köye dön".
+// Yönler: resimden kelimeye, kelimeden resme, sesten kelimeye (resim ve yazı gizli, büyük ses düğmesi;
+// yalnız İngilizce ses yüklüyse seçilir). Göster adımında isimde "a/an" / "some" çipi, düzensiz fiilde üç
+// biçim yazılı ve (ses yüklüyse) sesli.
+//
+// Klavye: boşluk "Göster", ↩ ya da → "Hatırladım, lambayı yak" (bitince "Kasabaya dön"), ← "Az sonra
+// tekrar", Esc "Kasabaya dön".
 
 extension AksamRenkleri {
     /// Yürüyüşün gök durakları (tuval): gök `#1A2440 → #2B3A62` %45'e kadar, altında yer
@@ -34,9 +38,15 @@ struct YuruyusOlcu: Equatable, Sendable {
     var kartAlt: CGFloat
     var aralik: CGFloat
     var soru: CGFloat
-    var artikel: CGFloat
+    /// Göster adımındaki "a/an" / "some" çipinin yazı boyutu.
+    var cip: CGFloat
     var kelime: CGFloat
+    /// Düzensiz fiilin üç biçimi (Fraunces italik).
+    var bicim: CGFloat
     var anlam: CGFloat
+    /// Sesten yönünün düğmesi (çap) ve içindeki simge.
+    var sesDugmesi: CGFloat
+    var sesSimgesi: CGFloat
     var dikeyPay: CGFloat
     var sutunAraligi: CGFloat
 
@@ -50,23 +60,30 @@ struct YuruyusOlcu: Equatable, Sendable {
 
     var resimAlani: CGFloat { resim + 2 * Self.halka }
 
-    static let normal = YuruyusOlcu(resim: 240, kartUst: 30, kartAlt: 26, aralik: 18, soru: 28, artikel: 24,
-                                    kelime: 44, anlam: 19, dikeyPay: 40, sutunAraligi: 22)
-    static let sikisik = YuruyusOlcu(resim: 176, kartUst: 22, kartAlt: 20, aralik: 12, soru: 24, artikel: 21,
-                                     kelime: 36, anlam: 17, dikeyPay: 16, sutunAraligi: 14)
+    static let normal = YuruyusOlcu(resim: 240, kartUst: 30, kartAlt: 26, aralik: 18, soru: 28, cip: 18,
+                                    kelime: 44, bicim: 22, anlam: 19, sesDugmesi: 112, sesSimgesi: 44,
+                                    dikeyPay: 40, sutunAraligi: 22)
+    static let sikisik = YuruyusOlcu(resim: 176, kartUst: 22, kartAlt: 20, aralik: 12, soru: 24, cip: 16,
+                                     kelime: 36, bicim: 19, anlam: 17, sesDugmesi: 84, sesSimgesi: 32,
+                                     dikeyPay: 16, sutunAraligi: 14)
 }
 
-/// de mavi, het turuncu (açık görünümde tuvaldeki `#2F6FC6` / `#B5541F`); artikelsiz yerlerde soluk.
-private func yuruyusArtikelRengi(_ a: Sayilabilirlik?) -> Color {
+/// Yer simgesinin rengi (§5.4 renk dili): a/an sırası mavi, some sırası kehribar, köşe başı iki renk
+/// (`halkaDolgusu`); liman ve pazar soluk.
+private func yerRengi(_ a: Sayilabilirlik?) -> AnyShapeStyle {
     switch a {
-    case .c: Tema.Renk.de
-    case .u: Tema.Renk.het
-    case .cu, nil: Tema.Renk.soluk
+    case .c: AnyShapeStyle(Tema.Renk.sayilabilir)
+    case .u: AnyShapeStyle(Tema.Renk.sayilamaz)
+    case .cu: Tema.Renk.halkaDolgusu(.ikili)
+    case nil: AnyShapeStyle(Tema.Renk.soluk)
     }
 }
 
+/// Kelimelerin yazıldığı dil (tireleme ve VoiceOver okunuşu).
+private let ingilizceYerel = Locale(identifier: "en")
+
 /// Fare olayı bir çift (ya da üçlü) tıklamanın devamı mı. "Göster"e çift tıklanınca ikinci tıklama
-/// yerine gelen "Hatırladım"a; son kartta "Hatırladım"a çift tıklanınca "Köye dön"e düşer. Kullanıcının
+/// yerine gelen "Hatırladım"a; son kartta "Hatırladım"a çift tıklanınca "Kasabaya dön"e düşer. Kullanıcının
 /// sistemdeki çift tıklama hızına göre ölçülür. Klavye ve VoiceOver olaylarında her zaman false
 /// (`clickCount` yalnız fare olaylarında okunur; başka olayda okumak istisna fırlatır).
 @MainActor
@@ -175,7 +192,7 @@ struct YuruyusGorunumu: View {
         VStack(spacing: o.sutunAraligi) {
             LambaSeridi(lambalar: yuruyus.lambalar, kalan: yuruyus.kalanMetni)
             kartAlani(o)
-            KoyeDonBaglantisi(eylem: don)
+            KasabayaDonBaglantisi(eylem: don)
         }
         .padding(.vertical, o.dikeyPay)
         .padding(.horizontal, 24)
@@ -185,7 +202,7 @@ struct YuruyusGorunumu: View {
         ZStack {
             if let kart = yuruyus.simdiki {
                 YuruyusKartiGorunumu(kart: kart, gosterildi: yuruyus.gosterildi, olcu: o,
-                                     goster: goster, cevapla: dugmeyleCevapla)
+                                     goster: goster, cevapla: dugmeyleCevapla, sesCal: sesCal)
                     .id(kartSirasi)
                     .transition(kartGecisi)
             } else {
@@ -208,6 +225,16 @@ struct YuruyusGorunumu: View {
         // Yalnız fareyle gösterim bir çift tıklamanın ilki olabilir (klavye ya da VoiceOver gösterimi değil).
         gosterimAni = fareTiklamasi() ? ProcessInfo.processInfo.systemUptime : nil
         withAnimation(Tema.Hareket.uygun(hareketiAzalt)) { durum.yuruyusGoster() }
+        // Düzensiz fiilde göster adımı üç biçimi sesli okur (§5.6); İngilizce ses yoksa sessiz kalır.
+        if yuruyus.gosterildi, let kart = yuruyus.simdiki, let okunacak = yuruyusGosterimi(kart).okunacak {
+            _ = sesCal(okunacak)
+        }
+    }
+
+    /// Kartın tek atımlık sesi (sesten yönü ve düzensiz fiilin biçimleri). İngilizce ses yoksa false;
+    /// yürüyüşte ses rehberi açılmaz (sesten yönü zaten ancak ses varken seçilir).
+    private func sesCal(_ metin: String) -> Bool {
+        durum.seslendirici.kelimeyiOku(metin) != .sesYok
     }
 
     /// Cevap düğmeleri: çift tıklamanın ikincisi (`clickCount`) ve fareyle "Göster"den sonraki çift tıklama
@@ -332,7 +359,7 @@ private struct LambaSimgesi: View {
 
 // MARK: - Kart
 
-/// Açık cam kart (36 pt köşe, büyük gölge): gece sahnesinde açık görünümle çizilir; "Saydamlığı
+/// Açık cam kart (36 pt köşe, büyük gölge): akşam sahnesinde açık görünümle çizilir; "Saydamlığı
 /// azalt"ta opak kâğıt.
 private struct YuruyusCami: ViewModifier {
     @ViewBuilder
@@ -349,23 +376,26 @@ private struct YuruyusCami: ViewModifier {
     }
 }
 
-/// Bir kart: yer satırı, resim (ya da kelime dairesi), soru ve "Göster"; cevapta artikel + kelime,
-/// anlam (Türkçe yalnız burada) ve iki cevap düğmesi.
+/// Bir kart: yer satırı, resim (ya da kelime dairesi, ya da ses düğmesi), soru ve "Göster"; cevapta kelime
+/// ve isimde "a/an" / "some" çipi, düzensiz fiilde üç biçim, anlam (Türkçe yalnız burada) ve iki cevap düğmesi.
 private struct YuruyusKartiGorunumu: View {
     let kart: YuruyusKarti
     let gosterildi: Bool
     let olcu: YuruyusOlcu
     let goster: () -> Void
     let cevapla: (Bool) -> Void
+    /// Tek atımlık ses; ses yoksa false.
+    let sesCal: (String) -> Bool
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
         let soru = yuruyusSorusu(yer: kart.yer, sayilabilirlik: kart.sayilabilirlik, yon: kart.yon)
         VStack(spacing: olcu.aralik) {
             YerSatiri(soru: soru)
-            ResimAlani(kart: kart, gosterildi: gosterildi, olcu: olcu)
+            ResimAlani(kart: kart, gosterildi: gosterildi, olcu: olcu, resimEtiketi: soru.resimEtiketi,
+                       sesCal: sesCal)
             if gosterildi {
-                cevap
+                cevap(yuruyusGosterimi(kart))
                     .transition(hareketiAzalt ? .opacity : .opacity.combined(with: .offset(y: 10)))
             } else {
                 sorusu(soru)
@@ -398,23 +428,38 @@ private struct YuruyusKartiGorunumu: View {
         }
     }
 
-    private var cevap: some View {
+    /// Göster adımı: kelime ve yanında (isimde) "a/an mı some mı?" yanıtı renkli çipte (`HalkaIsareti`, kartla
+    /// aynı); düzensiz fiilde altında mor üç biçim ("go – went – gone") ve "≠ düzensiz" işareti.
+    private func cevap(_ ek: YuruyusGosterimi) -> some View {
         VStack(spacing: olcu.aralik) {
             VStack(spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    if let a = kart.sayilabilirlik {
-                        Text(verbatim: a.rawValue)
-                            .font(Tema.Yazi.baslik(olcu.artikel, agirlik: 500, italik: true))
-                            .foregroundStyle(yuruyusArtikelRengi(a))
-                    }
+                HStack(alignment: .firstTextBaseline, spacing: 14) {
                     Text(verbatim: kart.lemma)
                         .font(Tema.Yazi.baslik(olcu.kelime, agirlik: 650))
                         .foregroundStyle(Tema.Renk.murekkep)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    if let cip = ek.cip {
+                        HalkaIsareti(halka: cip, boyut: olcu.cip)
+                            .layoutPriority(1)
+                    }
                 }
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .environment(\.locale, Locale(identifier: "nl_NL"))
+                .environment(\.locale, ingilizceYerel)
+                // VoiceOver: "bicycle, sayılabilir" tek öğe.
                 .accessibilityElement(children: .combine)
+                if let bicim = ek.bicimMetni {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(verbatim: bicim)
+                            .font(Tema.Yazi.baslik(olcu.bicim, agirlik: 600, italik: true))
+                            .foregroundStyle(Tema.Renk.duzensiz)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .environment(\.locale, ingilizceYerel)
+                        HalkaIsareti(halka: .duzensiz, boyut: 14)
+                            .layoutPriority(1)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
                 Text(kart.anlam)
                     .font(.system(size: olcu.anlam))
                     .foregroundStyle(Tema.Renk.murekkep)
@@ -443,8 +488,8 @@ private struct YuruyusKartiGorunumu: View {
     }
 }
 
-/// Kartın üstündeki 13 pt yarı kalın yer satırı ("de yakasında bir ev"); solunda yer simgesi
-/// (ev için de/het renginde).
+/// Kartın üstündeki 13 pt yarı kalın yer satırı ("a/an sırasında bir ev"); solunda yer simgesi
+/// (sıralarda ve köşe başında renk dilinde).
 private struct YerSatiri: View {
     let soru: YuruyusSorusu
 
@@ -452,7 +497,7 @@ private struct YerSatiri: View {
         HStack(spacing: 6) {
             Image(systemName: soru.yerSimgesi)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(yuruyusArtikelRengi(soru.yerVurgusu))
+                .foregroundStyle(yerRengi(soru.yerVurgusu))
                 .accessibilityHidden(true)
             Text(soru.yerSatiri)
                 .font(.system(size: 13, weight: .semibold))
@@ -463,12 +508,15 @@ private struct YerSatiri: View {
 }
 
 /// 240 pt resim, 6 pt halka (`#3A3430`). Kelimeden yönünde soru sırasında resmin yerinde aynı boyutta
-/// krem daire içinde artikel ve kelime durur. Cevapta resim (yay ile) belirir, halka yanık amber olur
-/// ve arkasında 50 pt amber ışık yanar.
+/// krem daire içinde kelime, sesten yönünde büyük ses düğmesi durur. Cevapta resim (yay ile) belirir, halka
+/// yanık amber olur ve arkasında 50 pt amber ışık yanar.
 private struct ResimAlani: View {
     let kart: YuruyusKarti
     let gosterildi: Bool
     let olcu: YuruyusOlcu
+    /// Resmin VoiceOver adı ("Bu teknenin resmi").
+    let resimEtiketi: String
+    let sesCal: (String) -> Bool
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
@@ -496,9 +544,12 @@ private struct ResimAlani: View {
         if kart.yon == .resimden || gosterildi {
             SVGResmi(kart.resim, boyut: olcu.resim, cerceve: false)
                 .accessibilityElement()
-                .accessibilityLabel(Text("Bu evin resmi"))
+                .accessibilityLabel(Text(resimEtiketi))
                 .accessibilityAddTraits(.isImage)
                 .transition(hareketiAzalt ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
+        } else if kart.yon == .sesten {
+            SesDairesi(kart: kart, olcu: olcu, sesCal: sesCal)
+                .transition(.opacity)
         } else {
             KelimeDairesi(kart: kart, olcu: olcu)
                 .transition(.opacity)
@@ -506,8 +557,8 @@ private struct ResimAlani: View {
     }
 }
 
-/// Kelimeden yönünün sorusu: krem daire içinde artikel (Fraunces italik, de/het renginde) ve kelime
-/// (Fraunces 44).
+/// Kelimeden yönünün sorusu: krem daire içinde kelime (Fraunces 44). "a/an" / "some" çipi burada yok:
+/// o, göster adımının yanıtıdır.
 private struct KelimeDairesi: View {
     let kart: YuruyusKarti
     let olcu: YuruyusOlcu
@@ -515,26 +566,57 @@ private struct KelimeDairesi: View {
     var body: some View {
         ZStack {
             Circle().fill(AksamRenkleri.krem)
-            VStack(spacing: 0) {
-                if let a = kart.sayilabilirlik {
-                    Text(verbatim: a.rawValue)
-                        .font(Tema.Yazi.baslik(olcu.artikel, agirlik: 500, italik: true))
-                        .foregroundStyle(yuruyusArtikelRengi(a))
-                }
-                Text(verbatim: kart.lemma)
-                    .font(Tema.Yazi.baslik(olcu.kelime, agirlik: 650))
-                    .foregroundStyle(Tema.Renk.murekkep)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-            }
-            .frame(width: olcu.resim * 0.82)
-            .environment(\.locale, Locale(identifier: "nl_NL"))
+            Text(verbatim: kart.lemma)
+                .font(Tema.Yazi.baslik(olcu.kelime, agirlik: 650))
+                .foregroundStyle(Tema.Renk.murekkep)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .frame(width: olcu.resim * 0.82)
+                .environment(\.locale, ingilizceYerel)
         }
         .accessibilityElement(children: .combine)
     }
 }
 
-/// Yürüyüş bitti: kartın yerinde Fraunces 28 kalan metni ve "Köye dön" mürekkep kapsül.
+/// Sesten yönünün sorusu (§5.6): resmin yerinde krem daire, ortasında büyük mürekkep ses düğmesi; resim de
+/// yazı da gizli. Kart gelince kelime bir kez okunur, düğme yeniden okur. Ses bu arada kaldırıldıysa simge
+/// susar ve "Göster" yine açıktır.
+private struct SesDairesi: View {
+    let kart: YuruyusKarti
+    let olcu: YuruyusOlcu
+    let sesCal: (String) -> Bool
+    @State private var sesYok = false
+    @State private var tetik = 0
+    @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
+
+    var body: some View {
+        ZStack {
+            Circle().fill(AksamRenkleri.krem)
+                .accessibilityHidden(true)
+            Button(action: cal) {
+                Image(systemName: sesYok ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                    .font(.system(size: olcu.sesSimgesi, weight: .semibold))
+                    .foregroundStyle(AksamRenkleri.krem)
+                    .symbolEffect(.bounce, value: tetik)
+                    .frame(width: olcu.sesDugmesi, height: olcu.sesDugmesi)
+                    .background(AksamRenkleri.murekkep, in: Circle())
+                    .shadow(color: Color.black.opacity(0.25), radius: 10, y: 6)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(sesYok ? "İngilizce ses yok" : "Kelimeyi dinle"))
+            .help(sesYok ? "İngilizce ses yüklü değil" : "Kelimeyi yeniden dinle")
+        }
+        .onAppear { cal() }
+    }
+
+    private func cal() {
+        sesYok = !sesCal(kart.lemma)
+        if !sesYok && !hareketiAzalt { tetik &+= 1 }
+    }
+}
+
+/// Yürüyüş bitti: kartın yerinde Fraunces 28 kalan metni ve "Kasabaya dön" mürekkep kapsül.
 private struct BittiKarti: View {
     let metin: String
     let olcu: YuruyusOlcu
@@ -548,10 +630,11 @@ private struct BittiKarti: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             // Son karttaki "Hatırladım"a çift tıklamanın ikincisi buraya düşer: yürüyüşten çıkarmaz.
-            YuruyusDugmesi(baslik: "Köye dön", simge: "house.fill", simgeRengi: AksamRenkleri.krem, tur: .murekkep) {
+            YuruyusDugmesi(baslik: "Kasabaya dön", simge: "house.fill", simgeRengi: AksamRenkleri.krem,
+                           tur: .murekkep) {
                 if !ciftTiklamaninDevami() { don() }
             }
-            .help("Köye dön (↩)")
+            .help("Kasabaya dön (↩)")
         }
         .padding(.vertical, 40)
         .padding(.horizontal, 30)
@@ -631,18 +714,18 @@ private struct KapsulBicimi: ButtonStyle {
 }
 
 /// Altta her an: 14 pt amber bağlantı (üstüne gelince `#FFE7AE`); Esc aynı işi yapar.
-private struct KoyeDonBaglantisi: View {
+private struct KasabayaDonBaglantisi: View {
     let eylem: () -> Void
 
     var body: some View {
         Button(action: eylem) {
-            Text("Köye dön · kalanlar yarına kalır, sorun değil")
+            Text("Kasabaya dön · kalanlar yarına kalır, sorun değil")
                 .font(.system(size: 14))
                 .underline()
         }
         .buttonStyle(BaglantiBicimi())
         .keyboardShortcut(.cancelAction)
-        .help("Köye dön (Esc)")
+        .help("Kasabaya dön (Esc)")
     }
 }
 

@@ -9,7 +9,7 @@ import InkpotCore
 /// `--svg-olcum <klasör> --cikti <klasör>` (yerel SVG çözme ile WebKit'i karşılaştırır; CI),
 /// `--yazi <pt>` ve `--sayfa <n>` (ekran görüntüsünde okuma yazısı boyutu ve açılan sayfa),
 /// `--yuruyus <adım>`, `--kasaba-fare <lemma>` ve `--ornek-kalabalik <n>` (Kasaba ekran görüntüleri),
-/// `--yuruyus-cevap`, `--yuruyus-yon <resimden|kelimeden>` ve `--yuruyus-bitti` (Akşam yürüyüşü);
+/// `--yuruyus-cevap`, `--yuruyus-yon <resimden|kelimeden|sesten>` ve `--yuruyus-bitti` (Akşam yürüyüşü);
 /// `--ekran ilk-tarama` / `ilk-sonuc` (İlk açılış, bellekte); `--ayar-bolumu <sekme>` (Ayarlar'ın
 /// sekmesi), `--sesler yok|basit|premium` (ekran görüntüsü modunun sessiz konuşma motorunun sesleri) ve
 /// `--geri-yukle-bekle <pid>` (geri yükleme onayından sonra açılan yeni süreç: takastan önce eski süreç
@@ -96,7 +96,7 @@ struct Baslatma: Equatable, Sendable {
         case okuCeviriYukleniyor = "oku-ceviri-yukleniyor"
         /// Oku, çeviri bağlantısız: sakin not ve "şimdi dene" (bellekte zorlanır).
         case okuCeviriBaglantisiz = "oku-ceviri-baglantisiz"
-        /// Kitaplık, web sayfası indiriliyor: bağlantı alanı `https://nos.nl/artikel/2563412` ile dolu, alanın
+        /// Kitaplık, web sayfası indiriliyor: bağlantı alanı `https://news.example.com/2563412` ile dolu, alanın
         /// sağında küçük ilerleme, açıklama "Sayfa indiriliyor…" (bellekte zorlanır; ağa çıkılmaz).
         case kitaplikBaglanti = "kitaplik-baglanti"
         /// Kitaplık, sayfadan metin çıkarılamadı: satır içi hata satırında sakin not (bellekte zorlanır).
@@ -257,7 +257,7 @@ struct Baslatma: Equatable, Sendable {
     var ornekKalabalik: Int?
     /// `--yuruyus-cevap`: ekran görüntüsünde yürüyüşte iki lamba yakılmış, üçüncü kartın cevabı açık.
     var yuruyusCevap = false
-    /// `--yuruyus-yon <resimden|kelimeden>`: ekran görüntüsünde kartların yönü (varsayılan resimden).
+    /// `--yuruyus-yon <resimden|kelimeden|sesten>`: ekran görüntüsünde kartların yönü (varsayılan resimden).
     var yuruyusYonu: YuruyusYonu?
     /// `--yuruyus-bitti`: ekran görüntüsünde bütün lambalar yakılmış, yürüyüş bitmiş.
     var yuruyusBitti = false

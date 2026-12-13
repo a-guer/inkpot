@@ -59,12 +59,20 @@ extension OgrenmeDefteri {
 
 // MARK: Yürüyüş kartları ve durum makinesi
 
-public enum YuruyusYonu: String, Sendable { case resimden, kelimeden }
+/// Kartın sorulduğu yön: resimden kelimeye, kelimeden resme ya da sesten kelimeye (§5.6: yalnız ses çalınır,
+/// resim ve yazı gizli).
+public enum YuruyusYonu: String, Sendable { case resimden, kelimeden, sesten }
 
 extension YuruyusYonu {
-    /// K6: `kararliOzet("anahtar|gün") % 3 == 0` ise kelimeden resme, değilse resimden kelimeye.
-    public static func yon(_ a: KelimeAnahtari, gun: String) -> YuruyusYonu {
-        kararliOzet("\(a)|\(gun)") % 3 == 0 ? .kelimeden : .resimden
+    /// K6: tohum `kararliOzet("anahtar|gün")`; aynı gün aynı kelime hep aynı yönde sorulur. Kalan 0 ise
+    /// kelimeden resme; 1 ise ve İngilizce ses yüklüyse (`sesVar`) sesten kelimeye; değilse resimden
+    /// kelimeye. Ses yokken sesten yönü hiç seçilmez ve dağılım sesin olmadığı günlerdekiyle aynıdır.
+    public static func yon(_ a: KelimeAnahtari, gun: String, sesVar: Bool = false) -> YuruyusYonu {
+        switch kararliOzet("\(a)|\(gun)") % 3 {
+        case 0: .kelimeden
+        case 1 where sesVar: .sesten
+        default: .resimden
+        }
     }
 }
 
@@ -76,23 +84,67 @@ public struct YuruyusKarti: Equatable, Sendable, Identifiable {
     public let resim: String
     public let yer: KasabaYeri
     public let yon: YuruyusYonu
+    /// Göster adımı için: isimde "a/an" / "some" çipi, düzensiz fiilde üç biçim (`yuruyusGosterimi`).
+    public let tur: SozcukTuru
+    public let duzensiz: Bool
+    /// Kartın fiil biçimleri (geçmiş, geçmiş ortaç); lemma bunlara katılmaz.
+    public let fiilBicimleri: [String]
 
     public init(id: KelimeAnahtari, lemma: String, sayilabilirlik: Sayilabilirlik?, anlam: String, resim: String,
-                yer: KasabaYeri, yon: YuruyusYonu) {
+                yer: KasabaYeri, yon: YuruyusYonu, tur: SozcukTuru = .isim, duzensiz: Bool = false,
+                fiilBicimleri: [String] = []) {
         self.id = id; self.lemma = lemma; self.sayilabilirlik = sayilabilirlik; self.anlam = anlam
         self.resim = resim; self.yer = yer; self.yon = yon
+        self.tur = tur; self.duzensiz = duzensiz; self.fiilBicimleri = fiilBicimleri
+    }
+
+    /// Aynı kart, başka yönde (ekran görüntüsü modu yönü sabitler).
+    public func yonlu(_ yon: YuruyusYonu) -> YuruyusKarti {
+        YuruyusKarti(id: id, lemma: lemma, sayilabilirlik: sayilabilirlik, anlam: anlam, resim: resim, yer: yer,
+                     yon: yon, tur: tur, duzensiz: duzensiz, fiilBicimleri: fiilBicimleri)
     }
 }
 
-/// Kartı, çizimi ya da (belli) türü olmayan kelime atlanır.
+/// Kartı, çizimi ya da (belli) türü olmayan kelime atlanır. `sesVar`: İngilizce ses yüklü mü (yoksa
+/// sesten yönü seçilmez).
 public func yuruyusKartlari(_ anahtarlar: [KelimeAnahtari], kelimeler: [KelimeAnahtari: KelimeKaydi],
-                            gun: String) -> [YuruyusKarti] {
+                            gun: String, sesVar: Bool = false) -> [YuruyusKarti] {
     anahtarlar.compactMap { a in
         guard let k = kelimeler[a], k.turBiliniyor, let kart = k.kart, let cizim = k.guncelCizim,
               let yer = kasabaYeri(tur: k.tur, sayilabilirlik: kart.sayilabilirlik) else { return nil }
         return YuruyusKarti(id: a, lemma: k.id.lemma, sayilabilirlik: kart.sayilabilirlik, anlam: kart.anlam,
-                            resim: cizim.dosya, yer: yer, yon: YuruyusYonu.yon(a, gun: gun))
+                            resim: cizim.dosya, yer: yer, yon: YuruyusYonu.yon(a, gun: gun, sesVar: sesVar),
+                            tur: k.tur, duzensiz: kart.duzensiz, fiilBicimleri: kart.fiilBicimleri)
     }
+}
+
+// MARK: Göster adımı (§5.6)
+
+/// Göster adımının İngilizceye özgü eki: isimde "a/an mı some mı?" yanıtı (renkli çip), düzensiz fiilde
+/// üç biçim (yazılı ve, ses yüklüyse, sesli).
+public struct YuruyusGosterimi: Equatable, Sendable {
+    /// İsmin çipi (`HalkaRengi.isaret`: "a/an", "some", "a/an · some"); isim değilse ya da sayılabilirliği
+    /// bilinmiyorsa nil.
+    public let cip: HalkaRengi?
+    /// Düzensiz fiilin üç biçimi: "go – went – gone"; yoksa nil.
+    public let bicimMetni: String?
+    /// Sesli okunacak metin: "go, went, gone" (virgüller ses motoruna kısa duraklar verir); yoksa nil.
+    public let okunacak: String?
+}
+
+public func yuruyusGosterimi(_ kart: YuruyusKarti) -> YuruyusGosterimi {
+    var cip: HalkaRengi? = nil
+    if kart.tur == .isim {
+        let h = halkaRengi(sayilabilirlik: kart.sayilabilirlik, duzensiz: kart.duzensiz, tur: .isim)
+        if h != .notr { cip = h }
+    }
+    let bicimler = kart.fiilBicimleri.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        .filter { !$0.isEmpty }
+    guard kart.tur == .fiil, kart.duzensiz, !bicimler.isEmpty else {
+        return YuruyusGosterimi(cip: cip, bicimMetni: nil, okunacak: nil)
+    }
+    let uc = [kart.lemma] + bicimler
+    return YuruyusGosterimi(cip: cip, bicimMetni: uc.joined(separator: " – "), okunacak: uc.joined(separator: ", "))
 }
 
 /// Uygulamanın deftere ilettiği olay. `ilkCevap`: kartın bu yürüyüşteki ilk cevabı.
@@ -209,36 +261,38 @@ public struct YuruyusSorusu: Equatable, Sendable {
     public let yerVurgusu: Sayilabilirlik?
     public let soru: String
     public let ipucu: String
+    /// Resmin VoiceOver adı, binanın türüne göre ("Bu evin resmi", "Bu teknenin resmi").
+    public let resimEtiketi: String
 }
 
 public func yuruyusSorusu(yer: KasabaYeri, sayilabilirlik: Sayilabilirlik?, yon: YuruyusYonu) -> YuruyusSorusu {
-    let satir: String, simge: String, vurgu: Sayilabilirlik?
+    let satir: String, simge: String, vurgu: Sayilabilirlik?, etiket: String
     let resimdenSoru: String, kelimedenSoru: String
     switch yer {
     case .sayilabilirSira:
-        satir = "a/an sırasında bir ev"; simge = "house.fill"; vurgu = .c
+        satir = "a/an sırasında bir ev"; simge = "house.fill"; vurgu = .c; etiket = "Bu evin resmi"
         resimdenSoru = "Bu evde kim oturuyor?"; kelimedenSoru = "Evini gözünün önüne getir."
     case .sayilamazSira:
-        satir = "some sırasında bir vitrin"; simge = "storefront.fill"; vurgu = .u
+        satir = "some sırasında bir vitrin"; simge = "storefront.fill"; vurgu = .u; etiket = "Bu vitrinin resmi"
         resimdenSoru = "Bu vitrinde ne var?"; kelimedenSoru = "Vitrinini gözünün önüne getir."
     case .koseBasi:
-        satir = "köşe başında bir bina"; simge = "building.2.fill"; vurgu = .cu
+        satir = "köşe başında bir bina"; simge = "building.2.fill"; vurgu = .cu; etiket = "Bu binanın resmi"
         resimdenSoru = "Bu binada kim oturuyor?"; kelimedenSoru = "Binasını gözünün önüne getir."
     case .liman:
-        satir = "limanda bir tekne"; simge = "sailboat.fill"; vurgu = nil
+        satir = "limanda bir tekne"; simge = "sailboat.fill"; vurgu = nil; etiket = "Bu teknenin resmi"
         resimdenSoru = "Bu teknede kim var?"; kelimedenSoru = "Teknesini gözünün önüne getir."
     case .pazar:
-        satir = "pazarda bir tezgâh"; simge = "basket.fill"; vurgu = nil
+        satir = "pazarda bir tezgâh"; simge = "basket.fill"; vurgu = nil; etiket = "Bu tezgâhın resmi"
         resimdenSoru = "Bu tezgâhın sahibi kim?"; kelimedenSoru = "Tezgâhını gözünün önüne getir."
     }
+    let soru: String, ipucu: String
     switch yon {
-    case .resimden:
-        return YuruyusSorusu(yerSatiri: satir, yerSimgesi: simge, yerVurgusu: vurgu,
-                             soru: resimdenSoru, ipucu: "Kelimeyi içinden söyle, sonra bak.")
-    case .kelimeden:
-        return YuruyusSorusu(yerSatiri: satir, yerSimgesi: simge, yerVurgusu: vurgu,
-                             soru: kelimedenSoru, ipucu: "Resmi düşün, sonra bak.")
+    case .resimden: soru = resimdenSoru; ipucu = "Kelimeyi içinden söyle, sonra bak."
+    case .kelimeden: soru = kelimedenSoru; ipucu = "Resmi düşün, sonra bak."
+    case .sesten: soru = "Hangi kelimeyi duydun?"; ipucu = "Dinle, kelimeyi içinden söyle, sonra bak."
     }
+    return YuruyusSorusu(yerSatiri: satir, yerSimgesi: simge, yerVurgusu: vurgu, soru: soru, ipucu: ipucu,
+                         resimEtiketi: etiket)
 }
 
 public func lambaErisimMetni(yanan: Int, toplam: Int) -> String {

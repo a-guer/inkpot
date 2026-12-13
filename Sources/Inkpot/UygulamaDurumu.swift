@@ -774,16 +774,18 @@ final class UygulamaDurumu {
     }
 
     /// Verilen (yoksa son) anlık görüntünün sönük lambalarıyla (seçim sırasıyla) yürüyüşü kurar.
-    /// Kartı, çizimi ya da türü olmayan kelimeyi `yuruyusKartlari` atlar.
+    /// Kartı, çizimi ya da türü olmayan kelimeyi `yuruyusKartlari` atlar. "Sesten kelimeye" yönü yalnız
+    /// İngilizce ses yüklüyse seçilir (§5.6).
     func yuruyusuBaslat(_ kaynak: OgrenmeAnligi? = nil) {
         let anlik = kaynak ?? self.anlik
-        let kartlar = yuruyusKartlari(anlik.sonukler, kelimeler: kelimeler, gun: anlik.bugun)
+        let kartlar = yuruyusKartlari(anlik.sonukler, kelimeler: kelimeler, gun: anlik.bugun,
+                                      sesVar: seslendirici.rehber != .sesYok)
         yuruyus = AksamYuruyusu(kartlar: kartlar)
         yuruyusteYananlar = []
         bolum = .yuruyus
     }
 
-    /// "Göster": artikel, kelime ve anlam görünür.
+    /// "Göster": kelime, "a/an" / "some" çipi (isimde), üç biçim (düzensiz fiilde) ve anlam görünür.
     func yuruyusGoster() {
         yuruyus?.goster()
     }

@@ -447,7 +447,7 @@ private struct HikayeKelimeKarti: View {
                 }
             }
             .environment(\.locale, Locale(identifier: "en"))
-            Button(action: koyeBak) {
+            Button(action: kasabayaBak) {
                 Text(HikayeMetni.bittiDugmesi)
                     .frame(maxWidth: .infinity)
             }
@@ -464,7 +464,7 @@ private struct HikayeKelimeKarti: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func koyeBak() {
+    private func kasabayaBak() {
         withAnimation(Tema.Hareket.uygun(hareketiAzalt)) { durum.bolum = .kasaba }
     }
 }

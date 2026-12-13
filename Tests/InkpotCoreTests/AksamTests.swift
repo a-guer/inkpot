@@ -267,6 +267,76 @@ private final class AksamSaati: @unchecked Sendable {
         #expect(oran >= 0.25 && oran <= 0.42)
     }
 
+    @Test func sestenYonuSesYoksaSecilmez() {
+        // İngilizce ses yoksa (varsayılan da budur) "sesten kelimeye" hiç seçilmez; dağılım eskisi gibi.
+        let anahtarlar = (0..<300).map { Self.k("kelime\($0)") }
+        #expect(!anahtarlar.contains { YuruyusYonu.yon($0, gun: "2026-12-11", sesVar: false) == .sesten })
+        #expect(!anahtarlar.contains { YuruyusYonu.yon($0, gun: "2026-12-11") == .sesten })
+        #expect(anahtarlar.allSatisfy {
+            YuruyusYonu.yon($0, gun: "2026-12-11", sesVar: false) == YuruyusYonu.yon($0, gun: "2026-12-11")
+        })
+    }
+
+    @Test func sestenYonuSesVarkenSecilebilir() {
+        // Tohum "anahtar|gün": aynı gün aynı yön; ses varken üç yön de görünür, kelimeden payı değişmez.
+        let anahtarlar = (0..<300).map { Self.k("kelime\($0)") }
+        let yonler = anahtarlar.map { YuruyusYonu.yon($0, gun: "2026-12-11", sesVar: true) }
+        #expect(yonler == anahtarlar.map { YuruyusYonu.yon($0, gun: "2026-12-11", sesVar: true) })
+        let sesten = Double(yonler.filter { $0 == .sesten }.count) / 300
+        let resimden = Double(yonler.filter { $0 == .resimden }.count) / 300
+        #expect(sesten >= 0.25 && sesten <= 0.42)
+        #expect(resimden >= 0.25 && resimden <= 0.42)
+        for (a, y) in zip(anahtarlar, yonler) {
+            let sessiz = YuruyusYonu.yon(a, gun: "2026-12-11")
+            // Ses yalnız resimden yönünün bir kısmını alır; kelimeden kartları aynı kalır.
+            #expect(sessiz == .kelimeden ? y == .kelimeden : y != .kelimeden)
+        }
+    }
+
+    @Test func kartlarSesVarkenSestenYonunuAlabilir() {
+        let tarih = an(11)
+        let cizim = CizimKaydi(dosya: "f.svg", teknik: "t", sahne: "s", tarih: tarih)
+        let kart = KartIcerigi(anlam: "x", aha: "-", okunus: "", sayilabilirlik: .c)
+        let kayitlar = (0..<60).map {
+            KelimeKaydi(id: Self.k("kelime\($0)"), tur: .isim, kart: kart, cizimler: [cizim], eklenme: tarih)
+        }
+        let kelimeler = Dictionary(uniqueKeysWithValues: kayitlar.map { ($0.id, $0) })
+        let sessiz = yuruyusKartlari(kayitlar.map(\.id), kelimeler: kelimeler, gun: "2026-12-11")
+        let sesli = yuruyusKartlari(kayitlar.map(\.id), kelimeler: kelimeler, gun: "2026-12-11", sesVar: true)
+        #expect(!sessiz.contains { $0.yon == .sesten })
+        #expect(sesli.contains { $0.yon == .sesten })
+        // Ekran modu yönü sabitler: öbür alanlar korunur.
+        let k = sesli[0].yonlu(.kelimeden)
+        #expect(k.yon == .kelimeden && k.id == sesli[0].id && k.resim == sesli[0].resim && k.tur == .isim)
+    }
+
+    @Test func gosterimIsimdeCipEtiketi() {
+        func g(_ s: Sayilabilirlik?) -> YuruyusGosterimi {
+            yuruyusGosterimi(YuruyusKarti(id: Self.k("x"), lemma: "x", sayilabilirlik: s, anlam: "", resim: "",
+                                          yer: .sayilabilirSira, yon: .resimden, tur: .isim))
+        }
+        #expect(g(.c).cip == .sayilabilir && g(.c).cip?.isaret == "a/an")
+        #expect(g(.u).cip == .sayilamaz && g(.u).cip?.isaret == "some")
+        #expect(g(.cu).cip == .ikili && g(.cu).cip?.isaret == "a/an · some")
+        #expect(g(nil).cip == nil)
+        #expect(g(.c).bicimMetni == nil && g(.c).okunacak == nil)
+    }
+
+    @Test func gosterimDuzensizFiildeUcBicim() {
+        func g(_ bicimler: [String], duzensiz: Bool) -> YuruyusGosterimi {
+            yuruyusGosterimi(YuruyusKarti(id: Self.k("go"), lemma: "go", sayilabilirlik: nil, anlam: "gitmek",
+                                          resim: "", yer: .liman, yon: .resimden, tur: .fiil,
+                                          duzensiz: duzensiz, fiilBicimleri: bicimler))
+        }
+        let d = g(["went", " gone "], duzensiz: true)
+        #expect(d.bicimMetni == "go – went – gone")
+        #expect(d.okunacak == "go, went, gone")
+        #expect(d.cip == nil)
+        // Düzenli fiil ve biçimi bilinmeyen düzensiz fiil: biçim satırı yok, okunacak bir şey yok.
+        #expect(g(["walked", "walked"], duzensiz: false).bicimMetni == nil)
+        #expect(g([], duzensiz: true).bicimMetni == nil && g([" "], duzensiz: true).okunacak == nil)
+    }
+
     @Test func sureMetni() {
         #expect(yuruyusSuresiMetni(6) == "Yaklaşık 2 dakika")
         #expect(yuruyusSuresiMetni(1) == "Yaklaşık 1 dakika")
@@ -297,6 +367,15 @@ private final class AksamSaati: @unchecked Sendable {
         let p = yuruyusSorusu(yer: .pazar, sayilabilirlik: nil, yon: .resimden)
         #expect(p.soru == "Bu tezgâhın sahibi kim?")
         #expect(p.yerSimgesi == "basket.fill")
+        #expect(s.resimEtiketi == "Bu evin resmi")
+        #expect(v.resimEtiketi == "Bu vitrinin resmi")
+        #expect(k.resimEtiketi == "Bu binanın resmi")
+        #expect(t.resimEtiketi == "Bu teknenin resmi")
+        #expect(p.resimEtiketi == "Bu tezgâhın resmi")
+        let d = yuruyusSorusu(yer: .liman, sayilabilirlik: nil, yon: .sesten)
+        #expect(d.yerSatiri == "limanda bir tekne")
+        #expect(d.soru == "Hangi kelimeyi duydun?")
+        #expect(d.ipucu == "Dinle, kelimeyi içinden söyle, sonra bak.")
         #expect(lambaErisimMetni(yanan: 2, toplam: 6) == "Yanan lamba: 2 / 6")
     }
 
@@ -315,6 +394,12 @@ private final class AksamSaati: @unchecked Sendable {
         #expect(sonuc[0].yer == .sayilabilirSira)
         #expect(sonuc[0].resim == "f.svg")
         #expect(sonuc[0].anlam == "bisiklet")
+        #expect(sonuc[0].tur == .isim && !sonuc[0].duzensiz && sonuc[0].fiilBicimleri.isEmpty)
+        let fiilKarti = KartIcerigi(anlam: "gitmek", aha: "-", okunus: "", fiilBicimleri: ["went", "gone"],
+                                    duzensiz: true)
+        let go = KelimeKaydi(id: Self.k("go"), tur: .fiil, kart: fiilKarti, cizimler: [cizim], eklenme: tarih)
+        let f = yuruyusKartlari([go.id], kelimeler: [go.id: go], gun: "2026-12-11")
+        #expect(f.map(\.tur) == [.fiil] && f[0].duzensiz && f[0].fiilBicimleri == ["went", "gone"])
     }
 }
 

@@ -330,7 +330,7 @@ enum KartMantigi {
 
     static func resimEtiketi(_ kelime: String) -> String { "\(kelime) resmi" }
 
-    /// Kartın ses düğmesinin okuduğu metin: İngilizcede artikel yok, her türde yalnız lemma.
+    /// Kartın ses düğmesinin okuduğu metin: İngilizcede a/an kelimeye katılmaz, her türde yalnız lemma.
     static func sesliMetin(lemma: String) -> String { lemma }
 }
 #endif

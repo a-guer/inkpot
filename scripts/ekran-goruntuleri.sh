@@ -124,12 +124,13 @@ cek kasaba-etiket kasaba ornek --kasaba-fare ontbijt
 cek kasaba-kalabalik kasaba ornek --ornek-kalabalik 320 --yuruyus 40
 # Kalabalık kasabanın sonu: liman bitimi, iskelede pazar tezgâhları.
 cek kasaba-pazar kasaba ornek --ornek-kalabalik 320 --yuruyus 400
-# Akşam yürüyüşü (Plan 2): her zaman gece. Örneğin bu akşamki altı lambası; kartlar resimden (varsayılan)
-# ya da kelimeden. Cevapta iki lamba yanık, üçüncü kartın cevabı açık; bitti: hepsi yanık.
+# Akşam yürüyüşü (Plan 2): her zaman gece. Örneğin bu akşamki altı lambası; kartlar resimden (varsayılan),
+# kelimeden ya da sesten (büyük ses düğmesi, resim ve yazı gizli). Cevapta iki lamba yanık, üçüncü kartın cevabı açık; bitti: hepsi yanık.
 # Durum makinesi bellekte ilerler, deftere yazılmaz.
 cek yuruyus yuruyus ornek
 cek yuruyus-cevap yuruyus ornek --yuruyus-cevap
 cek yuruyus-kelimeden yuruyus ornek --yuruyus-yon kelimeden
+cek yuruyus-sesten yuruyus ornek --yuruyus-yon sesten
 cek yuruyus-bitti yuruyus ornek --yuruyus-bitti
 cek yuruyus-koyu yuruyus ornek --koyu
 # İlk açılış (Plan 2): bayrakla bellekte gösterilir, tarama durumuna ve diske dokunulmaz. Sabit tohumla

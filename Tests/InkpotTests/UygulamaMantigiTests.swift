@@ -244,6 +244,7 @@ import InkpotCore
         #expect(!b([]).yuruyusCevap && !b([]).yuruyusBitti)
         #expect(b(["--yuruyus-yon", "kelimeden"]).yuruyusYonu == .kelimeden)
         #expect(b(["--yuruyus-yon", "resimden"]).yuruyusYonu == .resimden)
+        #expect(b(["--yuruyus-yon", "sesten"]).yuruyusYonu == .sesten)
         #expect(b(["--yuruyus-yon", "yukaridan"]).yuruyusYonu == nil)
         #expect(b(["--yuruyus-cevap"]).yuruyusCevap)
         #expect(b(["--yuruyus-bitti"]).yuruyusBitti)

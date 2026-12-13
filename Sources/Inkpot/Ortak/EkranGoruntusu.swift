@@ -191,10 +191,10 @@ enum EkranGoruntusu {
         exit(tamam ? 0 : 3)
     }
 
-    /// `kitaplik-baglanti*`: Kitaplık'ın bağlantı alanı bir NOS haberiyle dolu; indiriliyor ya da sayfadan metin
+    /// `kitaplik-baglanti*`: Kitaplık'ın bağlantı alanı bir haber adresiyle dolu; indiriliyor ya da sayfadan metin
     /// çıkmamış gibi. Yalnız bellekte (ağa çıkılmaz).
     private static func baglantiyi(_ zorlama: Baslatma.BaglantiZorlamasi, durum: UygulamaDurumu) {
-        let adres = "https://nos.nl/artikel/2563412"
+        let adres = "https://news.example.com/2563412"
         guard let url = URL(string: adres) else { return }
         switch zorlama {
         case .indiriliyor: durum.ekranBaglantiGoster(alan: adres, durum: .indiriliyor(url))
@@ -315,8 +315,7 @@ enum EkranGoruntusu {
         let yon = b.yuruyusYonu ?? .resimden
         durum.yuruyusuBaslat()
         let kartlar = yuruyusKartlari(durum.anlik.sonukler, kelimeler: durum.kelimeler, gun: durum.anlik.bugun)
-            .map { YuruyusKarti(id: $0.id, lemma: $0.lemma, sayilabilirlik: $0.sayilabilirlik, anlam: $0.anlam, resim: $0.resim,
-                                yer: $0.yer, yon: yon) }
+            .map { $0.yonlu(yon) }
         durum.yuruyus = AksamYuruyusu(kartlar: kartlar)
         if b.yuruyusBitti {
             while durum.yuruyus?.bitti == false {
