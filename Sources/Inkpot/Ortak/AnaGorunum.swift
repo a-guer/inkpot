@@ -4,7 +4,7 @@ import Combine
 import InkpotCore
 import SwiftUI
 
-/// Ana pencere: sıcak zemin, solda cam kenar çubuğu, sağda seçili bölüm. Köy ve Akşam yürüyüşü
+/// Ana pencere: sıcak zemin, solda cam kenar çubuğu, sağda seçili bölüm. Kasaba ve Akşam yürüyüşü
 /// her zaman gecedir: kenar çubuğu ve içerik koyu görünümle, zemin gece sahnesiyle çizilir.
 /// Tarama bekliyorsa (ya da ekran modunda `ilk-*`) yerine tam pencere İlk açılış gelir.
 struct AnaGorunum: View {
@@ -95,11 +95,11 @@ struct AnaGorunum: View {
 
     private var kartAcik: Bool { durum.acikKart != nil && durum.bolum.okuMu }
 
-    /// Köy ve Akşam yürüyüşü gecedir (sistem görünümü açık da olsa).
+    /// Kasaba ve Akşam yürüyüşü gecedir (sistem görünümü açık da olsa).
     private var gece: Bool { durum.bolum == .koy || durum.bolum == .yuruyus }
     private var bolumDuzeni: ColorScheme { gece ? .dark : renkDuzeni }
 
-    /// Bölümün zemini. Köy ve Akşam yürüyüşü: tam pencere gece sahnesi (kenar çubuğunun arkası dahil,
+    /// Bölümün zemini. Kasaba ve Akşam yürüyüşü: tam pencere gece sahnesi (kenar çubuğunun arkası dahil,
     /// tuvaldeki gibi).
     @ViewBuilder
     private var zemin: some View {

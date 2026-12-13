@@ -134,7 +134,7 @@ private struct TaramaPaneli: View {
                     }
                 }
             }
-            .environment(\.locale, Locale(identifier: "nl_NL"))
+            .environment(\.locale, Locale(identifier: "en"))
             .disabled(sonucta)
             Text("Kelimeler sık kullanılandan seyreğe doğru sıralı; bildiklerin ve bilmediklerin birlikte tahmini veriyor. Bunlar için resim çizilmez.")
                 .font(.system(size: 13))
@@ -159,7 +159,7 @@ private struct TaramaPaneli: View {
     }
 }
 
-/// 40 pt kapsül, 15 pt orta kalın Hollandaca kelime. İşaretli: beyaz zemin, 2 pt tarama yeşili halka,
+/// 40 pt kapsül, 15 pt orta kalın İngilizce kelime. İşaretli: beyaz zemin, 2 pt tarama yeşili halka,
 /// önde yeşil `checkmark`; işaretsiz: %35 beyaz, soluk yazı. Fareyle üstünde hafifçe kalkar, basılınca
 /// içe çöker; odaktayken boşluk ya da ↩ işaretler. VoiceOver "seçili / seçili değil" der.
 private struct TaramaCipi: View {
@@ -273,7 +273,7 @@ private struct SonucSutunu: View {
             ResimSirasi(resimler: resimler)
                 .padding(.vertical, 4)
             HStack(spacing: 12) {
-                IlkDugmesi(baslik: "Köyümü kur", tur: .murekkep) { cik(.koy) }
+                IlkDugmesi(baslik: "Kasabamı kur", tur: .murekkep) { cik(.koy) }
                     .keyboardShortcut(.defaultAction)
                 IlkDugmesi(baslik: "Önce bir metin getireyim", tur: .acik) { cik(.kitaplik) }
             }
@@ -319,7 +319,7 @@ private struct ResimSirasi: View {
                 }
                 .accessibilityHidden(true)
             }
-            Text("Bildiğin kelimeler köyünün ufkunda, uzak şehrin yanan pencereleri olur.")
+            Text("Bildiğin kelimeler kasabanın ufkunda, uzak şehrin yanan pencereleri olur.")
                 .font(.system(size: 14))
                 .foregroundStyle(Tema.Renk.ikincil)
                 .fixedSize(horizontal: false, vertical: true)

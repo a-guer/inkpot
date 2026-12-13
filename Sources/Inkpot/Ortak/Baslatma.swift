@@ -8,7 +8,7 @@ import InkpotCore
 /// Anahtar Zinciri erişimi reddedilmiş gibi gösterir; Anahtar Zinciri'ne yine dokunulmaz),
 /// `--svg-olcum <klasör> --cikti <klasör>` (yerel SVG çözme ile WebKit'i karşılaştırır; CI),
 /// `--yazi <pt>` ve `--sayfa <n>` (ekran görüntüsünde okuma yazısı boyutu ve açılan sayfa),
-/// `--yuruyus <adım>`, `--koy-fare <lemma>` ve `--ornek-kalabalik <n>` (Köy ekran görüntüleri),
+/// `--yuruyus <adım>`, `--koy-fare <lemma>` ve `--ornek-kalabalik <n>` (Kasaba ekran görüntüleri),
 /// `--yuruyus-cevap`, `--yuruyus-yon <resimden|kelimeden>` ve `--yuruyus-bitti` (Akşam yürüyüşü);
 /// `--ekran ilk-tarama` / `ilk-sonuc` (İlk açılış, bellekte); `--ayar-bolumu <sekme>` (Ayarlar'ın
 /// sekmesi), `--sesler yok|basit|premium` (ekran görüntüsü modunun sessiz konuşma motorunun sesleri) ve
@@ -57,7 +57,7 @@ struct Baslatma: Equatable, Sendable {
         case kartHata = "kart-hata"
         /// Kart içeriği alınamadı, bağlantı hiç kurulmamış (M1): "Bağlantı henüz kurulmadı".
         case kartHataAyarsiz = "kart-hata-ayarsiz"
-        /// Türü belli olmayan kayıt (K14, R2-6): "Tür belli olunca çizerim", yeniden çizim kapalı, köy
+        /// Türü belli olmayan kayıt (K14, R2-6): "Tür belli olunca çizerim", yeniden çizim kapalı, kasaba
         /// satırı yok.
         case kartTurBekliyor = "kart-tur-bekliyor"
         /// Üstten sabitlenme çiftleri: parçasız isim (fiets) ve parçalı fiil (opbellen); iskelet ve
@@ -68,7 +68,7 @@ struct Baslatma: Equatable, Sendable {
         case kartFiil = "kart-fiil"
         /// Kart, 900 pt yüksek ayrı bir pencerede: tuvaldeki tam ölçüler görünsün (CI ekranı kısa).
         case kartUzun = "kart-uzun"
-        /// Köy: gece kanalı (`--yuruyus`, `--koy-fare`, `--ornek-kalabalik` ile).
+        /// Kasaba: gece kanalı (`--yuruyus`, `--koy-fare`, `--ornek-kalabalik` ile).
         case koy
         /// Akşam yürüyüşü: örneğin bu akşamki lambaları (`--yuruyus-cevap`, `--yuruyus-yon`,
         /// `--yuruyus-bitti` ile; durum makinesi bellekte ilerler, deftere yazılmaz).
@@ -249,11 +249,11 @@ struct Baslatma: Equatable, Sendable {
     var yazi: CGFloat?
     /// `--sayfa <n>`: ekran görüntüsünde Oku'nun açılacağı sayfa (1'den başlar; burada 0 tabanlı).
     var sayfa: Int?
-    /// `--yuruyus <adım>`: ekran görüntüsünde köyde kanal boyunca yürünmüş derinlik (≥ 0).
+    /// `--yuruyus <adım>`: ekran görüntüsünde kasabada kanal boyunca yürünmüş derinlik (≥ 0).
     var koyYuruyus: Double?
     /// `--koy-fare <lemma>`: ekran görüntüsünde fare bu kelimenin öğesinin üstündeymiş gibi.
     var koyFare: String?
-    /// `--ornek-kalabalik <n>`: ekran görüntüsünde örnek köye listeden `n` kelime daha (1…5000).
+    /// `--ornek-kalabalik <n>`: ekran görüntüsünde örnek kasabaya listeden `n` kelime daha (1…5000).
     var ornekKalabalik: Int?
     /// `--yuruyus-cevap`: ekran görüntüsünde yürüyüşte iki lamba yakılmış, üçüncü kartın cevabı açık.
     var yuruyusCevap = false

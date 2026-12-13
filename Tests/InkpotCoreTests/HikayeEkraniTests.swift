@@ -40,7 +40,7 @@ private func a(_ l: String) -> KelimeAnahtari { KelimeAnahtari(lemma: l, anlamNo
         #expect(HikayeMetni.hazirlaniyorBaslik == "Ayşe'nin bugünkü hikâyesi yazılıyor")
         #expect(HikayeMetni.hazirlaniyorAciklama == "Kareler sonra tek tek çizilir.")
         #expect(HikayeMetni.kenarBaslik == "Bu hikâye senin kelimelerinle")
-        #expect(HikayeMetni.bittiDugmesi == "Bitti, köye bak")
+        #expect(HikayeMetni.bittiDugmesi == "Bitti, kasabaya bak")
         #expect(HikayeMetni.yarinNotu == "Yarın yeni bir hikâye gelir. Kaçırırsan biri bekler, birikmez.")
         #expect(HikayeMetni.turkceGoster == "Türkçesini göster")
         #expect(HikayeMetni.turkceGizle == "Türkçesini gizle")
@@ -89,7 +89,7 @@ private func a(_ l: String) -> KelimeAnahtari { KelimeAnahtari(lemma: l, anlamNo
         for (b, ad) in tablo { #expect(hikayeEkranAdi(.bos(b)) == ad) }
     }
 
-    /// VoiceOver kareyi tek öğe okur: yalnız Hollandaca; Türkçe yalnız "Türkçesini göster" açıkken eklenir.
+    /// VoiceOver kareyi tek öğe okur: yalnız İngilizce; Türkçe yalnız "Türkçesini göster" açıkken eklenir.
     @Test func kareErisimEtiketleri() {
         let k = HikayeKaresi(nl: "Het regent.", tr: "Yağmur yağıyor.", sahne: "gösterilmez")
         #expect(kareErisimEtiketi(no: 1, kare: k, turkce: false) == "Kare 1. Het regent.")

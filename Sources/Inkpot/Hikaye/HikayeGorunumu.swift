@@ -236,7 +236,7 @@ private struct OkunanKareTakibi: View {
     }
 }
 
-/// Üst satır (13 pt yarı kalın, soluk), Hollandaca başlık (Fraunces 40), açıkken Türkçesi (15 pt italik) ve sağda
+/// Üst satır (13 pt yarı kalın, soluk), İngilizce başlık (Fraunces 40), açıkken Türkçesi (15 pt italik) ve sağda
 /// Dinle ile "Türkçesini göster". Başlık ve düğmeler bir satıra sığmazsa düğmeler başlığın altına iner (tuvaldeki
 /// `flex-wrap`).
 private struct HikayeBasligi: View {
@@ -270,7 +270,7 @@ private struct HikayeBasligi: View {
                 .kerning(-0.4)
                 .foregroundStyle(Tema.Renk.murekkep)
                 .fixedSize(horizontal: !sar, vertical: true)
-                .environment(\.locale, Locale(identifier: "nl_NL"))
+                .environment(\.locale, Locale(identifier: "en"))
                 .accessibilityAddTraits(.isHeader)
             if turkce {
                 Text(hikaye.baslikTr)
@@ -367,7 +367,7 @@ private struct KareIzgarasi: View {
     }
 }
 
-/// Kare ve altyazısı. VoiceOver için tek öğe: "Kare N. <Hollandaca>" (Türkçe açıksa Türkçesi de); resimsiz hâlde
+/// Kare ve altyazısı. VoiceOver için tek öğe: "Kare N. <İngilizce>" (Türkçe açıksa Türkçesi de); resimsiz hâlde
 /// değer olarak hâlin metni. Notun eylemi VoiceOver eylemi olarak da durur.
 private struct KareHucresi: View {
     let no: Int
@@ -421,7 +421,7 @@ private struct KareHucresi: View {
 // MARK: - Kelime kartı
 
 /// Sağdaki cam kart (en az 260 pt, 26 köşe, iç boşluk 20): Fraunces 20 başlık, açıklama, 5 sütunlu daire resim
-/// ızgarası (64 pt istek), "Bitti, köye bak" ve yarın notu.
+/// ızgarası (64 pt istek), "Bitti, kasabaya bak" ve yarın notu.
 private struct HikayeKelimeKarti: View {
     let hikaye: Hikaye
     @Environment(UygulamaDurumu.self) private var durum
@@ -446,7 +446,7 @@ private struct HikayeKelimeKarti: View {
                     KelimeResmi(anahtar: a, yol: durum.kelimeler[a]?.guncelCizim?.dosya)
                 }
             }
-            .environment(\.locale, Locale(identifier: "nl_NL"))
+            .environment(\.locale, Locale(identifier: "en"))
             Button(action: koyeBak) {
                 Text(HikayeMetni.bittiDugmesi)
                     .frame(maxWidth: .infinity)
@@ -469,7 +469,7 @@ private struct HikayeKelimeKarti: View {
     }
 }
 
-/// Kartın daire resmi: 64 pt bitmap istenir, hücre genişliğine ölçeklenir. VoiceOver etiketi Hollandaca lemma.
+/// Kartın daire resmi: 64 pt bitmap istenir, hücre genişliğine ölçeklenir. VoiceOver etiketi İngilizce lemma.
 private struct KelimeResmi: View {
     let anahtar: KelimeAnahtari
     let yol: String?

@@ -247,7 +247,7 @@ import InkpotCore
         #expect(b(["--yuruyus-yon", "yukaridan"]).yuruyusYonu == nil)
         #expect(b(["--yuruyus-cevap"]).yuruyusCevap)
         #expect(b(["--yuruyus-bitti"]).yuruyusBitti)
-        // Köyün `--yuruyus <adım>` bayrağı yürüyüş bayraklarıyla karışmaz.
+        // Kasabanın `--yuruyus <adım>` bayrağı yürüyüş bayraklarıyla karışmaz.
         #expect(b(["--yuruyus-cevap"]).koyYuruyus == nil)
     }
 

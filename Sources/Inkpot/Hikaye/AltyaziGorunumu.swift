@@ -49,7 +49,7 @@ struct AltyaziGorunumu: View {
                                     : .scale(scale: 0.6, anchor: .bottom).combined(with: .opacity))
                 }
             }
-            .environment(\.locale, Locale(identifier: "nl_NL"))
+            .environment(\.locale, Locale(identifier: "en"))
             .padding(.top, Self.ustBosluk)
 
             if turkce {

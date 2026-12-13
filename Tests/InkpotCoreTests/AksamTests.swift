@@ -208,7 +208,7 @@ private final class AksamSaati: @unchecked Sendable {
         #expect(y.hatirladim() == YuruyusCevabi(anahtar: k[0].id, hatirladi: true, ilkCevap: false))
         #expect(y.bitti)
         #expect(y.lambalar == [true, true, true])
-        #expect(y.kalanMetni == "Hepsi yandı. Köyün aydınlık.")
+        #expect(y.kalanMetni == "Hepsi yandı. Kasaban aydınlık.")
     }
 
     /// Arayüzün cevap kapısı: kart gösterilmeden gelen cevap (ör. "Göster"e çift tıklamanın ikincisi

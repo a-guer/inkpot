@@ -550,7 +550,7 @@ private struct BaglantiAlani: View {
     }
 }
 
-/// Boş durumun altındaki ipucu: "Bir Hollandaca metin yapıştır (⌘V)", tuş çipiyle.
+/// Boş durumun altındaki ipucu: "Bir İngilizce metin yapıştır (⌘V)", tuş çipiyle.
 /// Geri yüklemenin açılış şeridi: sakin cam satır, "Finder'da göster" (güvenlik yedeği) ve kapatma düğmesi.
 /// Metin ve simge çekirdekten (`acilisNotu`). Ekran modunda düğmeler bir şey yapmaz.
 private struct AcilisSeridi: View {
@@ -609,7 +609,7 @@ private struct YapistirIpucu: View {
             Image(systemName: "doc.on.clipboard")
                 .symbolRenderingMode(.hierarchical)
                 .font(.system(size: 13))
-            Text("Bir Hollandaca metin yapıştır")
+            Text("Bir İngilizce metin yapıştır")
                 .font(.system(size: 13, weight: .medium))
             Text("⌘V")
                 .font(.system(size: 12, weight: .semibold))
@@ -622,7 +622,7 @@ private struct YapistirIpucu: View {
         }
         .foregroundStyle(Tema.Renk.ikincil)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Bir Hollandaca metin yapıştır, Komut V")
+        .accessibilityLabel("Bir İngilizce metin yapıştır, Komut V")
     }
 }
 
@@ -763,7 +763,7 @@ private struct MetinKarti: View {
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
-                .environment(\.locale, Locale(identifier: "nl_NL"))
+                .environment(\.locale, Locale(identifier: "en"))
             Text(altSatir)
                 .font(.system(size: 13))
                 .monospacedDigit()

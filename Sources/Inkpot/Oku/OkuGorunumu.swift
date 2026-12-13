@@ -639,7 +639,7 @@ private struct SayfaGorunumu: View {
         .accessibilityLabel(Text("Sayfa \(sayfa + 1) / \(max(metin.sayfalar.count, 1))"))
     }
 
-    /// Sayfanın akışı: sözcükler ve üstlerindeki resimler (Hollandaca yerel ayarla).
+    /// Sayfanın akışı: sözcükler ve üstlerindeki resimler (İngilizce yerel ayarla).
     private func akis(_ hazir: SayfaOnbellegi.Sonuc,
                       resimliler: [(oge: Int, parca: OkumaParcasi, boyut: CGFloat)], olcu: OkumaOlculeri,
                       bosluk: CGFloat, acik: Int?, okunan: Int?, vurgu: Vurgu) -> some View {
@@ -663,7 +663,7 @@ private struct SayfaGorunumu: View {
         // Durum değişince (ör. bakılan kelime yeniden büyür) resim boyutu yay ile değişir; sözcükler
         // yerinde kalır. "Hareketi azalt"ta solma.
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: durum.ogrenmeSurumu)
-        .environment(\.locale, Locale(identifier: "nl_NL"))
+        .environment(\.locale, Locale(identifier: "en"))
     }
 
     @ViewBuilder
@@ -1325,7 +1325,7 @@ private struct AracCubugu: View {
                     .foregroundStyle(Tema.Renk.murekkep)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .environment(\.locale, Locale(identifier: "nl_NL"))
+                    .environment(\.locale, Locale(identifier: "en"))
                     .accessibilityAddTraits(.isHeader)
                 // E-kitapta açık bölüm; tıklanınca bölüm listesi satırın altında açılır (R4-17).
                 if let bolumKonumu {

@@ -78,7 +78,7 @@ public enum HikayeMetni {
     public static let hazirlaniyorBaslik = "Ayşe'nin bugünkü hikâyesi yazılıyor"
     public static let hazirlaniyorAciklama = "Kareler sonra tek tek çizilir."
     public static let kenarBaslik = "Bu hikâye senin kelimelerinle"
-    public static let bittiDugmesi = "Bitti, köye bak"
+    public static let bittiDugmesi = "Bitti, kasabaya bak"
     public static let yarinNotu = "Yarın yeni bir hikâye gelir. Kaçırırsan biri bekler, birikmez."
     public static let turkceGoster = "Türkçesini göster"
     public static let ayarlariAc = "Ayarları aç"
@@ -151,7 +151,7 @@ public func hikayeEkranAdi(_ e: HikayeEkrani) -> String {
     }
 }
 
-/// Karenin VoiceOver etiketi: kare ve altyazısı tek öğedir. Varsayılan olarak yalnız Hollandaca; Türkçe yalnız
+/// Karenin VoiceOver etiketi: kare ve altyazısı tek öğedir. Varsayılan olarak yalnız İngilizce; Türkçe yalnız
 /// "Türkçesini göster" açıkken eklenir. Sahne tarifi hiç okunmaz.
 public func kareErisimEtiketi(no: Int, kare: HikayeKaresi, turkce: Bool) -> String {
     let nl = "Kare \(no). \(kare.nl)"

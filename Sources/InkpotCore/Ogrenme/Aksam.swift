@@ -7,7 +7,7 @@ extension OgrenmeDefteri {
     public static let aksamSiniri = 12
 
     /// Bu akşamın sönük lambaları, seçim sırasıyla. `aksam.json`'daki gün bugün değilse seçim
-    /// yeniden kurulur ve yazılır: köyde evi olan (`koydekiler`), sırası gelmiş, bugün notlanmamış
+    /// yeniden kurulur ve yazılır: kasabada evi olan (`koydekiler`), sırası gelmiş, bugün notlanmamış
     /// kelimelerden hatırlama olasılığı en düşük `aksamSiniri` tanesi (eşitlikte `description`).
     /// Seçim gün boyu değişmez.
     public func aksamLambalari(koydekiler: Set<KelimeAnahtari>) async throws -> [KelimeAnahtari] {
@@ -192,7 +192,7 @@ public struct AksamYuruyusu: Sendable, Equatable {
 
     public var kalanMetni: String {
         let kalan = lambalar.filter { !$0 }.count
-        if kalan == 0 { return "Hepsi yandı. Köyün aydınlık." }
+        if kalan == 0 { return "Hepsi yandı. Kasaban aydınlık." }
         return bitti ? "Kalanlar yarına kalır, sorun değil." : "\(kalan) lamba kaldı"
     }
 }

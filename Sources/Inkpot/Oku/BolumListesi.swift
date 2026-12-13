@@ -168,7 +168,7 @@ struct BolumListesiKatmani: View {
 // MARK: - Liste
 
 /// 320 pt cam liste; en çok 420 pt yüksek, sığmazsa kaydırmalı (açılınca seçili bölüm ortada). 40 pt satırlar:
-/// solda eş aralıklı 13 pt ikincil numara, ortada 15 pt Hollandaca başlık, sağda 12 pt ikincil "s. 12".
+/// solda eş aralıklı 13 pt ikincil numara, ortada 15 pt İngilizce başlık, sağda 12 pt ikincil "s. 12".
 /// Seçili satır kenar çubuğundaki gibi beyaz %85 zeminlidir.
 private struct BolumListesi: View {
     let satirlar: [BolumSatiri]
@@ -230,7 +230,7 @@ private struct BolumListesi: View {
                 .foregroundStyle(Tema.Renk.murekkep)
                 .lineLimit(1)
                 .truncationMode(.tail)
-                .environment(\.locale, Locale(identifier: "nl_NL"))
+                .environment(\.locale, Locale(identifier: "en"))
             Spacer(minLength: 8)
             Text(verbatim: "s. \(s.sayfa)")
                 .font(.system(size: 12))

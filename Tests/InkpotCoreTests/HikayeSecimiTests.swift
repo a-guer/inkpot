@@ -8,7 +8,7 @@ private func once(gun: Int = 0, saat: Int = 0) -> Date {
     hikayeSimdi.addingTimeInterval(-Double(gun) * 86_400 - Double(saat) * 3_600)
 }
 
-/// Kartlı, çizimli, türü belli bir isim (köyde evi olur).
+/// Kartlı, çizimli, türü belli bir isim (kasabada evi olur).
 private func kelime(_ lemma: String, eklenme: Date) -> KelimeKaydi {
     KelimeKaydi(id: a(lemma), tur: .isim, kart: KartIcerigi(anlam: "anlam-\(lemma)", aha: "", okunus: "", sayilabilirlik: .c),
                 cizimler: [CizimKaydi(dosya: "resimler/\(lemma)-1-1.svg", teknik: "", sahne: "", tarih: eklenme)],

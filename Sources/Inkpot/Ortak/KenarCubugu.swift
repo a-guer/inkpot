@@ -4,7 +4,7 @@ import InkpotCore
 import SwiftUI
 
 /// Tuvaldeki cam kenar çubuğu: 236 pt, 26 pt köşe, "Inkpot" Fraunces 28, 44 pt satırlar.
-/// Köy ve Akşam yürüyüşünde gece camıdır (koyu görünüm, `AnaGorunum`) ve altında köyün toplamı durur.
+/// Kasaba ve Akşam yürüyüşünde gece camıdır (koyu görünüm, `AnaGorunum`) ve altında kasabanın toplamı durur.
 struct KenarCubugu: View {
     @Environment(UygulamaDurumu.self) private var durum
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
@@ -29,9 +29,9 @@ struct KenarCubugu: View {
             KenarSatiri(baslik: "Oku", simge: "book.pages", secili: durum.bolum.okuMu, ad: secim) {
                 gec { durum.okuyaGit() }
             }
-            KenarSatiri(baslik: "Köy", simge: "house", secili: durum.bolum == .koy, ad: secim,
+            KenarSatiri(baslik: "Kasaba", simge: "house", secili: durum.bolum == .koy, ad: secim,
                         rozet: sonukLamba > 0 ? sonukLamba : nil,
-                        erisimEtiketi: sonukLamba > 0 ? "Köy, bu akşam \(sonukLamba) lamba sönük" : nil) {
+                        erisimEtiketi: sonukLamba > 0 ? "Kasaba, bu akşam \(sonukLamba) lamba sönük" : nil) {
                 gec { durum.bolum = .koy }
             }
             KenarSatiri(baslik: "Hikâye", simge: "square.grid.2x2", secili: durum.bolum == .hikaye, ad: secim,
@@ -76,7 +76,7 @@ struct KenarCubugu: View {
         .accessibilityLabel("Bölümler")
     }
 
-    /// Köy ve Akşam yürüyüşü: gece kenar çubuğu ve köyün toplamı.
+    /// Kasaba ve Akşam yürüyüşü: gece kenar çubuğu ve kasabanın toplamı.
     private var gece: Bool { durum.bolum == .koy || durum.bolum == .yuruyus }
 
     /// Bu akşamın sönük lambaları (≤ 12; birikmiş sayı değil, K6). 0'da rozet yok.
@@ -88,7 +88,7 @@ struct KenarCubugu: View {
 }
 
 /// Seçilebilir satır: sistem düğmesi davranışı (üstüne gelme, basılma), seçili satır beyaz %85.
-/// Sağda isteğe bağlı amber rozet (Köy: bu akşamın sönük lambaları; kırmızı değil) ya da aynı yerde
+/// Sağda isteğe bağlı amber rozet (Kasaba: bu akşamın sönük lambaları; kırmızı değil) ya da aynı yerde
 /// sayısız amber nokta (Hikâye: bekleyen hikâye). İkisi birlikte verilmez; verilirse rozet görünür.
 private struct KenarSatiri: View {
     let baslik: String
@@ -98,7 +98,7 @@ private struct KenarSatiri: View {
     var rozet: Int? = nil
     /// 8 pt amber nokta (sayı değil, suçluluk değil; K7).
     var nokta: Bool = false
-    /// Rozet ya da nokta varken VoiceOver etiketi (ör. "Köy, bu akşam 6 lamba sönük").
+    /// Rozet ya da nokta varken VoiceOver etiketi (ör. "Kasaba, bu akşam 6 lamba sönük").
     var erisimEtiketi: String? = nil
     let eylem: () -> Void
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
@@ -204,8 +204,8 @@ private struct KenarSatiriGovdesi<Etiket: View>: View {
     }
 }
 
-/// Tuvaldeki köy kartı: köydeki ve uzak şehirdeki kelimelerin toplamı (Fraunces 34) ve "kelime
-/// köyünde yaşıyor"; 18 pt köşe, beyaz %10 zemin (tuval).
+/// Tuvaldeki kasaba kartı: kasabadaki ve uzak şehirdeki kelimelerin toplamı (Fraunces 34) ve "kelime
+/// kasabanda yaşıyor"; 18 pt köşe, beyaz %10 zemin (tuval).
 private struct KoyToplamKarti: View {
     let toplam: Int
 
@@ -216,7 +216,7 @@ private struct KoyToplamKarti: View {
                 .foregroundStyle(GeceRenkleri.krem)
                 .monospacedDigit()
                 .contentTransition(.numericText(value: Double(toplam)))
-            Text("kelime köyünde yaşıyor")
+            Text("kelime kasabanda yaşıyor")
                 .font(.system(size: 13))
                 .foregroundStyle(GeceRenkleri.soluk)
         }
@@ -225,7 +225,7 @@ private struct KoyToplamKarti: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(binlik(toplam)) kelime köyünde yaşıyor"))
+        .accessibilityLabel(Text("\(binlik(toplam)) kelime kasabanda yaşıyor"))
     }
 }
 

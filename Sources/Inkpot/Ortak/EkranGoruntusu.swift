@@ -99,7 +99,7 @@ enum EkranGoruntusu {
                 + "resim \(ar) üst satıra pay \(ao.ustSatiraPay(resim: ar))\n").utf8))
         }
         if bolum == .koy {
-            // Köy her zaman gecedir; `--yuruyus` ve `--koy-fare` görünümün kendisinde okunur.
+            // Kasaba her zaman gecedir; `--yuruyus` ve `--koy-fare` görünümün kendisinde okunur.
             durum.bolum = .koy
             let b = Baslatma.simdiki
             FileHandle.standardError.write(Data(("ekran: köy ev \(durum.koy.count) sönük \(durum.anlik.sonukler.count) "

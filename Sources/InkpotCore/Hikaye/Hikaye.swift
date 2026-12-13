@@ -2,7 +2,7 @@ import Foundation
 
 // Günün hikâyesinin verisi (Plan 4, K4): `hikaye.json` ve `hikayeler/<id>/kare-<n>.svg`.
 
-/// Hikâyenin bir karesi: Hollandaca altyazı, Türkçesi ve çizer için sahne tarifi (Türkçe, gösterilmez).
+/// Hikâyenin bir karesi: İngilizce altyazı, Türkçesi ve çizer için sahne tarifi (Türkçe, gösterilmez).
 public struct HikayeKaresi: Codable, Equatable, Sendable {
     public var nl: String
     public var tr: String

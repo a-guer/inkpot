@@ -221,7 +221,7 @@ private struct CapaYerlesimi: Layout {
 }
 
 /// Sağ tıkla "Cümleyi çevir" denen cümlenin cam baloncuğu (K6): üstte "Çeviri" ve kapatma düğmesi, altında
-/// Hollandaca cümle (Newsreader italik) ve Türkçe çevirisi (seçilebilir). Yüklenirken kartın parıltılı
+/// İngilizce cümle (Newsreader italik) ve Türkçe çevirisi (seçilebilir). Yüklenirken kartın parıltılı
 /// iskeleti, hata durumunda çekirdeğin sakin notu (`SakinNotlar.ceviri`) ve düğmesi.
 struct CeviriBaloncugu: View {
     let ceviri: AcikCeviri
@@ -242,7 +242,7 @@ struct CeviriBaloncugu: View {
                     .foregroundStyle(Tema.Renk.ikincil)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
-                    .environment(\.locale, Locale(identifier: "nl_NL"))
+                    .environment(\.locale, Locale(identifier: "en"))
                     .padding(.top, 10)
                 Rectangle()
                     .fill(Tema.Renk.ayirici)

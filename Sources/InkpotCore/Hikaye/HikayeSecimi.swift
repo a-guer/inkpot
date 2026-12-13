@@ -8,7 +8,7 @@ public struct HikayeKelimesi: Equatable, Sendable {
     public let tur: SozcukTuru
     public let sayilabilirlik: Sayilabilirlik?
     public let anlam: String
-    /// Kelimeye ilk bakılan an: kaydın ilk `.ilkBakis` tekrarı, yoksa köye girdiği an.
+    /// Kelimeye ilk bakılan an: kaydın ilk `.ilkBakis` tekrarı, yoksa kasabaya girdiği an.
     public let ilkBakis: Date
 
     public init(anahtar: KelimeAnahtari, tur: SozcukTuru, sayilabilirlik: Sayilabilirlik?, anlam: String, ilkBakis: Date) {
@@ -27,7 +27,7 @@ public struct HikayeSecimi: Equatable, Sendable {
     }
 }
 
-/// K2. Adaylar köyde evi olan kelimelerdir; ayrıca bakılmış (`fsrs != nil`) ve `.bilinen` olmayan.
+/// K2. Adaylar kasabada evi olan kelimelerdir; ayrıca bakılmış (`fsrs != nil`) ve `.bilinen` olmayan.
 /// Önce son 7 gün, 4'ten az aday varsa son 30 gün; yine azsa `nil`. Sıra: önceki hikâyelerde
 /// kullanılmamışlar önce, sonra ilk bakışı en yeni olan, eşitlikte `description` artan.
 /// `tur` ve `anlam` `kelimeler`'den gelir; kaydı ya da kartı olmayan kelime atlanır.

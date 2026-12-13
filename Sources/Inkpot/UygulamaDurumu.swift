@@ -12,7 +12,7 @@ enum Bolum: Hashable, Sendable {
     case koy
     /// Günün hikâyesi (Plan 4).
     case hikaye
-    /// Akşam yürüyüşü (köyden açılır).
+    /// Akşam yürüyüşü (kasabadan açılır).
     case yuruyus
 
     var okuMu: Bool {
@@ -137,14 +137,14 @@ final class UygulamaDurumu {
     /// Metin başına kolay yüzde (R3-5): kolay sayfası olan sayfalarda kolay çözüm, öbürlerinde asıl çözüm.
     /// Hiç kolay sayfası olmayan metin burada yoktur (Kitaplık'ta seçim satırı görünmez).
     private(set) var kolayAnlayislari: [UUID: MetinAnlayisi] = [:]
-    /// Köyde evi olan kelimeler (en yeni önce) ve köyün gece örtüsü (en çok 0,25).
+    /// Kasabada evi olan kelimeler (en yeni önce) ve kasabanın gece örtüsü (en çok 0,25).
     private(set) var koy: [KasabaKelimesi] = []
     private(set) var koyKaranlik: Double = 0
     /// Uzak şehirdeki kelime sayısı (`sehirSayisi`): şehrin yanan pencereleri ve kenar çubuğu toplamı.
     private(set) var koySehir = 0
-    /// Süren akşam yürüyüşü (`yuruyusuBaslat`); köye dönünce nil.
+    /// Süren akşam yürüyüşü (`yuruyusuBaslat`); kasabaya dönünce nil.
     var yuruyus: AksamYuruyusu? = nil
-    /// Bu yürüyüşte "Hatırladım" ile yakılan lambalar: köye dönünce bu evler amber parıltıyla yanar.
+    /// Bu yürüyüşte "Hatırladım" ile yakılan lambalar: kasabaya dönünce bu evler amber parıltıyla yanar.
     @ObservationIgnored private var yuruyusteYananlar: Set<KelimeAnahtari> = []
     /// İlk açılış taramasının durumu (R2-18); `baslat()`'ta kurulur.
     var taramaDurumu: TaramaDurumu = .bekliyor
@@ -160,7 +160,7 @@ final class UygulamaDurumu {
     private(set) var taramaKelimeleri: [TaramaKelimesi] = []
     /// Taramada işaretlenen kelimeler (yalnız bellekte; "Bitti"de deftere gider).
     var taramaIsaretliler: Set<String> = []
-    /// Biten taramanın sonucu: "Köyümü kur" ya da "Önce bir metin getireyim"e dek İlk açılış sonuçla
+    /// Biten taramanın sonucu: "Kasabamı kur" ya da "Önce bir metin getireyim"e dek İlk açılış sonuçla
     /// açık kalır (tarama durumu artık `tamamlandi` olsa da).
     private(set) var taramaSonucu: TaramaSonucu? = nil
     /// Ekran görüntüsü: `ilk-tarama` / `ilk-sonuc` bayrağı İlk açılışı bellekte gösterir.
@@ -204,7 +204,7 @@ final class UygulamaDurumu {
     /// (ağa hiç çıkılmaz). Kenar çubuğu bağlantı notu yerine örnek notunu gösterir.
     enum OrnekKurulumu: Equatable, Sendable {
         /// Çizim klasörü bulunamadıysa nil: kitaplık boş açılır, kenar çubuğu bunu notla söyler.
-        /// `kalabalik`: ekran görüntüsü için köye ek kelime sayısı (`--ornek-kalabalik`).
+        /// `kalabalik`: ekran görüntüsü için kasabaya ek kelime sayısı (`--ornek-kalabalik`).
         case kur(svgKlasoru: URL?, kalabalik: Int? = nil)
     }
     @ObservationIgnored let ornek: OrnekKurulumu?
@@ -286,7 +286,7 @@ final class UygulamaDurumu {
         let gecerliHikaye = ekranModu || ornekModu ? nil : await hikaye.dosya().gecerli?.id
         await kuyruk.hikayeyiBildir(gecerliHikaye)
         await ayarlariUygula()
-        // Liste örnekten önce: kalabalık örnek köy kelimelerini ondan alır.
+        // Liste örnekten önce: kalabalık örnek kasaba kelimelerini ondan alır.
         siklik = await Self.siklikYukle()
         if case .kur(let svgKlasoru, let kalabalik)? = ornek { await ornegiKur(svgKlasoru, kalabalik: kalabalik) }
         metinler = await depo.metinler()
@@ -360,7 +360,7 @@ final class UygulamaDurumu {
                 if let siklik {
                     try await OrnekVeri.kalabalikKur(depo: depo, siklik: siklik, sayi: kalabalik, simdi: Date())
                 } else {
-                    Self.gunluk("sıklık listesi yok; kalabalık örnek köy kurulmadı")
+                    Self.gunluk("sıklık listesi yok; kalabalık örnek kasaba kurulmadı")
                 }
             }
         } catch {
@@ -712,7 +712,7 @@ final class UygulamaDurumu {
         await anligiYenile()
     }
 
-    /// Sonuç ekranından ana düzene: "Köyümü kur" (`.koy`) ya da "Önce bir metin getireyim" (`.kitaplik`).
+    /// Sonuç ekranından ana düzene: "Kasabamı kur" (`.koy`) ya da "Önce bir metin getireyim" (`.kitaplik`).
     func ilkAcilistanCik(_ hedef: Bolum) {
         bolum = hedef
         taramaSonucu = nil
@@ -762,9 +762,9 @@ final class UygulamaDurumu {
 
     // MARK: Akşam yürüyüşü
 
-    /// Köyün "Akşam yürüyüşü" düğmesi önce bunu bekler: anlık görüntü defterden tazelenir. Gün sınırı
+    /// Kasabanın "Akşam yürüyüşü" düğmesi önce bunu bekler: anlık görüntü defterden tazelenir. Gün sınırı
     /// (04:00) uygulama açıkken geçtiyse bugünün lambaları seçilir; yürüyüş dünün seçimiyle kurulmaz.
-    /// Hazırlık sürerken ikinci basışta ya da bu arada köyden çıkıldıysa nil.
+    /// Hazırlık sürerken ikinci basışta ya da bu arada kasabadan çıkıldıysa nil.
     func yuruyusIcinTazele() async -> OgrenmeAnligi? {
         guard !yuruyusHazirlaniyor else { return nil }
         yuruyusHazirlaniyor = true
@@ -805,13 +805,13 @@ final class UygulamaDurumu {
         return true
     }
 
-    /// "Köye dön" (her an, Esc): kalanlar notlanmaz, yarına kalır.
+    /// "Kasabaya dön" (her an, Esc): kalanlar notlanmaz, yarına kalır.
     func yuruyustenDon() {
         yuruyus = nil
         bolum = .koy
     }
 
-    /// Köy açılınca bir kez: bu yürüyüşte yakılan evler (0,8 sn amber parıltı için); sonra boşalır.
+    /// Kasaba açılınca bir kez: bu yürüyüşte yakılan evler (0,8 sn amber parıltı için); sonra boşalır.
     func yuruyusteYananlariAl() -> Set<KelimeAnahtari> {
         defer { yuruyusteYananlar = [] }
         return yuruyusteYananlar
@@ -1113,8 +1113,8 @@ final class UygulamaDurumu {
 
     // MARK: Öğrenme
 
-    /// Köyü, bu akşamın lambalarını, anlık görüntüyü ve köy karanlığını yeniler. Akşam seçimi yalnız
-    /// köy kelimeleri tam kurulduktan sonra istenir (boş bir liste günü dondururdu). Hata sessizdir.
+    /// Kasabayı, bu akşamın lambalarını, anlık görüntüyü ve kasaba karanlığını yeniler. Akşam seçimi yalnız
+    /// kasaba kelimeleri tam kurulduktan sonra istenir (boş bir liste günü dondururdu). Hata sessizdir.
     /// Defterin taze anlık görüntüsünü döndürür (üst üste gelen yenilemede yazılmamış olsa da).
     @discardableResult
     func anligiYenile() async -> OgrenmeAnligi {
@@ -1149,7 +1149,7 @@ final class UygulamaDurumu {
         return yeni
     }
 
-    /// Uygulama öne geldi ya da Köy açıldı: gün sınırı geçmişse bu akşamın lambaları, köy karanlığı ve
+    /// Uygulama öne geldi ya da Kasaba açıldı: gün sınırı geçmişse bu akşamın lambaları, kasaba karanlığı ve
     /// yüzdeler bugüne göre yenilenir (aynı günde yalnız bir karşılaştırma). Yüklemeden önce ve ekran
     /// modunda yok.
     func gunuYenile() async {
@@ -1739,7 +1739,7 @@ final class UygulamaDurumu {
             Task { [weak self] in
                 guard let self else { return }
                 self.kelimeler[anahtar] = await self.depo.kelime(anahtar)
-                // Resmi gelen kelime köye yerleşir.
+                // Resmi gelen kelime kasabaya yerleşir.
                 await self.anligiYenile()
             }
         }
