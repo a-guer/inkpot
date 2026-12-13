@@ -98,12 +98,12 @@ enum EkranGoruntusu {
             FileHandle.standardError.write(Data(("ekran: hikâye altyazı satır \(ao.satirYuksekligi) kutu \(ao.kutu) "
                 + "resim \(ar) üst satıra pay \(ao.ustSatiraPay(resim: ar))\n").utf8))
         }
-        if bolum == .koy {
-            // Kasaba her zaman gecedir; `--yuruyus` ve `--koy-fare` görünümün kendisinde okunur.
-            durum.bolum = .koy
+        if bolum == .kasaba {
+            // Kasaba her zaman gecedir; `--yuruyus` ve `--kasaba-fare` görünümün kendisinde okunur.
+            durum.bolum = .kasaba
             let b = Baslatma.simdiki
-            FileHandle.standardError.write(Data(("ekran: köy ev \(durum.koy.count) sönük \(durum.anlik.sonukler.count) "
-                + "şehir \(durum.koySehir) yürüyüş \(b.koyYuruyus ?? 0) fare \(b.koyFare ?? "yok")\n").utf8))
+            FileHandle.standardError.write(Data(("ekran: kasaba ev \(durum.kasaba.count) sönük \(durum.anlik.sonukler.count) "
+                + "şehir \(durum.kasabaSehir) yürüyüş \(b.kasabaYuruyus ?? 0) fare \(b.kasabaFare ?? "yok")\n").utf8))
         }
         if bolum == .yuruyus { yuruyusu(durum: durum) }
         if bolum == .ayarlarGeriYukleOnay {

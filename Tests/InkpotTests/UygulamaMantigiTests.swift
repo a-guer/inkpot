@@ -93,7 +93,7 @@ import InkpotCore
             #expect(b(ad).okuZorlamasi == nil)
         }
         #expect(b("ayarlar").ekran?.ayarlarMi == true)
-        for ad in ["oku", "kart", "kitaplik", "koy", "yuruyus", "ilk-tarama"] {
+        for ad in ["oku", "kart", "kitaplik", "kasaba", "yuruyus", "ilk-tarama"] {
             #expect(b(ad).ekran?.ayarlarMi == false)
         }
         // Sekme ve sesler.
@@ -215,20 +215,20 @@ import InkpotCore
         }
     }
 
-    @Test func koyEkranlari() {
+    @Test func kasabaEkranlari() {
         func b(_ ek: [String]) -> Baslatma {
-            Baslatma(argumanlar: ["Inkpot", "--ekran", "koy", "--cikti", "/tmp/a.png", "--ornek"] + ek)
+            Baslatma(argumanlar: ["Inkpot", "--ekran", "kasaba", "--cikti", "/tmp/a.png", "--ornek"] + ek)
         }
-        #expect(b([]).ekran == .koy)
+        #expect(b([]).ekran == .kasaba)
         #expect(b([]).ekran?.okuMu == false)
         #expect(b([]).ekran?.kartMi == false)
         #expect(b([]).ekran?.pencereBoyutu == CGSize(width: 1280, height: 800))
-        #expect(b(["--yuruyus", "3"]).koyYuruyus == 3)
-        #expect(b(["--yuruyus", "-1"]).koyYuruyus == nil)
-        #expect(b([]).koyYuruyus == nil)
-        #expect(b(["--koy-fare", "ontbijt"]).koyFare == "ontbijt")
+        #expect(b(["--yuruyus", "3"]).kasabaYuruyus == 3)
+        #expect(b(["--yuruyus", "-1"]).kasabaYuruyus == nil)
+        #expect(b([]).kasabaYuruyus == nil)
+        #expect(b(["--kasaba-fare", "ontbijt"]).kasabaFare == "ontbijt")
         #expect(b(["--ornek-kalabalik", "320", "--yuruyus", "40"]).ornekKalabalik == 320)
-        #expect(b(["--ornek-kalabalik", "320", "--yuruyus", "40"]).koyYuruyus == 40)
+        #expect(b(["--ornek-kalabalik", "320", "--yuruyus", "40"]).kasabaYuruyus == 40)
         #expect(b(["--ornek-kalabalik", "0"]).ornekKalabalik == nil)
     }
 
@@ -248,7 +248,7 @@ import InkpotCore
         #expect(b(["--yuruyus-cevap"]).yuruyusCevap)
         #expect(b(["--yuruyus-bitti"]).yuruyusBitti)
         // Kasabanın `--yuruyus <adım>` bayrağı yürüyüş bayraklarıyla karışmaz.
-        #expect(b(["--yuruyus-cevap"]).koyYuruyus == nil)
+        #expect(b(["--yuruyus-cevap"]).kasabaYuruyus == nil)
     }
 
     @Test func ilkEkranlari() {
@@ -264,7 +264,7 @@ import InkpotCore
             #expect(b(ad).ekran?.kartMi == false)
             #expect(b(ad).ekran?.pencereBoyutu == CGSize(width: 1280, height: 800))
         }
-        #expect(b("koy").ekran?.ilkMi == false)
+        #expect(b("kasaba").ekran?.ilkMi == false)
     }
 
     /// Hikâye ekranları (Plan 4): okuyucu açılmaz (R4-25); zorlama yalnız ekran modunda, `hikaye` ve
@@ -290,7 +290,7 @@ import InkpotCore
             #expect(b(ad).kartZorlamasi == nil && b(ad).okuZorlamasi == nil, "\(ad)")
         }
         #expect(b("hikaye-ses-yok", ["--sesler", "yok"]).sesler == .yok)
-        for ad in ["oku", "kart", "kitaplik", "koy", "ayarlar"] { #expect(b(ad).ekran?.hikayeMi == false) }
+        for ad in ["oku", "kart", "kitaplik", "kasaba", "ayarlar"] { #expect(b(ad).ekran?.hikayeMi == false) }
         #expect(b("oku").hikayeZorlamasi == nil)
         // Ekran modu değilse zorlama yok.
         #expect(Baslatma(argumanlar: ["Inkpot", "--ekran", "hikaye-bos"]).hikayeZorlamasi == nil)

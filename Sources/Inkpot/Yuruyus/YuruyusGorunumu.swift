@@ -4,7 +4,7 @@ import InkpotCore
 import SwiftUI
 
 // Akşam yürüyüşü (tuvaldeki `Tekrar.dc.html`): gece, üstte bu akşamın lambaları, ortada en çok 560 pt
-// açık cam kart, altta her an "Köye dön". Gök ve renkler Köy'le ortak (`GeceRenkleri`, `YildizliGok`,
+// açık cam kart, altta her an "Köye dön". Gök ve renkler Kasaba'yla ortak (`AksamRenkleri`, `YildizliGok`,
 // R2-17). Bütün kararlar (sıra, yön, soru metinleri, kalan metni, VoiceOver cümlesi) çekirdekten
 // gelir (`AksamYuruyusu`, `yuruyusSorusu`, `lambaErisimMetni`); görünüm yalnız çizer ve düğme
 // olaylarını `UygulamaDurumu`'na iletir.
@@ -12,7 +12,7 @@ import SwiftUI
 // Klavye: boşluk "Göster", ↩ ya da → "Hatırladım, lambayı yak" (bitince "Köye dön"), ← "Az sonra
 // tekrar", Esc "Köye dön".
 
-extension GeceRenkleri {
+extension AksamRenkleri {
     /// Yürüyüşün gök durakları (tuval): gök `#1A2440 → #2B3A62` %45'e kadar, altında yer
     /// `#3A4A3E → #26362A`.
     static let yuruyusGokDuraklari: [Gradient.Stop] = [
@@ -97,7 +97,7 @@ struct YuruyusSahnesi: View {
 
     var body: some View {
         ZStack {
-            YildizliGok(duraklar: GeceRenkleri.yuruyusGokDuraklari)
+            YildizliGok(duraklar: AksamRenkleri.yuruyusGokDuraklari)
             GeometryReader { g in
                 let W = g.size.width, H = g.size.height
                 let sx = W / 1440, s = H / 900
@@ -108,7 +108,7 @@ struct YuruyusSahnesi: View {
                         ForEach(Self.evler.indices, id: \.self) { i in
                             let e = Self.evler[i]
                             Rectangle()
-                                .fill(e.koyu ? GeceRenkleri.yuruyusEviKoyu : GeceRenkleri.yuruyusEvi)
+                                .fill(e.koyu ? AksamRenkleri.yuruyusEviKoyu : AksamRenkleri.yuruyusEvi)
                                 .frame(width: 140 * s, height: 180 * s)
                                 .position(x: sol + e.dx * sx + 70 * s, y: alt + e.dy * s - 90 * s)
                         }
@@ -120,7 +120,7 @@ struct YuruyusSahnesi: View {
                         ForEach(Self.pencereler.indices, id: \.self) { i in
                             let p = Self.pencereler[i]
                             Circle()
-                                .fill(GeceRenkleri.yanik)
+                                .fill(AksamRenkleri.yanik)
                                 .frame(width: 40 * s, height: 40 * s)
                                 .position(x: sol + p.dx * sx + (50 + 20) * s, y: alt + p.dy * s - (90 + 20) * s)
                         }
@@ -270,7 +270,7 @@ private struct LambaSeridi: View {
             }
             Text(kalan)
                 .font(.system(size: 13))
-                .foregroundStyle(GeceRenkleri.yazi)
+                .foregroundStyle(AksamRenkleri.yazi)
                 .contentTransition(.opacity)
                 .padding(.leading, 6)
         }
@@ -299,11 +299,11 @@ private struct LambaSimgesi: View {
 
     var body: some View {
         // Animasyon kapanışı `@Sendable`: renk önceden alınır.
-        let isik = GeceRenkleri.yanik
+        let isik = AksamRenkleri.yanik
         let simgeGecisi: ContentTransition = hareketiAzalt ? .opacity : .symbolEffect(.replace)
         Image(systemName: yanik ? "lightbulb.fill" : "lightbulb")
             .font(.system(size: 18, weight: .medium))
-            .foregroundStyle(yanik ? GeceRenkleri.yanik : GeceRenkleri.krem.opacity(0.6))
+            .foregroundStyle(yanik ? AksamRenkleri.yanik : AksamRenkleri.krem.opacity(0.6))
             .contentTransition(simgeGecisi)
             .frame(width: 22, height: 22)
             .keyframeAnimator(initialValue: LambaKaresi(), trigger: tetik) { icerik, kare in
@@ -435,7 +435,7 @@ private struct YuruyusKartiGorunumu: View {
             cevapla(false)
         }
         .help("Az sonra tekrar (←)")
-        YuruyusDugmesi(baslik: "Hatırladım, lambayı yak", simge: "lightbulb.fill", simgeRengi: GeceRenkleri.yanik,
+        YuruyusDugmesi(baslik: "Hatırladım, lambayı yak", simge: "lightbulb.fill", simgeRengi: AksamRenkleri.yanik,
                        tur: .murekkep) {
             cevapla(true)
         }
@@ -476,13 +476,13 @@ private struct ResimAlani: View {
         ZStack {
             // `0 0 50px 12px rgba(255,211,122,0.6)`
             Circle()
-                .fill(GeceRenkleri.amberIsilti(0.6))
+                .fill(AksamRenkleri.amberIsilti(0.6))
                 .frame(width: alan + 24, height: alan + 24)
                 .blur(radius: 25)
                 .opacity(gosterildi ? 1 : 0)
                 .accessibilityHidden(true)
             Circle()
-                .fill(gosterildi ? GeceRenkleri.yanik : GeceRenkleri.resimHalkasi)
+                .fill(gosterildi ? AksamRenkleri.yanik : AksamRenkleri.resimHalkasi)
                 .frame(width: alan, height: alan)
                 .accessibilityHidden(true)
             ic
@@ -514,7 +514,7 @@ private struct KelimeDairesi: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(GeceRenkleri.krem)
+            Circle().fill(AksamRenkleri.krem)
             VStack(spacing: 0) {
                 if let a = kart.sayilabilirlik {
                     Text(verbatim: a.rawValue)
@@ -548,7 +548,7 @@ private struct BittiKarti: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             // Son karttaki "Hatırladım"a çift tıklamanın ikincisi buraya düşer: yürüyüşten çıkarmaz.
-            YuruyusDugmesi(baslik: "Köye dön", simge: "house.fill", simgeRengi: GeceRenkleri.krem, tur: .murekkep) {
+            YuruyusDugmesi(baslik: "Köye dön", simge: "house.fill", simgeRengi: AksamRenkleri.krem, tur: .murekkep) {
                 if !ciftTiklamaninDevami() { don() }
             }
             .help("Köye dön (↩)")
@@ -587,7 +587,7 @@ private struct YuruyusDugmesi: View {
                 }
                 Text(baslik)
                     .font(.system(size: yaziBoyutu, weight: tur == .murekkep ? .semibold : .medium))
-                    .foregroundStyle(tur == .murekkep ? GeceRenkleri.krem : GeceRenkleri.murekkep)
+                    .foregroundStyle(tur == .murekkep ? AksamRenkleri.krem : AksamRenkleri.murekkep)
                     .lineLimit(1)
                     .fixedSize()
             }
@@ -614,10 +614,10 @@ private struct KapsulBicimi: ButtonStyle {
         var body: some View {
             let basili = configuration.isPressed
             configuration.label
-                .background(tur == .murekkep ? GeceRenkleri.murekkep : Color.white.opacity(0.9), in: Capsule())
+                .background(tur == .murekkep ? AksamRenkleri.murekkep : Color.white.opacity(0.9), in: Capsule())
                 .overlay {
                     Capsule()
-                        .fill((tur == .murekkep ? Color.white : GeceRenkleri.murekkep)
+                        .fill((tur == .murekkep ? Color.white : AksamRenkleri.murekkep)
                             .opacity(basili ? 0.1 : (ustunde ? 0.06 : 0)))
                         .allowsHitTesting(false)
                 }
@@ -657,7 +657,7 @@ private struct BaglantiBicimi: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .foregroundStyle(ustunde || configuration.isPressed ? GeceRenkleri.lambaIsigi : GeceRenkleri.yanik)
+                .foregroundStyle(ustunde || configuration.isPressed ? AksamRenkleri.lambaIsigi : AksamRenkleri.yanik)
                 .opacity(configuration.isPressed ? 0.8 : 1)
                 .padding(.vertical, 4)
                 .contentShape(Rectangle())

@@ -88,7 +88,7 @@ cek oku-19 oku ornek --yazi 19
 cek oku-26 oku ornek --yazi 26
 cek oku-sayfa2 oku ornek --sayfa 2
 cek oku-sayfa2-koyu oku ornek --sayfa 2 --koyu
-# Öğrenme durumları (Plan 2), araç çubuğunda yüzde, kenar çubuğunda Köy rozeti. Açıkta 2. sayfa: bilinen
+# Öğrenme durumları (Plan 2), araç çubuğunda yüzde, kenar çubuğunda Kasaba rozeti. Açıkta 2. sayfa: bilinen
 # "boek" resimsiz; koyuda 1. sayfa: 44/30/20 (oturan "krijt" 20 pt, saydam).
 cek oku-durumlar oku ornek --sayfa 2
 cek oku-durumlar-koyu oku ornek --koyu
@@ -111,15 +111,19 @@ cek kart-iskelet-yalin kart-iskelet-yalin ornek
 cek kart-yalin kart-yalin ornek
 cek kart-iskelet-fiil kart-iskelet-fiil ornek
 cek kart-fiil kart-fiil ornek
-# Köy (Plan 2): her zaman gece (sistem koyu da olsa aynı). Boş köy: ev yok, İlk açılış ekran modunda gelmez.
-cek koy koy ornek
-cek koy-koyu koy ornek --koyu
-cek koy-bos koy bos
-cek koy-yurume koy ornek --yuruyus 3
-# het yakasında d = 5: etiketi normalde gizli, fareyle üstünde görünür.
-cek koy-etiket koy ornek --koy-fare ontbijt
-# Kalabalık köy: listenin 3001. sırasından 320 kelime daha; günlükte "ekran: köy öğe <n> kurulum <ms> ms".
-cek koy-kalabalik koy ornek --ornek-kalabalik 320 --yuruyus 40
+# Kasaba (§5.5): her zaman akşam (sistem koyu da olsa aynı). Boş kasaba: ev yok, İlk açılış ekran modunda gelmez.
+cek kasaba kasaba ornek
+cek kasaba-koyu kasaba ornek --koyu
+cek kasaba-bos kasaba bos
+cek kasaba-yurume kasaba ornek --yuruyus 3
+# Uzaktaki (k < 0,3) bir öğe: etiketi normalde gizli, fareyle üstünde görünür. Lemma örnek veriden
+# (İngilizce örnek veri gelince ona göre seçilir).
+cek kasaba-etiket kasaba ornek --kasaba-fare ontbijt
+# Kalabalık kasaba: listenin 3001. sırasından 320 kelime daha (köşeler, tekneler, pazar iskelesi); günlükte
+# "ekran: kasaba öğe <n> kurulum <ms> ms".
+cek kasaba-kalabalik kasaba ornek --ornek-kalabalik 320 --yuruyus 40
+# Kalabalık kasabanın sonu: liman bitimi, iskelede pazar tezgâhları.
+cek kasaba-pazar kasaba ornek --ornek-kalabalik 320 --yuruyus 400
 # Akşam yürüyüşü (Plan 2): her zaman gece. Örneğin bu akşamki altı lambası; kartlar resimden (varsayılan)
 # ya da kelimeden. Cevapta iki lamba yanık, üçüncü kartın cevabı açık; bitti: hepsi yanık.
 # Durum makinesi bellekte ilerler, deftere yazılmaz.

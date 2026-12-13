@@ -3,17 +3,20 @@ import AppKit
 import InkpotCore
 import SwiftUI
 
-/// Köy (tuvaldeki `Koy.dc.html`): akşam ışığında perspektif kanal. de sol yakada, het sağ yakada
-/// evler; fiiller kanalda tekne; sıfat ve zarflar pazarda tezgâh. Gök, uzak şehir ve kanal
-/// `KoySahnesi` olarak pencerenin zemininde (`AnaGorunum`) bir kez çizilir; burada yalnız görünen
-/// öğeler (`KasabaDuzeni.gorunenler`) kurulur ve çekirdeğin verdiği sırayla (uzaktan yakına) çizilir.
+/// Kasaba (§5.5): akşam ışığında perspektifte uzaklaşan bir İngiliz sahil kasabası caddesi, ortasında
+/// liman. Sol sırada sayılabilir isimler bitişik nizam tuğla evlerde ("a/an"), sağ sırada sayılamaz
+/// isimler dükkân vitrinlerinde ("some"), iki türlüler kavşaklarda köşe binalarında; fiiller limanda
+/// tekne (düzensizde mor yelken, phrasal verb'de direkte parçacık bayrağı); sıfat ve zarflar caddenin
+/// sonunda, iskeledeki pazarda tezgâh. Gök, uzak şehir, deniz ve liman `KasabaSahnesi` olarak pencerenin
+/// zemininde (`AnaGorunum`) bir kez çizilir; burada yalnız pazar iskelesi ve görünen öğeler
+/// (`KasabaDuzeni.gorunenler`) kurulur ve çekirdeğin verdiği sırayla (uzaktan yakına) çizilir.
 ///
 /// Yürüme (K9): görünmez yükseklikte bir `ScrollView` sistemin kaydırma ivmesini verir;
 /// `contentOffset.y / 140` yürüyüştür. ↑ ileri, ↓ geri bir adım. Fare konumu çekirdeğin isabet
-/// testiyle üstündeki öğeyi bulur (evler tıklanmaz, yalnız adları görünür).
-struct KoyGorunumu: View {
-    /// Köydeki kelimeler (`durum.koy`, en yeni önce).
-    let koy: [KasabaKelimesi]
+/// testiyle üstündeki öğeyi bulur (binalar tıklanmaz, yalnız adları görünür).
+struct KasabaGorunumu: View {
+    /// Kasabadaki kelimeler (`durum.kasaba`, en yeni önce).
+    let kasaba: [KasabaKelimesi]
 
     @Environment(UygulamaDurumu.self) private var durum
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
@@ -23,21 +26,21 @@ struct KoyGorunumu: View {
     @State private var fare: CGPoint? = nil
     /// Yay ile yerleşmeyi bekleyen yeni evler (ilk görünüşte).
     @State private var bekleyenler: Set<KelimeAnahtari> = []
-    /// Akşam yürüyüşünde yakılıp köye dönünce amber parıltıyla yanan evler (0,8 sn).
+    /// Akşam yürüyüşünde yakılıp kasabaya dönünce amber parıltıyla yanan öğeler (0,8 sn).
     @State private var parlayanlar: Set<KelimeAnahtari> = []
     /// Ekran görüntüsü günlüğü için kurulumun başlangıcı.
     @State private var kurulum = ContinuousClock.now
     @FocusState private var odakta: Bool
 
-    /// Son ziyaretin tarihi (`UserDefaults`): sonra eklenen evler köy açılınca yerleşir.
-    static let sonZiyaretAnahtari = "koySonZiyaret"
+    /// Son ziyaretin tarihi (`UserDefaults`): sonra eklenen evler kasaba açılınca yerleşir.
+    static let sonZiyaretAnahtari = "kasabaSonZiyaret"
 
-    init(koy: [KasabaKelimesi]) {
-        self.koy = koy
+    init(kasaba: [KasabaKelimesi]) {
+        self.kasaba = kasaba
         let b = Baslatma.simdiki
-        let duzen = KasabaDuzeni(kelimeler: koy)
-        // Ekran görüntüsü: `--yuruyus <adım>` kanal boyunca o kadar ilerlemiş açılır.
-        let y = b.ekranModu ? min(b.koyYuruyus ?? 0, duzen.yuruyusSiniri) : 0
+        let duzen = KasabaDuzeni(kelimeler: kasaba)
+        // Ekran görüntüsü: `--yuruyus <adım>` cadde boyunca o kadar ilerlemiş açılır.
+        let y = b.ekranModu ? min(b.kasabaYuruyus ?? 0, duzen.yuruyusSiniri) : 0
         _duzen = State(initialValue: duzen)
         _yuruyus = State(initialValue: y)
         _konum = State(initialValue: ScrollPosition(idType: Int.self, y: CGFloat(y * KasabaDuzeni.adimYuksekligi)))
@@ -49,11 +52,12 @@ struct KoyGorunumu: View {
             let ogeler = duzen.gorunenler(yuruyus: yuruyus, genislik: W, yukseklik: H)
             let ustteki = usttekiOge(W, H)
             ZStack(alignment: .topLeading) {
+                PazarIskelesi(iskele: duzen.pazarIskelesi, yuruyus: yuruyus)
                 ogeKatmani(ogeler, ustteki: ustteki)
                 Fenerler(boyut: g.size)
-                // Köy karanlığı (`kasabaKaranligi`, en çok %25): evlerin de üstünde. Kenar çubuğunun
-                // arkasındaki şeridi `KoySahnesi` örter.
-                GeceRenkleri.ortu.opacity(durum.koyKaranlik)
+                // Kasaba karanlığı (`kasabaKaranligi`, en çok %25): binaların da üstünde. Kenar çubuğunun
+                // arkasındaki şeridi `KasabaSahnesi` örter.
+                AksamRenkleri.ortu.opacity(durum.kasabaKaranlik)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                 yurume(g.size)
@@ -66,18 +70,18 @@ struct KoyGorunumu: View {
         .focused($odakta)
         .onKeyPress(.upArrow) { adim(1) }
         .onKeyPress(.downArrow) { adim(-1) }
-        .onChange(of: koy) { duzen = KasabaDuzeni(kelimeler: koy) }
+        .onChange(of: kasaba) { duzen = KasabaDuzeni(kelimeler: kasaba) }
         .onAppear {
             odakta = true
             yeniEvleriYerlestir()
             yakilanlariParlat()
         }
         .onDisappear { ziyaretiYaz() }
-        // Uygulama günlerce açık kalabilir: Köy her açılışta 04:00 sınırını denetler (I1).
+        // Uygulama günlerce açık kalabilir: Kasaba her açılışta 04:00 sınırını denetler (I1).
         .task { await durum.gunuYenile() }
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Köy"))
+        .accessibilityLabel(Text("Kasaba"))
     }
 
     // MARK: Öğeler
@@ -88,12 +92,12 @@ struct KoyGorunumu: View {
             ForEach(ogeler) { o in
                 let bekliyor = bekleyenler.contains(o.id)
                 let hareketli = bekliyor && !hareketiAzalt
-                KoyOgesiGorunumu(oge: o, uzerinde: o.id == ustteki)
+                KasabaOgesiGorunumu(oge: o, uzerinde: o.id == ustteki)
                     .background {
-                        // Yürüyüşte yakılan ev: arkasında amber hale (0,8 sn'de söner).
+                        // Yürüyüşte yakılan öğe: arkasında amber hale (0,8 sn'de söner).
                         if parlayanlar.contains(o.id) {
                             Ellipse()
-                                .fill(GeceRenkleri.amberIsilti(0.75))
+                                .fill(AksamRenkleri.amberIsilti(0.75))
                                 .padding(-(6 + 14 * CGFloat(o.k)))
                                 .blur(radius: 8 + 16 * CGFloat(o.k))
                                 .transition(.opacity)
@@ -119,9 +123,9 @@ struct KoyGorunumu: View {
         }
     }
 
-    /// Fare altındaki en öndeki öğe (çekirdeğin isabet testi). Ekran görüntüsünde `--koy-fare`.
+    /// Fare altındaki en öndeki öğe (çekirdeğin isabet testi). Ekran görüntüsünde `--kasaba-fare`.
     private func usttekiOge(_ W: Double, _ H: Double) -> KelimeAnahtari? {
-        if durum.ekranModu, let lemma = Baslatma.simdiki.koyFare { return KelimeAnahtari(lemma: lemma, anlamNo: 1) }
+        if durum.ekranModu, let lemma = Baslatma.simdiki.kasabaFare { return KelimeAnahtari(lemma: lemma, anlamNo: 1) }
         guard let fare else { return nil }
         return duzen.oge(x: Double(fare.x), y: Double(fare.y), yuruyus: yuruyus, genislik: W, yukseklik: H)?.id
     }
@@ -166,15 +170,15 @@ struct KoyGorunumu: View {
 
     private var arayuz: some View {
         VStack(spacing: 0) {
-            if !koy.isEmpty {
-                KoyCipleri(cipler: kasabaCipleri(duzen.sayilar))
+            if !kasaba.isEmpty {
+                KasabaCipleri(cipler: kasabaCipleri(duzen.sayilar))
                     .padding(.top, 22)
                     .padding(.horizontal, 22)
                     .transition(.opacity)
             }
             Spacer(minLength: 0)
-            KoyAltKartiGorunumu(
-                kart: kasabaAltKarti(sonuk: durum.anlik.sonukler.count, evSayisi: koy.count),
+            KasabaAltKartiGorunumu(
+                kart: kasabaAltKarti(sonuk: durum.anlik.sonukler.count, evSayisi: kasaba.count),
                 yuruyus: yuruyuseCik,
                 okumayaGit: { withAnimation(Tema.Hareket.uygun(hareketiAzalt)) { durum.okuyaGit() } })
                 .padding(.horizontal, 24)
@@ -200,7 +204,7 @@ struct KoyGorunumu: View {
     private func yeniEvleriYerlestir() {
         guard !durum.ekranModu else { return }
         let son = UserDefaults.standard.object(forKey: Self.sonZiyaretAnahtari) as? Date
-        let yeniler = kasabaYeniEvleri(koy, sonZiyaret: son).map(\.anahtar)
+        let yeniler = kasabaYeniEvleri(kasaba, sonZiyaret: son).map(\.anahtar)
         guard !yeniler.isEmpty else { return }
         bekleyenler = Set(yeniler)
         let hareket = Tema.Hareket.uygun(hareketiAzalt)
@@ -213,7 +217,7 @@ struct KoyGorunumu: View {
         }
     }
 
-    /// Akşam yürüyüşünden dönüş: o yürüyüşte yakılan evler amber parıltıyla belirir ve 0,8 sn'de
+    /// Akşam yürüyüşünden dönüş: o yürüyüşte yakılan öğeler amber parıltıyla belirir ve 0,8 sn'de
     /// söner (yalnız ışık; "Hareketi azalt"ta da aynı, hareket yok).
     private func yakilanlariParlat() {
         let yananlar = durum.yuruyusteYananlariAl()
@@ -235,34 +239,94 @@ struct KoyGorunumu: View {
     private func ekranGunlugu(_ ogeSayisi: Int) {
         guard durum.ekranModu else { return }
         let ms = CizimOlcumu.ms(ContinuousClock.now - kurulum)
-        FileHandle.standardError.write(Data(("ekran: köy öğe \(ogeSayisi) kurulum \(ms) ms "
-            + "(ev \(koy.count), yürüyüş \(yuruyus))\n").utf8))
+        FileHandle.standardError.write(Data(("ekran: kasaba öğe \(ogeSayisi) kurulum \(ms) ms "
+            + "(ev \(kasaba.count), yürüyüş \(yuruyus))\n").utf8))
+    }
+}
+
+// MARK: - Pazar iskelesi
+
+/// Caddenin sonunda limanı enine kesen ahşap iskele: pazar tezgâhları üstündedir. Derinlik aralığı
+/// çekirdekten (`KasabaDuzeni.pazarIskelesi`); yürüdükçe yaklaşır. Güverte tahtaları kaçış noktasına koşar,
+/// ön yüzünde kazıklar suya iner. Tezgâh yoksa çizilmez.
+private struct PazarIskelesi: View {
+    let iskele: ClosedRange<Double>?
+    let yuruyus: Double
+
+    var body: some View {
+        if let iskele {
+            Canvas { ctx, b in
+                let L = KasabaDuzeni.liman(genislik: Double(b.width), yukseklik: Double(b.height))
+                // Geride kalan iskele çizilmez; ön kenar pencerenin çok altındaysa ölçek sınırlanır (çizim
+                // pencere dışında kalır, sayılar büyümez).
+                guard iskele.upperBound - yuruyus > -0.7 else { return }
+                let kOn = pow(0.72, max(-3, iskele.lowerBound - yuruyus))
+                let kArka = max(KasabaLimani.agizOlcegi, pow(0.72, iskele.upperBound - yuruyus))
+                guard kOn > kArka else { return }
+                let orta = b.width / 2
+                // Tezgâh sıralarından biraz geniş, su şeridinden dar olmayan güverte.
+                let yari = max(L.yariGenislik * 1.12, 0.33 * Double(b.width))
+                func p(_ yon: Double, _ k: Double) -> CGPoint {
+                    CGPoint(x: orta + CGFloat(yon * yari * k), y: CGFloat(L.taban(k)))
+                }
+                var guverte = Path()
+                guverte.addLines([p(-1, kArka), p(1, kArka), p(1, kOn), p(-1, kOn)])
+                guverte.closeSubpath()
+                ctx.fill(guverte, with: .linearGradient(
+                    Gradient(colors: [AksamRenkleri.iskeleUst, AksamRenkleri.iskeleAlt]),
+                    startPoint: p(0, kArka), endPoint: p(0, kOn)))
+                // Boyuna tahtalar.
+                var tahta = Path()
+                for i in 1..<12 {
+                    let t = -1 + 2 * Double(i) / 12
+                    tahta.move(to: p(t, kArka)); tahta.addLine(to: p(t, kOn))
+                }
+                ctx.stroke(tahta, with: .color(Color.black.opacity(0.16)), lineWidth: max(0.5, CGFloat(kOn) * 1.2))
+                // Ön yüz ve kazıklar.
+                let sy = b.height / 900
+                let onYuz = CGFloat(12 * kOn) * sy
+                let sol = p(-1, kOn), sag = p(1, kOn)
+                ctx.fill(Path(CGRect(x: sol.x, y: sol.y, width: sag.x - sol.x, height: onYuz)),
+                         with: .color(AksamRenkleri.iskeleOnu))
+                var kazik = Path()
+                let w = max(1.5, CGFloat(5 * kOn) * sy)
+                for i in 0...8 {
+                    let x = sol.x + (sag.x - sol.x) * CGFloat(i) / 8
+                    kazik.addRect(CGRect(x: x - w / 2, y: sol.y + onYuz, width: w, height: onYuz * 1.6))
+                }
+                ctx.fill(kazik, with: .color(AksamRenkleri.iskeleOnu.opacity(0.85)))
+                // Güvertenin ön kenarındaki ışık.
+                var kenar = Path()
+                kenar.move(to: sol); kenar.addLine(to: sag)
+                ctx.stroke(kenar, with: .color(AksamRenkleri.isikYolu.opacity(0.35)), lineWidth: max(0.8, CGFloat(kOn) * 2))
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 }
 
 // MARK: - Fenerler
 
-/// Tuvaldeki altı rıhtım feneri (içerik genişliğine oranlı x, 900'lük sahnede taban, ölçek `s`).
-/// "Hareketi azalt" kapalıyken ışıltı 4 sn'de bir %6 nefes alır.
+/// Altı rıhtım feneri: her rıhtımda üç, su kenarının hemen gerisinde (`RihtimFenerleri`, liman
+/// geometrisinden; tekneler ve binalar arasında kalır). "Hareketi azalt" kapalıyken ışıltı 4 sn'de bir
+/// %6 nefes alır.
 private struct Fenerler: View {
     let boyut: CGSize
 
-    static let yerler: [(x: CGFloat, taban: CGFloat, s: CGFloat)] = [
-        (0.252, 860, 0.95), (0.319, 730, 0.63), (0.395, 590, 0.32),
-        (0.746, 860, 0.95), (0.679, 730, 0.63), (0.603, 590, 0.32),
-    ]
-
     var body: some View {
         let sy = boyut.height / 900
+        let yerler = RihtimFenerleri.yerler(KasabaDuzeni.liman(genislik: Double(max(1, boyut.width)),
+                                                               yukseklik: Double(max(1, boyut.height))))
         ZStack(alignment: .topLeading) {
-            ForEach(Self.yerler.indices, id: \.self) { i in
-                let f = Self.yerler[i]
+            ForEach(yerler.indices, id: \.self) { i in
+                let f = yerler[i]
                 let direk = 130 * f.s * sy
                 let bas = (12 * f.s + 4) * sy
                 let yukseklik = direk + 8 * sy
-                Fener(direk: direk, bas: bas)
+                Fener(direk: direk, bas: bas, kalinlik: max(1.5, 3.2 * f.s))
                     .frame(width: max(bas, 3), height: yukseklik)
-                    .position(x: f.x * boyut.width + 1.5, y: f.taban * sy - yukseklik / 2)
+                    .position(x: f.x, y: f.taban - yukseklik / 2)
             }
         }
         .frame(width: boyut.width, height: boyut.height, alignment: .topLeading)
@@ -274,25 +338,31 @@ private struct Fenerler: View {
 private struct Fener: View {
     let direk: CGFloat
     let bas: CGFloat
+    let kalinlik: CGFloat
     @State private var nefes = false
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
         ZStack {
             Rectangle()
-                .fill(GeceRenkleri.fenerDiregi)
-                .frame(width: 3, height: direk)
+                .fill(AksamRenkleri.fenerDiregi)
+                .frame(width: kalinlik, height: direk)
                 .frame(maxHeight: .infinity, alignment: .bottom)
             ZStack {
                 // `0 0 22px 10px rgba(255,211,122,0.5)`
                 Circle()
-                    .fill(GeceRenkleri.amberIsilti(0.5))
+                    .fill(AksamRenkleri.amberIsilti(0.5))
                     .frame(width: bas + 20, height: bas + 20)
                     .blur(radius: 11)
                     .opacity(nefes ? 0.94 : 1)
                 Circle()
-                    .fill(GeceRenkleri.lambaIsigi)
+                    .fill(AksamRenkleri.lambaIsigi)
                     .frame(width: bas, height: bas)
+                // Fener başlığı: ışığın üstünde koyu küçük şapka.
+                Capsule()
+                    .fill(AksamRenkleri.fenerDiregi)
+                    .frame(width: bas * 1.15, height: max(1.5, bas * 0.28))
+                    .offset(y: -bas * 0.55)
             }
             .frame(maxHeight: .infinity, alignment: .top)
         }
@@ -308,9 +378,9 @@ private struct Fener: View {
 
 // MARK: - Üst çipler
 
-/// Tuvaldeki 40 pt gece camı kapsülleri: de yakası solda, het yakası sağda, kanal (ve pazar) ortada.
+/// 40 pt akşam camı kapsülleri: a/an sırası solda, some sırası sağda, liman (köşe başı ve pazar) ortada.
 /// Sığmazsa iki sıra.
-private struct KoyCipleri: View {
+private struct KasabaCipleri: View {
     let cipler: [String]
 
     var body: some View {
@@ -318,58 +388,59 @@ private struct KoyCipleri: View {
             let orta = [cipler[1]] + cipler.dropFirst(3)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
-                    KoyCipi(metin: cipler[0])
+                    KasabaCipi(metin: cipler[0])
                     Spacer(minLength: 12)
-                    ForEach(orta, id: \.self) { KoyCipi(metin: $0) }
+                    ForEach(orta, id: \.self) { KasabaCipi(metin: $0) }
                     Spacer(minLength: 12)
-                    KoyCipi(metin: cipler[2])
+                    KasabaCipi(metin: cipler[2])
                 }
                 VStack(spacing: 10) {
                     HStack(spacing: 12) {
-                        KoyCipi(metin: cipler[0])
+                        KasabaCipi(metin: cipler[0])
                         Spacer(minLength: 12)
-                        KoyCipi(metin: cipler[2])
+                        KasabaCipi(metin: cipler[2])
                     }
                     HStack(spacing: 12) {
-                        ForEach(orta, id: \.self) { KoyCipi(metin: $0) }
+                        ForEach(orta, id: \.self) { KasabaCipi(metin: $0) }
                     }
                 }
             }
         } else {
-            HStack(spacing: 12) { ForEach(cipler, id: \.self) { KoyCipi(metin: $0) } }
+            HStack(spacing: 12) { ForEach(cipler, id: \.self) { KasabaCipi(metin: $0) } }
         }
     }
 }
 
-/// Bir çip: baştaki "de"/"het" italik Fraunces 20 (de mavi, het turuncu), kalanı 14 pt yarı kalın.
-private struct KoyCipi: View {
+/// Bir çip: baştaki "a/an"/"some" italik Fraunces 20 (a/an sayılabilir mavisi, some sayılamaz
+/// kehribarı), kalanı 14 pt yarı kalın.
+private struct KasabaCipi: View {
     let metin: String
 
     var body: some View {
         let parca = Self.ayir(metin)
         HStack(spacing: 8) {
-            if let artikel = parca.artikel {
-                Text(verbatim: artikel)
+            if let isaret = parca.isaret {
+                Text(verbatim: isaret)
                     .font(Tema.Yazi.baslik(20, agirlik: 600, italik: true))
-                    .foregroundStyle(artikel == "het" ? GeceRenkleri.cipHet : GeceRenkleri.cipDe)
-                    .environment(\.locale, Locale(identifier: "nl_NL"))
+                    .foregroundStyle(isaret == "some" ? Tema.Renk.sayilamaz : Tema.Renk.sayilabilir)
+                    .environment(\.locale, Locale(identifier: "en"))
             }
             Text(verbatim: parca.kalan)
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(GeceRenkleri.yazi)
+                .foregroundStyle(AksamRenkleri.yazi)
         }
         .lineLimit(1)
         .fixedSize()
         .padding(.horizontal, 16)
         .frame(height: 40)
-        .camYuzey(Capsule(), ton: GeceRenkleri.camTonu)
+        .camYuzey(Capsule(), ton: AksamRenkleri.camTonu)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(metin))
     }
 
-    /// Çip metninin başındaki artikel ("de yakası · 9 ev" → "de", "yakası · 9 ev").
-    static func ayir(_ m: String) -> (artikel: String?, kalan: String) {
-        for a in ["de", "het"] where m.hasPrefix(a + " ") { return (a, String(m.dropFirst(a.count + 1))) }
+    /// Çip metninin başındaki işaret ("a/an sırası · 9 ev" → "a/an", "sırası · 9 ev").
+    static func ayir(_ m: String) -> (isaret: String?, kalan: String) {
+        for a in ["a/an", "some"] where m.hasPrefix(a + " ") { return (a, String(m.dropFirst(a.count + 1))) }
         return (nil, m)
     }
 }
@@ -377,9 +448,9 @@ private struct KoyCipi: View {
 // MARK: - Alt cam kart
 
 /// Tuvaldeki açık cam kart: en çok 560 pt, 28 pt köşe. Başlık Fraunces 20, açıklama 13 pt; sağda
-/// mürekkep kapsül düğme ("Akşam yürüyüşü" ya da "Okumaya git"). Gece sahnesinde açık görünümle
+/// mürekkep kapsül düğme ("Akşam yürüyüşü" ya da "Okumaya git"). Akşam sahnesinde açık görünümle
 /// çizilir; "Saydamlığı azalt"ta opak kâğıt.
-private struct KoyAltKartiGorunumu: View {
+private struct KasabaAltKartiGorunumu: View {
     let kart: KasabaAltKarti
     let yuruyus: () -> Void
     let okumayaGit: () -> Void
@@ -403,11 +474,11 @@ private struct KoyAltKartiGorunumu: View {
 
             switch kart.dugme {
             case .yuruyus?:
-                KoyDugmesi(baslik: "Akşam yürüyüşü", simge: "lightbulb.fill", simgeRengi: GeceRenkleri.yanik,
+                KasabaDugmesi(baslik: "Akşam yürüyüşü", simge: "lightbulb.fill", simgeRengi: AksamRenkleri.yanik,
                            eylem: yuruyus)
                     .transition(.opacity)
             case .okumayaGit?:
-                KoyDugmesi(baslik: "Okumaya git", simge: "book.pages", simgeRengi: GeceRenkleri.krem,
+                KasabaDugmesi(baslik: "Okumaya git", simge: "book.pages", simgeRengi: AksamRenkleri.krem,
                            eylem: okumayaGit)
                     .transition(.opacity)
             case nil:
@@ -426,7 +497,7 @@ private struct KoyAltKartiGorunumu: View {
 }
 
 /// 48 pt mürekkep kapsül: fareyle üstünde hafif açılır, basılınca küçülür ("Hareketi azalt"ta yalnız ton).
-private struct KoyDugmesi: View {
+private struct KasabaDugmesi: View {
     let baslik: String
     let simge: String
     let simgeRengi: Color
@@ -440,7 +511,7 @@ private struct KoyDugmesi: View {
                     .foregroundStyle(simgeRengi)
                 Text(baslik)
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(GeceRenkleri.krem)
+                    .foregroundStyle(AksamRenkleri.krem)
                     .lineLimit(1)
                     .fixedSize()
             }
@@ -464,7 +535,7 @@ private struct MurekkepKapsul: ButtonStyle {
 
         var body: some View {
             etiket
-                .background(GeceRenkleri.murekkep, in: Capsule())
+                .background(AksamRenkleri.murekkep, in: Capsule())
                 .overlay(Capsule().fill(Color.white.opacity(basili ? 0.1 : (uzerinde ? 0.06 : 0))))
                 .contentShape(Capsule())
                 .scaleEffect(basili && !hareketiAzalt ? 0.97 : 1)

@@ -9,7 +9,7 @@ import InkpotCore
 enum Bolum: Hashable, Sendable {
     case oku(UUID)
     case kitaplik
-    case koy
+    case kasaba
     /// Günün hikâyesi (Plan 4).
     case hikaye
     /// Akşam yürüyüşü (kasabadan açılır).
@@ -138,10 +138,10 @@ final class UygulamaDurumu {
     /// Hiç kolay sayfası olmayan metin burada yoktur (Kitaplık'ta seçim satırı görünmez).
     private(set) var kolayAnlayislari: [UUID: MetinAnlayisi] = [:]
     /// Kasabada evi olan kelimeler (en yeni önce) ve kasabanın gece örtüsü (en çok 0,25).
-    private(set) var koy: [KasabaKelimesi] = []
-    private(set) var koyKaranlik: Double = 0
+    private(set) var kasaba: [KasabaKelimesi] = []
+    private(set) var kasabaKaranlik: Double = 0
     /// Uzak şehirdeki kelime sayısı (`sehirSayisi`): şehrin yanan pencereleri ve kenar çubuğu toplamı.
-    private(set) var koySehir = 0
+    private(set) var kasabaSehir = 0
     /// Süren akşam yürüyüşü (`yuruyusuBaslat`); kasabaya dönünce nil.
     var yuruyus: AksamYuruyusu? = nil
     /// Bu yürüyüşte "Hatırladım" ile yakılan lambalar: kasabaya dönünce bu evler amber parıltıyla yanar.
@@ -712,7 +712,7 @@ final class UygulamaDurumu {
         await anligiYenile()
     }
 
-    /// Sonuç ekranından ana düzene: "Kasabamı kur" (`.koy`) ya da "Önce bir metin getireyim" (`.kitaplik`).
+    /// Sonuç ekranından ana düzene: "Kasabamı kur" (`.kasaba`) ya da "Önce bir metin getireyim" (`.kitaplik`).
     func ilkAcilistanCik(_ hedef: Bolum) {
         bolum = hedef
         taramaSonucu = nil
@@ -770,7 +770,7 @@ final class UygulamaDurumu {
         yuruyusHazirlaniyor = true
         defer { yuruyusHazirlaniyor = false }
         let taze = await anligiYenile()
-        return bolum == .koy ? taze : nil
+        return bolum == .kasaba ? taze : nil
     }
 
     /// Verilen (yoksa son) anlık görüntünün sönük lambalarıyla (seçim sırasıyla) yürüyüşü kurar.
@@ -808,7 +808,7 @@ final class UygulamaDurumu {
     /// "Kasabaya dön" (her an, Esc): kalanlar notlanmaz, yarına kalır.
     func yuruyustenDon() {
         yuruyus = nil
-        bolum = .koy
+        bolum = .kasaba
     }
 
     /// Kasaba açılınca bir kez: bu yürüyüşte yakılan evler (0,8 sn amber parıltı için); sonra boşalır.
@@ -1135,14 +1135,14 @@ final class UygulamaDurumu {
         }
         let yeni = await ogrenme.anlik()
         guard sira == anlikSirasi else { return yeni }
-        let yeniKoy = kasabaKelimeleri(kelimeler, sonukler: Set(yeni.sonukler))
-        let karanlik = kasabaKaranligi(sirasiGecmisOrani: sirasiGecmisOrani(anlik: yeni, kasaba: yeniKoy, simdi: Date(),
+        let yeniKasaba = kasabaKelimeleri(kelimeler, sonukler: Set(yeni.sonukler))
+        let karanlik = kasabaKaranligi(sirasiGecmisOrani: sirasiGecmisOrani(anlik: yeni, kasaba: yeniKasaba, simdi: Date(),
                                                                             takvim: .autoupdatingCurrent))
-        let sehir = sehirSayisi(anlik: yeni, siklik: siklik, kasaba: yeniKoy)
+        let sehir = sehirSayisi(anlik: yeni, siklik: siklik, kasaba: yeniKasaba)
         // Gözlemciler yalnız gerçek değişiklikte uyanır (her sinyal ve çizimde çağrılır).
-        if yeniKoy != koy { koy = yeniKoy }
-        if karanlik != koyKaranlik { koyKaranlik = karanlik }
-        if sehir != koySehir { koySehir = sehir }
+        if yeniKasaba != kasaba { kasaba = yeniKasaba }
+        if karanlik != kasabaKaranlik { kasabaKaranlik = karanlik }
+        if sehir != kasabaSehir { kasabaSehir = sehir }
         guard yeni != anlik else { return yeni }
         anlik = yeni
         if yuklendi { anlayislariYakinda() }
@@ -1577,7 +1577,7 @@ final class UygulamaDurumu {
     /// Kuyruğun kalan kare hakkı, K2 seçimi ve defterin kararı (hiçbir şey yazmaz).
     private func hikayeKarariniHesapla(araligiAtla: Bool) async -> HikayeKarari {
         let kareHakki = await kuyruk.kareHakki()
-        let secim = hikayeKelimeleri(koy: koy, kelimeler: kelimeler, anlik: anlik,
+        let secim = hikayeKelimeleri(koy: kasaba, kelimeler: kelimeler, anlik: anlik,
                                      oncekiler: hikayeDosyasi.oncekiKelimeler, simdi: Date(), takvim: .current)
         return await hikaye.karar(secim: secim, ayarlarTamam: ayarlarTamam, kareHakki: kareHakki,
                                   araligiAtla: araligiAtla)

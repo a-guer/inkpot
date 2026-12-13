@@ -273,7 +273,7 @@ private struct SonucSutunu: View {
             ResimSirasi(resimler: resimler)
                 .padding(.vertical, 4)
             HStack(spacing: 12) {
-                IlkDugmesi(baslik: "Kasabamı kur", tur: .murekkep) { cik(.koy) }
+                IlkDugmesi(baslik: "Kasabamı kur", tur: .murekkep) { cik(.kasaba) }
                     .keyboardShortcut(.defaultAction)
                 IlkDugmesi(baslik: "Önce bir metin getireyim", tur: .acik) { cik(.kitaplik) }
             }

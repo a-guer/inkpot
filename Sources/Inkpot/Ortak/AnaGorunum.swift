@@ -96,7 +96,7 @@ struct AnaGorunum: View {
     private var kartAcik: Bool { durum.acikKart != nil && durum.bolum.okuMu }
 
     /// Kasaba ve Akşam yürüyüşü gecedir (sistem görünümü açık da olsa).
-    private var gece: Bool { durum.bolum == .koy || durum.bolum == .yuruyus }
+    private var gece: Bool { durum.bolum == .kasaba || durum.bolum == .yuruyus }
     private var bolumDuzeni: ColorScheme { gece ? .dark : renkDuzeni }
 
     /// Bölümün zemini. Kasaba ve Akşam yürüyüşü: tam pencere gece sahnesi (kenar çubuğunun arkası dahil,
@@ -104,9 +104,9 @@ struct AnaGorunum: View {
     @ViewBuilder
     private var zemin: some View {
         switch durum.bolum {
-        case .koy:
-            KoySahnesi(icerikSolu: Self.icerikSolu, yananPencere: Sehir.yananSayi(bilinen: durum.koySehir),
-                       karanlik: durum.koyKaranlik)
+        case .kasaba:
+            KasabaSahnesi(icerikSolu: Self.icerikSolu, yananPencere: Sehir.yananSayi(bilinen: durum.kasabaSehir),
+                          karanlik: durum.kasabaKaranlik)
                 .transition(.opacity)
         case .yuruyus:
             YuruyusSahnesi()
@@ -139,8 +139,8 @@ struct AnaGorunum: View {
                 OkuGorunumu(metinID: id)
                     .id(id)
                     .transition(gecis)
-            case .koy:
-                KoyGorunumu(koy: durum.koy)
+            case .kasaba:
+                KasabaGorunumu(kasaba: durum.kasaba)
                     .transition(gecis)
             case .yuruyus:
                 YuruyusGorunumu()

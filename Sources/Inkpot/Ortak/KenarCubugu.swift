@@ -29,10 +29,10 @@ struct KenarCubugu: View {
             KenarSatiri(baslik: "Oku", simge: "book.pages", secili: durum.bolum.okuMu, ad: secim) {
                 gec { durum.okuyaGit() }
             }
-            KenarSatiri(baslik: "Kasaba", simge: "house", secili: durum.bolum == .koy, ad: secim,
+            KenarSatiri(baslik: "Kasaba", simge: "house", secili: durum.bolum == .kasaba, ad: secim,
                         rozet: sonukLamba > 0 ? sonukLamba : nil,
                         erisimEtiketi: sonukLamba > 0 ? "Kasaba, bu akşam \(sonukLamba) lamba sönük" : nil) {
-                gec { durum.bolum = .koy }
+                gec { durum.bolum = .kasaba }
             }
             KenarSatiri(baslik: "Hikâye", simge: "square.grid.2x2", secili: durum.bolum == .hikaye, ad: secim,
                         nokta: durum.hikayeBekliyorMu,
@@ -46,7 +46,7 @@ struct KenarCubugu: View {
             Spacer(minLength: 12)
 
             if gece {
-                KoyToplamKarti(toplam: kasabaToplami(kasaba: durum.koy, sehir: durum.koySehir))
+                KasabaToplamKarti(toplam: kasabaToplami(kasaba: durum.kasaba, sehir: durum.kasabaSehir))
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             } else if !durum.oturumKelimeleri.isEmpty {
                 OturumKutusu(anahtarlar: durum.oturumKelimeleri, kelimeler: durum.kelimeler)
@@ -77,7 +77,7 @@ struct KenarCubugu: View {
     }
 
     /// Kasaba ve Akşam yürüyüşü: gece kenar çubuğu ve kasabanın toplamı.
-    private var gece: Bool { durum.bolum == .koy || durum.bolum == .yuruyus }
+    private var gece: Bool { durum.bolum == .kasaba || durum.bolum == .yuruyus }
 
     /// Bu akşamın sönük lambaları (≤ 12; birikmiş sayı değil, K6). 0'da rozet yok.
     private var sonukLamba: Int { durum.anlik.sonukler.count }
@@ -206,19 +206,19 @@ private struct KenarSatiriGovdesi<Etiket: View>: View {
 
 /// Tuvaldeki kasaba kartı: kasabadaki ve uzak şehirdeki kelimelerin toplamı (Fraunces 34) ve "kelime
 /// kasabanda yaşıyor"; 18 pt köşe, beyaz %10 zemin (tuval).
-private struct KoyToplamKarti: View {
+private struct KasabaToplamKarti: View {
     let toplam: Int
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: binlik(toplam))
                 .font(Tema.Yazi.baslik(34))
-                .foregroundStyle(GeceRenkleri.krem)
+                .foregroundStyle(AksamRenkleri.krem)
                 .monospacedDigit()
                 .contentTransition(.numericText(value: Double(toplam)))
             Text("kelime kasabanda yaşıyor")
                 .font(.system(size: 13))
-                .foregroundStyle(GeceRenkleri.soluk)
+                .foregroundStyle(AksamRenkleri.soluk)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 14)

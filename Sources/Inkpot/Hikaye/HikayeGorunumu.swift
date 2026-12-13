@@ -465,7 +465,7 @@ private struct HikayeKelimeKarti: View {
     }
 
     private func koyeBak() {
-        withAnimation(Tema.Hareket.uygun(hareketiAzalt)) { durum.bolum = .koy }
+        withAnimation(Tema.Hareket.uygun(hareketiAzalt)) { durum.bolum = .kasaba }
     }
 }
 

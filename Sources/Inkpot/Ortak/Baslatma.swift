@@ -8,7 +8,7 @@ import InkpotCore
 /// Anahtar Zinciri erişimi reddedilmiş gibi gösterir; Anahtar Zinciri'ne yine dokunulmaz),
 /// `--svg-olcum <klasör> --cikti <klasör>` (yerel SVG çözme ile WebKit'i karşılaştırır; CI),
 /// `--yazi <pt>` ve `--sayfa <n>` (ekran görüntüsünde okuma yazısı boyutu ve açılan sayfa),
-/// `--yuruyus <adım>`, `--koy-fare <lemma>` ve `--ornek-kalabalik <n>` (Kasaba ekran görüntüleri),
+/// `--yuruyus <adım>`, `--kasaba-fare <lemma>` ve `--ornek-kalabalik <n>` (Kasaba ekran görüntüleri),
 /// `--yuruyus-cevap`, `--yuruyus-yon <resimden|kelimeden>` ve `--yuruyus-bitti` (Akşam yürüyüşü);
 /// `--ekran ilk-tarama` / `ilk-sonuc` (İlk açılış, bellekte); `--ayar-bolumu <sekme>` (Ayarlar'ın
 /// sekmesi), `--sesler yok|basit|premium` (ekran görüntüsü modunun sessiz konuşma motorunun sesleri) ve
@@ -68,8 +68,8 @@ struct Baslatma: Equatable, Sendable {
         case kartFiil = "kart-fiil"
         /// Kart, 900 pt yüksek ayrı bir pencerede: tuvaldeki tam ölçüler görünsün (CI ekranı kısa).
         case kartUzun = "kart-uzun"
-        /// Kasaba: gece kanalı (`--yuruyus`, `--koy-fare`, `--ornek-kalabalik` ile).
-        case koy
+        /// Kasaba: akşam limanı (`--yuruyus`, `--kasaba-fare`, `--ornek-kalabalik` ile).
+        case kasaba
         /// Akşam yürüyüşü: örneğin bu akşamki lambaları (`--yuruyus-cevap`, `--yuruyus-yon`,
         /// `--yuruyus-bitti` ile; durum makinesi bellekte ilerler, deftere yazılmaz).
         case yuruyus
@@ -131,7 +131,7 @@ struct Baslatma: Equatable, Sendable {
         /// Okuyucu açılır mı. `default` yok (K11): her yeni durumun yeri derleyiciyle zorlanır.
         var okuMu: Bool {
             switch self {
-            case .kitaplik, .ayarlar, .koy, .yuruyus, .ilkTarama, .ilkSonuc: false
+            case .kitaplik, .ayarlar, .kasaba, .yuruyus, .ilkTarama, .ilkSonuc: false
             case .kitaplikBaglanti, .kitaplikBaglantiHata: false
             case .kitaplikEpubHata: false
             case .ayarlarGeriYukleOnay, .kitaplikYedekYuklendi: false
@@ -249,10 +249,10 @@ struct Baslatma: Equatable, Sendable {
     var yazi: CGFloat?
     /// `--sayfa <n>`: ekran görüntüsünde Oku'nun açılacağı sayfa (1'den başlar; burada 0 tabanlı).
     var sayfa: Int?
-    /// `--yuruyus <adım>`: ekran görüntüsünde kasabada kanal boyunca yürünmüş derinlik (≥ 0).
-    var koyYuruyus: Double?
-    /// `--koy-fare <lemma>`: ekran görüntüsünde fare bu kelimenin öğesinin üstündeymiş gibi.
-    var koyFare: String?
+    /// `--yuruyus <adım>`: ekran görüntüsünde kasabada cadde boyunca yürünmüş derinlik (≥ 0).
+    var kasabaYuruyus: Double?
+    /// `--kasaba-fare <lemma>`: ekran görüntüsünde fare bu kelimenin öğesinin üstündeymiş gibi.
+    var kasabaFare: String?
     /// `--ornek-kalabalik <n>`: ekran görüntüsünde örnek kasabaya listeden `n` kelime daha (1…5000).
     var ornekKalabalik: Int?
     /// `--yuruyus-cevap`: ekran görüntüsünde yürüyüşte iki lamba yakılmış, üçüncü kartın cevabı açık.
@@ -362,10 +362,10 @@ struct Baslatma: Equatable, Sendable {
                 if let deger, let n = Int(deger), n >= 1 { sayfa = n - 1 }
                 if deger != nil { i += 1 }
             case "--yuruyus":
-                if let deger, let y = Double(deger), y.isFinite, y >= 0 { koyYuruyus = y }
+                if let deger, let y = Double(deger), y.isFinite, y >= 0 { kasabaYuruyus = y }
                 if deger != nil { i += 1 }
-            case "--koy-fare":
-                if let deger, !deger.isEmpty { koyFare = deger }
+            case "--kasaba-fare":
+                if let deger, !deger.isEmpty { kasabaFare = deger }
                 if deger != nil { i += 1 }
             case "--ornek-kalabalik":
                 if let deger, let n = Int(deger), (1...5000).contains(n) { ornekKalabalik = n }
