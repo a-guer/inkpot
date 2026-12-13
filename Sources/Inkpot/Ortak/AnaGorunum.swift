@@ -48,7 +48,7 @@ struct AnaGorunum: View {
         // ana iş parçacığı dışında gelebilir: `saatDegisti()` ana aktörde olduğundan ana kuyruğa alınır (R2-35).
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await durum.gunuYenile() }
-            // Sistem Ayarları'ndan Hollandaca ses indirilip dönüldüyse ses kendiliğinden bulunur.
+            // Sistem Ayarları'ndan İngilizce ses indirilip dönüldüyse ses kendiliğinden bulunur.
             durum.seslendirici.sesleriYenile()
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemClockDidChange).receive(on: DispatchQueue.main)) { _ in

@@ -45,6 +45,13 @@ struct Ayarlar: Equatable, Sendable {
     /// Ses ve hız (`Seslendirici`'nin anahtarlarıyla aynı; burada ana aktörsüz okunur).
     static let sesAnahtari = "sesKimligi"
     static let hizAnahtari = "konusmaHizi"
+    /// İngilizce ölçün (`Olcun.rawValue`); yoksa İngiliz.
+    static let olcunAnahtari = "olcun"
+
+    /// Kayıtlı ölçün; yoksa ya da tanınmıyorsa `.gb` (ana aktörsüz okunur).
+    static var olcun: Olcun {
+        UserDefaults.standard.string(forKey: olcunAnahtari).flatMap(Olcun.init(rawValue:)) ?? .gb
+    }
 
     // MARK: Yedek (R3-26)
 

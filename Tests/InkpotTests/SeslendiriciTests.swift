@@ -11,6 +11,7 @@ private final class KayitMotoru: KonusmaMotoru {
         let metin: String
         let oturum: UInt64
         let sesKimligi: String?
+        let dil: String
         let hiz: Float
     }
 
@@ -22,8 +23,8 @@ private final class KayitMotoru: KonusmaMotoru {
 
     init(sesler: [SesBilgisi]) { self.sesler = sesler }
 
-    func konus(_ metin: String, oturum: UInt64, sesKimligi: String?, hiz: Float) {
-        konusmalar.append(Konusma(metin: metin, oturum: oturum, sesKimligi: sesKimligi, hiz: hiz))
+    func konus(_ metin: String, oturum: UInt64, sesKimligi: String?, dil: String, hiz: Float) {
+        konusmalar.append(Konusma(metin: metin, oturum: oturum, sesKimligi: sesKimligi, dil: dil, hiz: hiz))
     }
 
     func durdur() { durdurmalar += 1 }
@@ -39,9 +40,9 @@ private final class KayitMotoru: KonusmaMotoru {
 
 @MainActor
 @Suite struct SeslendiriciTests {
-    private let basit = SesBilgisi(id: "nl.basit", ad: "Xander", dil: "nl-NL", kalite: .varsayilan)
-    private let premium = SesBilgisi(id: "nl.premium", ad: "Claire", dil: "nl-NL", kalite: .premium)
-    private let ingilizce = SesBilgisi(id: "en", ad: "Samantha", dil: "en-US", kalite: .premium)
+    private let basit = SesBilgisi(id: "en.basit", ad: "Daniel", dil: "en-GB", kalite: .varsayilan)
+    private let premium = SesBilgisi(id: "en.premium", ad: "Serena", dil: "en-GB", kalite: .premium)
+    private let ingilizce = SesBilgisi(id: "nl", ad: "Xander", dil: "nl-NL", kalite: .premium)
 
     private func gecici() -> UserDefaults {
         let ad = "inkpot-ses-test-\(UUID().uuidString)"
@@ -60,11 +61,11 @@ private final class KayitMotoru: KonusmaMotoru {
 
     private func sira(_ sozcuk: String) -> Int { sayfa.firstIndex { $0.metin == sozcuk }! }
 
-    /// Hollandaca ses yokken konuşulmaz, rehber döner, düğme "Dinle" kalır.
+    /// İngilizce ses yokken konuşulmaz, rehber döner, düğme "Dinle" kalır.
     @Test func sesYoksaRehber() {
         let (s, m) = kur([ingilizce])
         #expect(s.sayfayiOku(sayfa, baslangic: 0) == .sesYok)
-        #expect(s.kelimeyiOku("de fiets") == .sesYok)
+        #expect(s.kelimeyiOku("the bicycle") == .sesYok)
         #expect(m.konusmalar.isEmpty)
         #expect(s.dinleme.durum == .durgun)
         #expect(!s.kelimeOkunuyor)
@@ -85,15 +86,15 @@ private final class KayitMotoru: KonusmaMotoru {
         let bas = govdeBaslangici(belirtecler: sayfa, baslik: "Een natte maandag")
         s.sayfayiOku(sayfa, baslangic: bas)
         #expect(m.konusmalar.first?.metin.hasPrefix("Het regent") == true)
-        #expect(m.konusmalar.first?.sesKimligi == "nl.premium")
+        #expect(m.konusmalar.first?.sesKimligi == "en.premium")
         #expect(m.konusmalar.first?.hiz == KonusmaHizi.yavas.oran)
         m.oku("regenjas")
         #expect(s.dinleme.okunan == sira("regenjas"))
-        s.sesTercihi = "nl.basit"
+        s.sesTercihi = "en.basit"
         s.hiz = .normal
         s.durdur()
         s.sayfayiOku(sayfa, baslangic: bas)
-        #expect(m.konusmalar.last?.sesKimligi == "nl.basit")
+        #expect(m.konusmalar.last?.sesKimligi == "en.basit")
         #expect(m.konusmalar.last?.hiz == 0.5)
     }
 
@@ -154,7 +155,7 @@ private final class KayitMotoru: KonusmaMotoru {
         s.durdur()
         #expect(s.dinleme.durum == .durgun)
         #expect(m.durdurmalar == 1)
-        s.kelimeyiOku("de fiets")
+        s.kelimeyiOku("the bicycle")
         s.durdur()
         #expect(!s.kelimeOkunuyor)
         #expect(m.durdurmalar == 2)
@@ -177,13 +178,13 @@ private final class KayitMotoru: KonusmaMotoru {
         let d = gecici()
         let (s, _) = kur([basit, premium], kalici: true, ayarlar: d)
         #expect(s.hiz == .yavas)
-        #expect(s.seciliSes?.id == "nl.premium")
-        s.sesTercihi = "nl.basit"
+        #expect(s.seciliSes?.id == "en.premium")
+        s.sesTercihi = "en.basit"
         s.hiz = .normal
-        #expect(d.string(forKey: Seslendirici.sesAnahtari) == "nl.basit")
+        #expect(d.string(forKey: Seslendirici.sesAnahtari) == "en.basit")
         #expect(d.string(forKey: Seslendirici.hizAnahtari) == "normal")
         let (yeni, _) = kur([basit, premium], kalici: true, ayarlar: d)
-        #expect(yeni.seciliSes?.id == "nl.basit")
+        #expect(yeni.seciliSes?.id == "en.basit")
         #expect(yeni.hiz == .normal)
 
         let bellek = gecici()
@@ -192,16 +193,28 @@ private final class KayitMotoru: KonusmaMotoru {
         #expect(b.sesTercihi == nil)
         let (c, _) = kur([basit], kalici: false, ayarlar: bellek)
         c.hiz = .normal
-        c.sesTercihi = "nl.basit"
+        c.sesTercihi = "en.basit"
         #expect(bellek.object(forKey: Seslendirici.hizAnahtari) == nil)
         #expect(bellek.object(forKey: Seslendirici.sesAnahtari) == nil)
+    }
+
+    /// Ölçün kalıcıdır; konuşma isteği yedek sesin dilini ölçünden alır.
+    @Test func olcunKaliciVeDilKodu() {
+        let d = gecici()
+        let (s, m) = kur([basit], kalici: true, ayarlar: d)
+        #expect(s.olcun == .gb)
+        s.olcun = .us
+        #expect(d.string(forKey: Seslendirici.olcunAnahtari) == "us")
+        #expect(kur([basit], kalici: true, ayarlar: d).0.olcun == .us)
+        s.dene()
+        #expect(m.konusmalar.last?.dil == "en-US")
     }
 
     /// Ekran görüntüsünün sessiz motoru: sesleri bayraktan gelir, ilk sözcüğün aralığını bir kez bildirir.
     @Test func sahteMotor() {
         #expect(SahteKonusmaMotoru.sesler(.yok).isEmpty)
-        #expect(SesSecimi.rehber(SahteKonusmaMotoru.sesler(.basit)) == .dahaIyisiVar)
-        #expect(SesSecimi.rehber(SahteKonusmaMotoru.sesler(.premium)) == nil)
+        #expect(SesSecimi.durum(SahteKonusmaMotoru.sesler(.basit), olcun: .gb) == .dahaIyisiVar)
+        #expect(SesSecimi.durum(SahteKonusmaMotoru.sesler(.premium), olcun: .gb) == nil)
         let s = Seslendirici(motor: SahteKonusmaMotoru(ornek: .premium), kalici: false, ayarlar: gecici())
         s.sayfayiOku(sayfa, baslangic: sira("regenjas"))
         #expect(s.dinleme.durum == .okunuyor)

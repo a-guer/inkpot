@@ -21,7 +21,7 @@ enum AyarBolumu: String, CaseIterable, Sendable {
     case baglanti, ogrenme, ses, veri
 }
 
-/// Ekran görüntüsü modunun sessiz motorunun sesleri (`--sesler`): yok, yalnız basit nl-NL, premium nl-NL.
+/// Ekran görüntüsü modunun sessiz motorunun sesleri (`--sesler`): yok, yalnız basit en-GB, premium en-GB.
 enum SesOrnegi: String, Sendable {
     case yok, basit, premium
 }
@@ -80,7 +80,7 @@ struct Baslatma: Equatable, Sendable {
         /// Oku, sesli okuma sürerken: ilk sayfanın ikinci paragrafındaki "regenjas" okunuyor, düğme
         /// "Duraklat" (okuma durumu bellekte, sessiz motorla).
         case okuDinle = "oku-dinle"
-        /// Oku, Hollandaca ses yok: Dinle'nin altında pencere içi ses rehberi açık.
+        /// Oku, İngilizce ses yok: Dinle'nin altında pencere içi ses rehberi açık.
         case okuSesYok = "oku-ses-yok"
         /// Oku, kolay sürüm (Plan 3): örnek ders kitabı sayfasının kolay metni hazır; araç çubuğunda
         /// "Asıl | Kolay", kâğıtta "Kolay metin" çipi, yüzde kolay yüzdeden.
@@ -118,7 +118,7 @@ struct Baslatma: Equatable, Sendable {
         case hikayeBos = "hikaye-bos"
         /// Hikâye, bağlantı ayarlanmamış (boş veriyle kendiliğinden): "Hikâye için bağlantı gerekiyor".
         case hikayeAyarsiz = "hikaye-ayarsiz"
-        /// Hikâye, Hollandaca ses yok: Dinle'nin altında pencere içi ses rehberi açık.
+        /// Hikâye, İngilizce ses yok: Dinle'nin altında pencere içi ses rehberi açık.
         case hikayeSesYok = "hikaye-ses-yok"
         /// Oku, örnek e-kitap ("Ayşes week"): 2. bölümün ilk sayfası; araç çubuğunda başlığın altında
         /// "Bölüm 2 / 3 · Thuis" satırı (sayfa yalnız bellekte).
@@ -263,7 +263,7 @@ struct Baslatma: Equatable, Sendable {
     var yuruyusBitti = false
     /// `--ayar-bolumu baglanti|ogrenme|ses|veri`: Ayarlar'ın açılacağı sekme.
     var ayarBolumu: AyarBolumu?
-    /// `--sesler yok|basit|premium`: ekran görüntüsü modunun sessiz motorunun Hollandaca sesleri.
+    /// `--sesler yok|basit|premium`: ekran görüntüsü modunun sessiz motorunun İngilizce sesleri.
     var sesler: SesOrnegi?
     /// `--geri-yukle-bekle <pid>`: geri yükleme onayından sonra açılan süreç; takastan önce bu süreç çıkana
     /// dek (en çok 10 sn) beklenir (R3-1).

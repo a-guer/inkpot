@@ -2,8 +2,8 @@
 import InkpotCore
 import SwiftUI
 
-/// Ayarlar'ın Ses sekmesi: Hollandaca ses (ad ve kalite), okuma hızı (Yavaş / Normal, K9) ve "Dene".
-/// Hollandaca ses yoksa ya da yalnız basit ses varsa sekmenin altında satır içi ses rehberi. Örnek ve ekran
+/// Ayarlar'ın Ses sekmesi: ölçün (İngiliz / Amerikan), İngilizce ses (ad ve kalite), okuma hızı (Yavaş / Normal, K9) ve "Dene".
+/// İngilizce ses yoksa ya da yalnız basit ses varsa sekmenin altında satır içi ses rehberi. Örnek ve ekran
 /// modunda da gösterilir; değişiklikler yalnız bellekte kalır (`Seslendirici`).
 struct SesSekmesi: View {
     @Environment(UygulamaDurumu.self) private var durum: UygulamaDurumu?
@@ -18,7 +18,7 @@ struct SesSekmesi: View {
                 sesBolumu(s)
                 if let rehber = s.rehber {
                     Section {
-                        SesRehberiGorunumu(rehber: rehber, satirIci: true)
+                        SesRehberiGorunumu(rehber: rehber, olcun: s.olcun, satirIci: true)
                     }
                     .transition(.opacity)
                 }
@@ -29,15 +29,21 @@ struct SesSekmesi: View {
     }
 
     private func sesBolumu(_ s: Seslendirici) -> some View {
-        let liste = s.hollandacaSesler
+        let liste = s.ingilizceSesler
         return Section {
+            Picker("Ölçün", selection: Binding(get: { s.olcun }, set: { s.olcun = $0 })) {
+                ForEach([Olcun.gb, Olcun.us], id: \.self) { o in
+                    Text(o.ad).tag(o)
+                }
+            }
+            .pickerStyle(.segmented)
             if liste.isEmpty {
-                LabeledContent("Hollandaca ses") {
+                LabeledContent("İngilizce ses") {
                     Text("Yüklü değil")
                         .foregroundStyle(.secondary)
                 }
             } else {
-                Picker("Hollandaca ses", selection: Binding(get: { s.seciliSes?.id ?? "" },
+                Picker("İngilizce ses", selection: Binding(get: { s.seciliSes?.id ?? "" },
                                                             set: { s.sesTercihi = $0 })) {
                     ForEach(liste) { ses in
                         Text(verbatim: "\(ses.ad) · \(ses.kalite.ad)").tag(ses.id)
@@ -60,7 +66,7 @@ struct SesSekmesi: View {
                 }
                 .buttonStyle(.glass)
                 .disabled(liste.isEmpty)
-                .help("Seçili ses ve hızla kısa bir Hollandaca cümle okur")
+                .help("Seçili ses ve hızla kısa bir İngilizce cümle okur")
             }
             .frame(minHeight: 30)
         } header: {

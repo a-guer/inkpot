@@ -9,7 +9,7 @@ import SwiftUI
 ///   yalnız bu görünümde durur, her açılışta kapalı başlar ve diske yazılmaz.
 /// - Dinle dört altyazıyı okur (`hikayeDinle`, K10); okunan sözcük vurgulanır, okunan karenin çevresinde amber halka.
 ///   Boşluk yalnız görünüm odaktayken çalışır (R3-23). Esc önce ses rehberini kapatır, yoksa okumayı durdurur.
-/// - Hollandaca ses yoksa ses rehberi Dinle'nin altında pencere içi katmandır (R4-2, R3-7: açılır pencere değil).
+/// - İngilizce ses yoksa ses rehberi Dinle'nin altında pencere içi katmandır (R4-2, R3-7: açılır pencere değil).
 /// - Görünüm açılınca hikâye sürdürülür ve bir denetim yapılır. "Hikâyeler şu an açılamıyor" yalnız bu ilk denetim
 ///   bittikten sonra görünür (karar o ana dek "yüklenmedi"dir); öbür durumlar, "hazırlanıyor" dahil, hemen görünür.
 struct HikayeGorunumu: View {
@@ -52,10 +52,10 @@ struct HikayeGorunumu: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: ekranTuru)
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: ilkDenetimBitti)
-        // Ses rehberi (Hollandaca ses yok): pencere içi cam katman, Dinle'nin altında.
+        // Ses rehberi (İngilizce ses yok): pencere içi cam katman, Dinle'nin altında.
         .overlayPreferenceValue(SesRehberiCapasi.self) { capalar in
             if durum.sesRehberiYeri == .hikaye, durum.seslendirici.rehber == .sesYok {
-                SesRehberiKatmani(yer: .hikaye, rehber: .sesYok, capalar: capalar, kapat: rehberiKapat)
+                SesRehberiKatmani(yer: .hikaye, rehber: .sesYok, olcun: durum.seslendirici.olcun, capalar: capalar, kapat: rehberiKapat)
                     .transition(.opacity)
             }
         }

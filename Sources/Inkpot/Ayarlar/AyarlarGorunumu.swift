@@ -3,7 +3,7 @@ import InkpotCore
 import SwiftUI
 
 /// Ayarlar (⌘,): standart macOS sekmeli Ayarlar (K10, R3-6). Bağlantı (CLIProxy ve çizim), Öğrenme
-/// (tarama), Ses (Hollandaca ses ve hız), Veri (yedek). Her sekme kendi kısa formudur: 520 pt genişlik, ölçülen
+/// (tarama), Ses (İngilizce ses ve hız), Veri (yedek). Her sekme kendi kısa formudur: 520 pt genişlik, ölçülen
 /// içeriğe göre en çok 580 pt yükseklik (CI ekranının 677 pt'sine sığar). Örnek kitaplıkta her sekmenin üstünde
 /// aynı not durur. `--ayar-bolumu` açılan sekmeyi seçer; Dosya menüsünün yedek isteği Veri sekmesini.
 struct AyarlarGorunumu: View {

@@ -13,7 +13,7 @@ import InkpotCore
 @MainActor
 protocol KonusmaMotoru: AnyObject {
     var sesler: [SesBilgisi] { get }
-    func konus(_ metin: String, oturum: UInt64, sesKimligi: String?, hiz: Float)
+    func konus(_ metin: String, oturum: UInt64, sesKimligi: String?, dil: String, hiz: Float)
     func durdur()
     /// (oturum, UTF-16 konumu, UTF-16 uzunluğu): o aralık birazdan okunacak.
     var aralikGeldi: ((UInt64, Int, Int) -> Void)? { get set }
@@ -60,12 +60,12 @@ final class AVKonusmaMotoru: NSObject, KonusmaMotoru, AVSpeechSynthesizerDelegat
         }
     }
 
-    func konus(_ metin: String, oturum: UInt64, sesKimligi: String?, hiz: Float) {
+    func konus(_ metin: String, oturum: UInt64, sesKimligi: String?, dil: String, hiz: Float) {
         // AVSpeechSynthesizer sözceleri sıraya koyar: yeni istek süreni hemen keser.
         if sentezleyici.isSpeaking || sentezleyici.isPaused { sentezleyici.stopSpeaking(at: .immediate) }
         let sozce = AVSpeechUtterance(string: metin)
         sozce.voice = sesKimligi.flatMap { AVSpeechSynthesisVoice(identifier: $0) }
-            ?? AVSpeechSynthesisVoice(language: "nl-NL")
+            ?? AVSpeechSynthesisVoice(language: dil)
         sozce.rate = hiz
         oturumlar[ObjectIdentifier(sozce)] = (sozce, oturum)
         son = (metin, oturum)
@@ -131,12 +131,12 @@ final class SahteKonusmaMotoru: KonusmaMotoru {
     static func sesler(_ ornek: SesOrnegi) -> [SesBilgisi] {
         switch ornek {
         case .yok: []
-        case .basit: [SesBilgisi(id: "ornek.nl-NL.basit", ad: "Xander", dil: "nl-NL", kalite: .varsayilan)]
-        case .premium: [SesBilgisi(id: "ornek.nl-NL.premium", ad: "Xander", dil: "nl-NL", kalite: .premium)]
+        case .basit: [SesBilgisi(id: "ornek.en-GB.basit", ad: "Daniel", dil: "en-GB", kalite: .varsayilan)]
+        case .premium: [SesBilgisi(id: "ornek.en-GB.premium", ad: "Daniel", dil: "en-GB", kalite: .premium)]
         }
     }
 
-    func konus(_ metin: String, oturum: UInt64, sesKimligi: String?, hiz: Float) {
+    func konus(_ metin: String, oturum: UInt64, sesKimligi: String?, dil: String, hiz: Float) {
         guard let bas = metin.firstIndex(where: \.isLetter) else { return }
         let son = metin[bas...].firstIndex { !$0.isLetter } ?? metin.endIndex
         let aralik = NSRange(bas..<son, in: metin)
@@ -155,8 +155,9 @@ final class SahteKonusmaMotoru: KonusmaMotoru {
 final class Seslendirici {
     static let sesAnahtari = "sesKimligi"
     static let hizAnahtari = "konusmaHizi"
+    static let olcunAnahtari = Ayarlar.olcunAnahtari
     /// Ayarlar'daki "Dene" düğmesinin cümlesi.
-    static let denemeCumlesi = "Goedemorgen! Zullen we samen lezen?"
+    static let denemeCumlesi = "The rain stopped, so we went out for a walk."
 
     @ObservationIgnored private let motor: any KonusmaMotoru
     @ObservationIgnored private let kalici: Bool
@@ -166,12 +167,16 @@ final class Seslendirici {
     private(set) var sesler: [SesBilgisi]
     /// Kartın (ya da "Dene"nin) tek atımlık sesi sürüyor.
     private(set) var kelimeOkunuyor = false
-    /// Kullanıcının seçtiği ses kimliği (listede yoksa `SesSecimi.sec` ilk Hollandaca sesi alır).
+    /// Kullanıcının seçtiği ses kimliği (listede yoksa `SesSecimi.sec` ilk İngilizce sesi alır (seçili ölçün önce)).
     var sesTercihi: String? {
         didSet { if kalici { ayarlar.set(sesTercihi, forKey: Self.sesAnahtari) } }
     }
     var hiz: KonusmaHizi {
         didSet { if kalici { ayarlar.set(hiz.rawValue, forKey: Self.hizAnahtari) } }
+    }
+    /// Seçili İngilizce ölçün (İngiliz / Amerikan): ses sıralamasını, rehberi ve yedek sesin dilini belirler.
+    var olcun: Olcun {
+        didSet { if kalici { ayarlar.set(olcun.rawValue, forKey: Self.olcunAnahtari) } }
     }
 
     /// Süren tek atımlık konuşmanın oturumu.
@@ -179,9 +184,9 @@ final class Seslendirici {
     /// Tek atımlık oturumların numaraları sayfa oturumlarınınkinden (1, 2, …) ayrı bir aralıktadır.
     @ObservationIgnored private var kelimeSayaci: UInt64 = 1 << 63
 
-    var rehber: SesRehberi? { SesSecimi.rehber(sesler) }
-    var hollandacaSesler: [SesBilgisi] { SesSecimi.hollandacaSesler(sesler) }
-    var seciliSes: SesBilgisi? { SesSecimi.sec(sesler, tercih: sesTercihi) }
+    var rehber: SesRehberi? { SesSecimi.durum(sesler, olcun: olcun) }
+    var ingilizceSesler: [SesBilgisi] { SesSecimi.ingilizceSesler(sesler, olcun: olcun) }
+    var seciliSes: SesBilgisi? { SesSecimi.sec(sesler, tercih: sesTercihi, olcun: olcun) }
 
     /// `kalici: false` (örnek ve ekran modu): ses ve hız varsayılanla başlar, yalnız bellekte değişir.
     init(motor: any KonusmaMotoru, kalici: Bool = true, ayarlar: UserDefaults = .standard) {
@@ -192,6 +197,7 @@ final class Seslendirici {
         sesTercihi = kalici ? ayarlar.string(forKey: Self.sesAnahtari) : nil
         hiz = kalici ? (ayarlar.string(forKey: Self.hizAnahtari).flatMap(KonusmaHizi.init(rawValue:)) ?? .varsayilan)
             : .varsayilan
+        olcun = kalici ? (ayarlar.string(forKey: Self.olcunAnahtari).flatMap(Olcun.init(rawValue:)) ?? .gb) : .gb
         motor.aralikGeldi = { [weak self] oturum, konum, uzunluk in
             self?.aralikGeldi(oturum, konum, uzunluk)
         }
@@ -200,7 +206,7 @@ final class Seslendirici {
 
     // MARK: Sayfa
 
-    /// Hollandaca ses yoksa konuşmaz ve `.sesYok` döner (görünüm rehberi açar). Okunacak sözcük yoksa
+    /// İngilizce ses yoksa konuşmaz ve `.sesYok` döner (görünüm rehberi açar). Okunacak sözcük yoksa
     /// (başlıktan ibaret sayfa, yalnız noktalama) sessizce hiçbir şey yapmaz. Başladıysa nil.
     @discardableResult
     func sayfayiOku(_ belirtecler: [Belirtec], baslangic: Int) -> SesRehberi? {
@@ -259,7 +265,7 @@ final class Seslendirici {
         kelimeSayaci &+= 1
         kelimeOturumu = kelimeSayaci
         kelimeOkunuyor = true
-        motor.konus(metin, oturum: kelimeSayaci, sesKimligi: seciliSes?.id, hiz: hiz.oran)
+        motor.konus(metin, oturum: kelimeSayaci, sesKimligi: seciliSes?.id, dil: olcun.dilKodu, hiz: hiz.oran)
         return nil
     }
 
@@ -281,7 +287,7 @@ final class Seslendirici {
     private func konus(_ istek: KonusmaIstegi, dinleme d: Dinleme) {
         kelimeyiBirak()
         ata(d)
-        motor.konus(istek.metin, oturum: istek.oturum, sesKimligi: seciliSes?.id, hiz: hiz.oran)
+        motor.konus(istek.metin, oturum: istek.oturum, sesKimligi: seciliSes?.id, dil: olcun.dilKodu, hiz: hiz.oran)
     }
 
     /// Gözlemciler yalnız gerçek değişiklikte uyanır.

@@ -33,15 +33,15 @@ public enum SesRehberi: Equatable, Sendable {
 
     public var baslik: String {
         switch self {
-        case .sesYok: "Hollandaca ses yüklü değil"
+        case .sesYok: "İngilizce ses yüklü değil"
         case .dahaIyisiVar: "Daha doğal bir ses var"
         }
     }
 
     public var metin: String {
         switch self {
-        case .sesYok: "Dinlemek için Mac'ine bir Hollandaca ses indir. Bir kez yapılır, birkaç dakika sürer."
-        case .dahaIyisiVar: "Şu anki Hollandaca ses basit kalitede. Geliştirilmiş ya da Premium bir ses çok daha doğal okur."
+        case .sesYok: "Dinlemek için Mac'ine bir İngilizce ses indir. Bir kez yapılır, birkaç dakika sürer."
+        case .dahaIyisiVar: "Şu anki İngilizce ses basit kalitede. Geliştirilmiş ya da Premium bir ses çok daha doğal okur."
         }
     }
 
@@ -53,35 +53,40 @@ public enum SesRehberi: Equatable, Sendable {
         }
     }
 
-    public var adimlar: [String] {
+    /// Sistem Ayarları adımları; son adım seçilen ölçünün dilini adlandırır.
+    public func adimlar(olcun: Olcun) -> [String] {
         ["Sistem Ayarları'nı aç",
          "Erişilebilirlik › Seslendirilen İçerik",
          "Sistem sesi › Sesleri Yönet…",
-         "Nederlands (Nederland) altından bir ses indir; Premium en doğalıdır"]
+         "\(olcun.sistemSesDili) altından bir ses indir; Premium en doğalıdır"]
     }
 }
 
 public enum SesSecimi {
-    /// `nl` ile başlayan sesler: `nl-NL` önce, sonra kalite azalan, sonra ad.
-    public static func hollandacaSesler(_ s: [SesBilgisi]) -> [SesBilgisi] {
-        func nlNL(_ v: SesBilgisi) -> Bool { v.dil.lowercased().replacingOccurrences(of: "_", with: "-") == "nl-nl" }
-        return s.filter { $0.dil.lowercased().hasPrefix("nl") }.sorted { a, b in
-            if nlNL(a) != nlNL(b) { return nlNL(a) }
+    private static func dil(_ v: SesBilgisi) -> String { v.dil.lowercased().replacingOccurrences(of: "_", with: "-") }
+
+    /// `en` ile başlayan sesler: seçili ölçün, öbür ölçün, diğer `en-*`; her grupta kalite azalan, sonra ad.
+    public static func ingilizceSesler(_ s: [SesBilgisi], olcun: Olcun) -> [SesBilgisi] {
+        let secili = olcun.dilKodu.lowercased()
+        let obur = (olcun == .gb ? Olcun.us : Olcun.gb).dilKodu.lowercased()
+        func grup(_ v: SesBilgisi) -> Int { dil(v) == secili ? 0 : (dil(v) == obur ? 1 : 2) }
+        return s.filter { dil($0) == "en" || dil($0).hasPrefix("en-") }.sorted { a, b in
+            if grup(a) != grup(b) { return grup(a) < grup(b) }
             if a.kalite != b.kalite { return a.kalite > b.kalite }
             return a.ad.localizedCaseInsensitiveCompare(b.ad) == .orderedAscending
         }
     }
 
-    /// Tercih Hollandaca listedeyse o, değilse listenin ilki.
-    public static func sec(_ s: [SesBilgisi], tercih: String?) -> SesBilgisi? {
-        let liste = hollandacaSesler(s)
+    /// Tercih İngilizce listedeyse o, değilse listenin ilki (seçili ölçün önce).
+    public static func sec(_ s: [SesBilgisi], tercih: String?, olcun: Olcun) -> SesBilgisi? {
+        let liste = ingilizceSesler(s, olcun: olcun)
         if let tercih, let v = liste.first(where: { $0.id == tercih }) { return v }
         return liste.first
     }
 
-    /// Hollandaca ses yoksa `.sesYok`; en iyisi basitse `.dahaIyisiVar`; değilse `nil`.
-    public static func rehber(_ s: [SesBilgisi]) -> SesRehberi? {
-        let liste = hollandacaSesler(s)
+    /// İngilizce ses yoksa `.sesYok`; en iyisi basitse `.dahaIyisiVar`; değilse `nil`.
+    public static func durum(_ s: [SesBilgisi], olcun: Olcun) -> SesRehberi? {
+        let liste = ingilizceSesler(s, olcun: olcun)
         guard let enIyi = liste.map(\.kalite).max() else { return .sesYok }
         return enIyi == .varsayilan ? .dahaIyisiVar : nil
     }

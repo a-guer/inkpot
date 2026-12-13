@@ -10,4 +10,20 @@ public enum Olcun: String, Codable, Sendable {
         case .us: "Amerikan"
         }
     }
+
+    /// Sistem sesi dil kodu.
+    public var dilKodu: String {
+        switch self {
+        case .gb: "en-GB"
+        case .us: "en-US"
+        }
+    }
+
+    /// Sistem Ayarları'nda ses dilinin adı.
+    public var sistemSesDili: String {
+        switch self {
+        case .gb: "English (United Kingdom)"
+        case .us: "English (United States)"
+        }
+    }
 }

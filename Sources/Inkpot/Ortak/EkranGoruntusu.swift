@@ -81,7 +81,7 @@ enum EkranGoruntusu {
         if bolum == .okuDinle { dinlemeyi(durum: durum) }
         if bolum.ceviriMi { await ceviriyi(bolum, durum: durum) }
         if bolum == .okuSesYok {
-            // Hollandaca ses yok (`--sesler yok`): Dinle'ye basılmış gibi rehber katmanı açık.
+            // İngilizce ses yok (`--sesler yok`): Dinle'ye basılmış gibi rehber katmanı açık.
             durum.sesRehberiYeri = .dinle
             FileHandle.standardError.write(Data(("ekran: ses rehberi \(durum.seslendirici.rehber.map { "\($0)" } ?? "yok") "
                 + "ses \(durum.seslendirici.sesler.count)\n").utf8))

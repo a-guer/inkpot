@@ -89,10 +89,10 @@ private struct OkuEkrani: View {
                     .zIndex(1)
             }
         }
-        // Ses rehberi (Hollandaca ses yok): pencere içi cam katman, açan düğmenin altında; kartın da üstünde.
+        // Ses rehberi (İngilizce ses yok): pencere içi cam katman, açan düğmenin altında; kartın da üstünde.
         .overlayPreferenceValue(SesRehberiCapasi.self) { capalar in
             if let yer = durum.sesRehberiYeri, durum.seslendirici.rehber == .sesYok {
-                SesRehberiKatmani(yer: yer, rehber: .sesYok, capalar: capalar, kapat: rehberiKapat)
+                SesRehberiKatmani(yer: yer, rehber: .sesYok, olcun: durum.seslendirici.olcun, capalar: capalar, kapat: rehberiKapat)
                     .transition(.opacity)
             }
         }

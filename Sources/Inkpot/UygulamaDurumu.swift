@@ -215,7 +215,7 @@ final class UygulamaDurumu {
     /// Sesli okuma ve kartın sesi (ekran modunda sessiz motorla; örnek ve ekran modunda ses ve hız
     /// yalnız bellekte).
     let seslendirici: Seslendirici
-    /// Açık ses rehberi katmanı (Hollandaca ses yokken Dinle ya da kartın ses düğmesi açar).
+    /// Açık ses rehberi katmanı (İngilizce ses yokken Dinle ya da kartın ses düğmesi açar).
     var sesRehberiYeri: SesRehberiYeri? = nil
     /// `--ornek` kurulamadıysa (çizim klasörü yok ya da yazma hatası) kenar çubuğu bunu sakin bir notla söyler.
     private(set) var ornekKurulamadi = false
@@ -249,7 +249,8 @@ final class UygulamaDurumu {
         kuyruk = k
         let onbellek = AnlayisOnbellegi(depo: d)
         anlayisOnbellegi = onbellek
-        let kelimeServisi = KelimeServisi(depo: d, gonderici: { kutu.al() }, kuyruk: k, anlayis: onbellek)
+        let kelimeServisi = KelimeServisi(depo: d, gonderici: { kutu.al() }, kuyruk: k, anlayis: onbellek,
+                                          olcun: { Ayarlar.olcun })
         servis = kelimeServisi
         kolayServisi = KolayServisi(depo: d, gonderici: { kutu.al() }, kelimeServisi: kelimeServisi,
                                     anlayis: onbellek)
@@ -830,7 +831,7 @@ final class UygulamaDurumu {
 
     /// Dinle düğmesi, Boşluk ve "Okuma" menüsü: okumayı başlatır, duraklatır ya da sürdürür. Okuma
     /// gösterilen sayfanın gövdesinden başlar (`govdeBaslangici`, R3-16): 0. sayfanın ekranda gizli
-    /// başlığı okunmaz. Hollandaca ses yoksa rehber katmanı açılır.
+    /// başlığı okunmaz. İngilizce ses yoksa rehber katmanı açılır.
     func dinleDugmesineBasildi() {
         // Hikâye bölümünde menü ve Boşluk hikâyeyi okur (K10, R4-1).
         if bolum == .hikaye { hikayeDinle(); return }
@@ -858,7 +859,7 @@ final class UygulamaDurumu {
     /// Sözcüğün sağ tık menüsündeki "Buradan dinle": okuma tıklanan sözcüğün cümlesinin başından, aynı
     /// oturumlu motorla (R3-13) başlar; süren okuma yeni oturuma geçer. Cümle 0. sayfanın gizli başlığına
     /// düşerse gövdenin başından (R3-16). `belirtecler` gösterilen sürümün (asıl ya da kolay) belirteçleri.
-    /// Hollandaca ses yoksa rehber katmanı açılır.
+    /// İngilizce ses yoksa rehber katmanı açılır.
     func buradanDinle(parca: Int, belirtecler: [Belirtec]) {
         guard acikKart == nil, let metin = okunanMetin else { return }
         let sayfa = metin.sayfalar.indices.contains(metin.sonSayfa) ? metin.sonSayfa : 0
@@ -872,7 +873,7 @@ final class UygulamaDurumu {
 
     /// Hikâye'nin Dinle düğmesi, Boşluk ve "Okuma" menüsü (K10, R4-1): dört altyazı (`altyaziMetni`) baştan okunur,
     /// duraklatılır ya da sürdürülür. Vurgu altyazı parçalarının kimlikleriyle aynı belirteç sırasında gezer.
-    /// Geçerli hikâye yoksa hiçbir şey yapmaz. Hollandaca ses yoksa rehber Hikâye'nin Dinle düğmesinin altında açılır.
+    /// Geçerli hikâye yoksa hiçbir şey yapmaz. İngilizce ses yoksa rehber Hikâye'nin Dinle düğmesinin altında açılır.
     func hikayeDinle() {
         guard let h = hikayeDosyasi.gecerli else { return }
         let belirtecler = belirtecle(altyaziMetni(h))

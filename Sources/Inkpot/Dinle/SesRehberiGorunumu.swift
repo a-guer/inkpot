@@ -15,11 +15,12 @@ struct SesRehberiCapasi: PreferenceKey {
     }
 }
 
-/// Hollandaca ses indirme rehberi (K11, R3-7): pencere içinde çizilen 320 pt cam katman (açılır
+/// İngilizce ses indirme rehberi (K11, R3-7): pencere içinde çizilen 320 pt cam katman (açılır
 /// pencere değil: tek pencere görüntüsüne girer). Metinler `SesRehberi`'nden gelir. Ayarlar'ın Ses
 /// sekmesinde `satirIci` olarak camsız, form satırının içinde durur.
 struct SesRehberiGorunumu: View {
     let rehber: SesRehberi
+    let olcun: Olcun
     var satirIci = false
 
     static let genislik: CGFloat = 320
@@ -58,7 +59,7 @@ struct SesRehberiGorunumu: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .leading, spacing: 8) {
-                ForEach(Array(rehber.adimlar.enumerated()), id: \.offset) { i, adim in
+                ForEach(Array(rehber.adimlar(olcun: olcun).enumerated()), id: \.offset) { i, adim in
                     HStack(alignment: .firstTextBaseline, spacing: 9) {
                         Text("\(i + 1)")
                             .font(.system(size: 10.5, weight: .bold))
@@ -113,6 +114,7 @@ struct SesRehberiGorunumu: View {
 struct SesRehberiKatmani: View {
     let yer: SesRehberiYeri
     let rehber: SesRehberi
+    let olcun: Olcun
     let capalar: [SesRehberiYeri: Anchor<CGRect>]
     let kapat: () -> Void
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
@@ -130,7 +132,7 @@ struct SesRehberiKatmani: View {
                     let r = g[capa]
                     let gen = SesRehberiGorunumu.genislik
                     let x = min(max(r.midX - gen / 2, 12), max(g.size.width - gen - 12, 12))
-                    SesRehberiGorunumu(rehber: rehber)
+                    SesRehberiGorunumu(rehber: rehber, olcun: olcun)
                         .offset(x: x, y: r.maxY + 10)
                         .transition(hareketiAzalt ? .opacity
                                     : .scale(scale: 0.96, anchor: .top).combined(with: .opacity))
