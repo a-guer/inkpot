@@ -216,7 +216,7 @@ private let depoKoku = URL(fileURLWithPath: #filePath)
 
     @Test func sonucMetinleri() {
         let a = taramaSonucMetni(tahmin: 3249)
-        #expect(a.sayi == "3.200" && a.ustSatir == "Altı yıl boşa gitmemiş.")
+        #expect(a.sayi == "3.200" && a.ustSatir == "Okulda öğrendiklerin boşa gitmemiş.")
         #expect(a.onEk == "Aslında yaklaşık " && a.sonEk == " kelime biliyorsun.")
         #expect(a.paragraf.hasPrefix("Gündelik bir İngilizce metnin"))
         let b = taramaSonucMetni(tahmin: 347)

@@ -196,7 +196,7 @@ public struct TaramaSonucMetni: Equatable, Sendable {
 }
 
 public func taramaSonucMetni(tahmin t: Int) -> TaramaSonucMetni {
-    let ust = t >= 1000 ? "Altı yıl boşa gitmemiş."
+    let ust = t >= 1000 ? "Okulda öğrendiklerin boşa gitmemiş."
         : t >= 100 ? "Sağlam bir temel var." : "Birlikte başlıyoruz."
     let paragraf = t >= 1000
         ? "Gündelik bir İngilizce metnin büyük kısmını zaten tanıyorsun. Inkpot yalnızca eksik kalanlara resim çizecek, gerisini rahat bırakacak."
