@@ -318,7 +318,10 @@ struct YuruyusGorunumu: View {
         }
     }
 
+    /// Kasabaya dön: Esc (bağlantının kısayolu ya da `onKeyPress`), bağlantı, bitiş kartı ya da VoiceOver.
+    /// Bölüm artık yürüyüş değilse hiçbir şey yapmaz: aynı Esc iki yoldan gelse de yalnız bir kez döner.
     private func don() {
+        guard durum.bolum == .yuruyus else { return }
         withAnimation(Tema.Hareket.uygun(hareketiAzalt)) { durum.yuruyustenDon() }
     }
 
@@ -779,7 +782,7 @@ private struct KapsulBicimi: ButtonStyle {
     }
 }
 
-/// Altta her an: 14 pt amber bağlantı (üstüne gelince `#FFE7AE`); Esc aynı işi yapar.
+/// Yürüyüş sürerken altta: 14 pt amber bağlantı (üstüne gelince `#FFE7AE`); Esc aynı işi yapar.
 private struct KasabayaDonBaglantisi: View {
     let eylem: () -> Void
 
@@ -790,6 +793,8 @@ private struct KasabayaDonBaglantisi: View {
                 .underline()
         }
         .buttonStyle(BaglantiBicimi())
+        // Odak nerede olursa olsun Esc; görünümün `onKeyPress(.escape)`'i de (bitiş ekranında bağlantı yok)
+        // aynı tuşu alabilir: `don` en çok bir kez çalışır.
         .keyboardShortcut(.cancelAction)
         .help("Kasabaya dön (Esc)")
     }
