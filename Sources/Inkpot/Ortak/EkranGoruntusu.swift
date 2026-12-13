@@ -159,9 +159,10 @@ enum EkranGoruntusu {
         let bosaldi = await SVGRasterlestirici.ortak.bostaBekle(enFazla: .seconds(10))
         let hazir = saat.now - t0
         if let kartIcerigi {
-            // Gecikmeli kart: içerik bekleme sırasında gelir; kart yeniden yerleşip resmini ondan sonra ister
-            // (12b: `kart-fiil` rasterleştirici erken boşaldığı için içerik oturmadan çekilmişti). İçerik
-            // geldikten sonra yerleşme ve resim için ayrıca beklenir.
+            // Gecikmeli kart: içerik 900 ms'lik görevle gelir, rasterleştiricinin boşalma denetimi 1200 ms'de.
+            // Ana iş parçacığı yoğunsa içerik denetimden sonra gelebilir; o zaman resmi hiç beklenmeden
+            // çekilirdi. İçerik geldikten sonra resim isteği ve kartın yerinde yayla kısalması için ayrıca
+            // beklenir (kart artık dal değiştirmez; bekleme yalnız bu yarışı kapatır).
             await kartIcerigi.value
             let t1 = saat.now
             try? await Task.sleep(for: .milliseconds(1200))

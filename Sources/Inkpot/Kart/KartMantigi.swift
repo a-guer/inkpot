@@ -97,8 +97,17 @@ enum KartHatasi: Equatable, Sendable {
 }
 
 /// Kartın ölçüleri. `normal` tuvaldeki değerlerdir (280 pt resim, 64 pt parça simgesi, Fraunces 58);
-/// `sikisik` aynı düzeni orantılı küçültür. Hangisinin sığdığına `ViewThatFits` karar verir.
+/// `sikisik` aynı düzeni orantılı küçültür. Hangisi kullanılacağına alan ve içerikten bağımsız
+/// `normalTahmini` ile çekirdekteki `kartOlcusuSec` karar verir (içerik gelince değişmez).
 struct KartOlcu: Equatable, Sendable {
+    /// Normal ölçüde parça panelli, iki satır aha'lı kartın (ve iskeletinin) yüksekliği, içerikten bağımsız
+    /// tahmin: ci-11'de `kart-uzun` (bicycle, normal ölçü) 751 pt; birkaç pt pay. Dar (alt alta) düzende
+    /// resim alanı ve aralık eklenir. Tahmini aşan içerik seçilen ölçüde kaydırılır.
+    static func normalTahmini(dar: Bool) -> CGFloat {
+        let yan: CGFloat = 760
+        return dar ? yan + normal.resimAlani + 24 : yan
+    }
+
     /// En çok genişlik (tuval).
     static let enGenis: CGFloat = 900
     /// Bu genişliğin altında resim ve yazı alt alta durur (tuvaldeki flex-wrap).

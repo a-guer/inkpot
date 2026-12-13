@@ -10,7 +10,7 @@ import SwiftUI
 // (Lego tuğlaları ve aile çipleri), düğmeler ve "Daha fazla". Kararlar `KartMantigi`ndedir.
 
 extension EnvironmentValues {
-    /// Kartın ölçüleri (`ViewThatFits` her aday için ayrı verir): kart ve alt görünümleri aynı ölçüyü okur.
+    /// Kartın ölçüleri (`kartOlcusuSec`, yalnız alandan): kart ve alt görünümleri aynı ölçüyü okur.
     @Entry var kartOlcu: KartOlcu = .normal
     /// Okuyucunun üstünde kart açık: sayfa ve araç çubuğu kendi içlerinde bulanıklaşır.
     @Entry var kartAcik: Bool = false
@@ -58,6 +58,9 @@ struct KelimeKarti: View {
     /// yerinde kalır, kart aşağı uzar (`KartOlcu.ustKonum`). nil: henüz ölçülmedi (ortada).
     @State private var kartYuksekligi: CGFloat = 0
     @State private var ust: CGFloat? = nil
+    /// İçeriğin (kaydırma görünümünün içindeki) doğal yüksekliği; 0: henüz ölçülmedi. Kartın yüksekliği
+    /// bunun alana kırpılmışıdır (`kartGovdeYuksekligi`).
+    @State private var icerikYuksekligi: CGFloat = 0
     @FocusState private var odakta: Bool
 
     init(anahtar: KelimeAnahtari, alanYuksekligi: CGFloat, kapat: @escaping () -> Void) {
@@ -110,8 +113,6 @@ struct KelimeKarti: View {
     var body: some View {
         let h = hal
         kart(h)
-            // Kartın kendi yüksekliği (sarmalayan çerçevenin değil).
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { yukseklikDegisti($0) }
             // Ölçü seçimi kartın konumundan bağımsız: tüm alan eksi dış paylar. Kutunun üstü
             // `disPay`'de; ölçülünce kart üste hizalanır ve sabit üst kenara kaydırılır.
             .frame(maxHeight: alanYuksekligi > 0 ? max(alanYuksekligi - 2 * KartOlcu.disPay, 0) : .infinity,
@@ -119,8 +120,38 @@ struct KelimeKarti: View {
             .offset(y: KartOlcu.ustKaydirmasi(ust: ust))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onChange(of: alanYuksekligi) { _, alan in
+                kartYuksekligi = kartGovdeYuksekligi
                 ust = alan > 0 && kartYuksekligi > 0 ? KartOlcu.ustKonum(alan: alan, kart: kartYuksekligi) : nil
             }
+    }
+
+    /// Ölçü (12b düzeltme turu): yalnız alandan ve içerikten bağımsız tahminden; içerik gelince değişmez.
+    private var olcuSecimi: KartOlcuSecimi {
+        kartOlcusuSec(alan: Double(alanYuksekligi), normalYukseklik: Double(KartOlcu.normalTahmini(dar: dar)),
+                      disPay: Double(KartOlcu.disPay))
+    }
+
+    private var olcu: KartOlcu { olcuSecimi == .normal ? KartOlcu.normal : KartOlcu.sikisik }
+
+    /// Kartın alabileceği en büyük yükseklik; alan bilinmiyorsa sınır yok (nil).
+    private var yukseklikSiniri: CGFloat? {
+        alanYuksekligi > 0 ? max(alanYuksekligi - 2 * KartOlcu.disPay, 0) : nil
+    }
+
+    /// Kartın yüksekliği: içeriğin doğal yüksekliği, alana kırpılmış (aşan kısım kaydırılır).
+    private var kartGovdeYuksekligi: CGFloat {
+        guard let sinir = yukseklikSiniri else { return icerikYuksekligi }
+        return min(icerikYuksekligi, sinir)
+    }
+
+    /// İçerik yeniden ölçüldü: kartın yüksekliği yayla değişir (ilk ölçümde animasyonsuz), üst kenar kurala göre.
+    private func icerikDegisti(_ y: CGFloat) {
+        if icerikYuksekligi > 0, y != icerikYuksekligi {
+            withAnimation(Tema.Hareket.uygun(hareketiAzalt)) { icerikYuksekligi = y }
+        } else {
+            icerikYuksekligi = y
+        }
+        yukseklikDegisti(kartGovdeYuksekligi)
     }
 
     private func yukseklikDegisti(_ y: CGFloat) {
@@ -128,7 +159,8 @@ struct KelimeKarti: View {
         defer {
             if durum.ekranModu {
                 FileHandle.standardError.write(Data(("ekran: kart yükseklik \(Int(y)) alan \(Int(alanYuksekligi)) "
-                    + "üst \(ust.map { "\(Int($0))" } ?? "yok")\n").utf8))
+                    + "üst \(ust.map { "\(Int($0))" } ?? "yok") ölçü \(olcuSecimi.rawValue) "
+                    + "içerik \(Int(icerikYuksekligi))\n").utf8))
             }
         }
         guard alanYuksekligi > 0, y > 0 else { return }
@@ -142,16 +174,12 @@ struct KelimeKarti: View {
         }
     }
 
-    /// Cam kart: tuvaldeki ölçüler sığıyorsa onlar, yoksa sıkışık ölçüler, o da sığmazsa kaydırma.
+    /// Cam kart: ölçü alandan bir kez seçilir (`kartOlcusuSec`); içerik her hâlde aynı kaydırma
+    /// görünümünün içindedir, kart içeriğin yüksekliğini alana kırparak alır. İçerik gelince ya da "Daha
+    /// fazla" açılınca dal değişmez (eski `ViewThatFits` bütün kartı yeni dalda kuruyor, kelime kayıyordu).
     private func kart(_ h: Hal) -> some View {
-        ViewThatFits(in: .vertical) {
-            icerik(h, .normal)
-                .environment(\.kartOlcu, .normal)
-            icerik(h, .sikisik)
-                .environment(\.kartOlcu, .sikisik)
-            kaydirmali(h)
-                .environment(\.kartOlcu, .sikisik)
-        }
+        kaydirmali(h, olcu)
+        .environment(\.kartOlcu, olcu)
         .frame(maxWidth: KartOlcu.enGenis)
         // Kartın boş yerine tıklamak arkadaki zemine geçip kartı kapatmasın.
         .contentShape(RoundedRectangle(cornerRadius: Tema.Kose.yuzey, style: .continuous))
@@ -187,14 +215,20 @@ struct KelimeKarti: View {
         var alt = false
     }
 
-    /// Hiçbir ölçü sığmazsa (ör. "Daha fazla" açık ve pencere kısa): kaydırılır; çubuk yerine okuyucudaki
-    /// gibi üstte ve altta solma ipucu. "Daha fazla" açılınca bölümün başı görünür alana kayar.
-    private func kaydirmali(_ h: Hal) -> some View {
+    /// İçerik kaydırma görünümünde; sığıyorsa kaydırılmaz (`basedOnSize`). Sığmazsa (ör. "Daha fazla" açık
+    /// ve pencere kısa) çubuk yerine okuyucudaki gibi üstte ve altta solma ipucu. "Daha fazla" açılınca
+    /// bölümün başı görünür alana kayar.
+    private func kaydirmali(_ h: Hal, _ olcu: KartOlcu) -> some View {
         ScrollViewReader { kaydirma in
             ScrollView {
-                icerik(h, .sikisik)
+                icerik(h, olcu)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { icerikDegisti($0) }
             }
+            .frame(height: kartGovdeYuksekligi)
+            .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.never)
+            // Kaydırma artık her kartta: sistemin kenar efekti değil, aşağıdaki kendi solma ipucumuz.
+            .scrollEdgeEffectHidden(true, for: .all)
             .onScrollGeometryChange(for: Kenarlar.self) { g in
                 Kenarlar(ust: g.visibleRect.minY > 2, alt: g.visibleRect.maxY < g.contentSize.height - 2)
             } action: { _, yeni in

@@ -98,6 +98,22 @@ public func kurulusPaneliBeklenir(_ anahtar: KelimeAnahtari, cizilir: Bool) -> B
     cizilir && !anahtar.phrasalMi
 }
 
+// MARK: - Kartın ölçü seçimi
+
+/// Kartın iki ölçüsü: tuvaldeki normal (280 pt resim) ya da kısa pencerede orantılı küçültülmüş sıkışık.
+public enum KartOlcuSecimi: String, Sendable, Equatable {
+    case normal, sikisik
+}
+
+/// Kartın ölçüsü yalnız açıldığı alanın yüksekliğinden ve içerikten bağımsız bir tahminden (normal ölçüde
+/// parça panelli kartın yüksekliği) seçilir; içerik, "Daha fazla" ya da resim değişince seçim değişmez,
+/// kart dal değiştirip yeniden kurulmaz. Sığmayan içerik seçilen ölçüde kaydırılır. Alan bilinmiyorsa
+/// (0, negatif, sayı değil) sıkışık.
+public func kartOlcusuSec(alan: Double, normalYukseklik: Double, disPay: Double) -> KartOlcuSecimi {
+    guard alan.isFinite, alan > 0 else { return .sikisik }
+    return alan - 2 * disPay >= normalYukseklik ? .normal : .sikisik
+}
+
 // MARK: - Halka rengi
 
 /// Resim halkasının renk dili (§5.4): sayılabilir mavi, sayılamaz kehribar, iki türlü iki renkli,

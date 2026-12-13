@@ -136,6 +136,31 @@ import Testing
         #expect(!kurulusPaneliBeklenir(ringUp, cizilir: false))
     }
 
+    // MARK: Kartın ölçü seçimi
+
+    /// Ölçü (normal / sıkışık) kart açıkken yalnız alandan ve içerikten bağımsız tahminden seçilir: içerik
+    /// gelince dal değişmez, kart yeniden kurulmaz (12b düzeltme turu, chalk'ta kelime kayıyordu).
+    @Test func kartOlcusuYalnizAlandan() {
+        let tahmin = 760.0, pay = 16.0
+        // 677 pt'lik CI penceresi: sıkışık; tam sığan ve geniş alan: normal.
+        #expect(kartOlcusuSec(alan: 677, normalYukseklik: tahmin, disPay: pay) == .sikisik)
+        #expect(kartOlcusuSec(alan: 792, normalYukseklik: tahmin, disPay: pay) == .normal)
+        #expect(kartOlcusuSec(alan: 791.9, normalYukseklik: tahmin, disPay: pay) == .sikisik)
+        #expect(kartOlcusuSec(alan: 900, normalYukseklik: tahmin, disPay: pay) == .normal)
+        // Alan henüz ölçülmediyse ya da bozuksa güvenli taraf: sıkışık.
+        #expect(kartOlcusuSec(alan: 0, normalYukseklik: tahmin, disPay: pay) == .sikisik)
+        #expect(kartOlcusuSec(alan: .nan, normalYukseklik: tahmin, disPay: pay) == .sikisik)
+        #expect(kartOlcusuSec(alan: -5, normalYukseklik: tahmin, disPay: pay) == .sikisik)
+        // Tekdüze: alan büyüdükçe sıkışıktan normale bir kez geçer, geri dönmez.
+        var normaleGecti = false
+        for alan in stride(from: 300.0, through: 1400, by: 1) {
+            let s = kartOlcusuSec(alan: alan, normalYukseklik: tahmin, disPay: pay)
+            if normaleGecti { #expect(s == .normal, "\(alan)") }
+            if s == .normal { normaleGecti = true }
+        }
+        #expect(normaleGecti)
+    }
+
     // MARK: Öbür ölçün
 
     /// `okunus2` öbür ölçünündür: seçili ölçün GB ise çip "US" der, US ise "GB".
