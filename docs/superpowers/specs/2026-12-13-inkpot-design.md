@@ -115,15 +115,17 @@ Sıkı biçim korunur (`numara:lemma|kod|ekler`), İngilizce kodlar:
 - Her renk yanında metin/simge de taşır (renk körlüğü): "a/an", "some", "≠" (düzensiz).
 
 ### 5.5 Kasaba (Köy'ün yerini alır)
-Akşam ışığında, perspektifte uzaklaşan bir **İngiliz sahil kasabası caddesi** ve sonunda küçük bir liman. Yerleşim
+Akşam ışığında, perspektifte uzaklaşan bir **İngiliz sahil kasabası caddesi**; caddenin ortasında liman. Yerleşim
 motoru Plaatje'nin köy düzeninden türetilir (iki yaka + su + pazar), anlamlar İngilizcedir:
 - **Sol sıra: sayılabilir isimler** — her kelime kendi resmini taşıyan bitişik nizam tuğla bir ev; kapının
   üstünde "a/an" levhası rengi. **Sağ sıra: sayılamaz isimler** — dükkân vitrinleri (sayılamayan şeyler
-  "tartılarak satılır": su, bilgi, mobilya). İki türlü isimler köşe başında, iki cepheli bir binada.
-- **Liman: fiiller tekne.** Düzensiz fiillerin yelkeni mor. **Phrasal verb'ler** teknenin direğinde parçacık
+  "tartılarak satılır": su, bilgi, mobilya). İki türlü isimler köşe başında, iki cepheli bir binada; köşeler
+  kavşaklarda, sıralara dönüşümlü (6, 12, 18… derinliklerde sol, sağ, sol…).
+- **Liman: fiiller tekne.** Liman caddenin ortasında: iki rıhtım arasında uzanan bir liman ağzı; tekneler
+  bakanın önünden başlar. Düzensiz fiillerin yelkeni mor. **Phrasal verb'ler** teknenin direğinde parçacık
   bayrağı taşır (up, out, off …); aynı parçacıklı fiiller limanda aynı iskelede toplanır, böylece parçacığın
   ortak anlamı (up = tamamlama/yukarı) gözle görülür.
-- **Pazar (iskelede tezgâhlar):** sıfatlar, zarflar, diğer içerik kelimeleri.
+- **Pazar (iskelede tezgâhlar, caddenin sonunda):** sıfatlar, zarflar, diğer içerik kelimeleri.
 - **Ufuktaki şehir:** ilk taramada bilinen kelimeler, yanan pencereler olarak.
 - Lambalar, sönme, "hiçbir ev yıkılmaz", alt cam kart ("Bu akşam N evin ışığı söndü" / Akşam yürüyüşü),
   fareyle ad gösterme Plaatje'deki gibidir. Kasaba hep akşamdır.

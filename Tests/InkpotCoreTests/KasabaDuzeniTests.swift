@@ -205,34 +205,42 @@ import Testing
 
     // MARK: Köşe başı
 
-    /// Köşe binaları iki sıranın arasında, `x` ortada; sıralar sürerken her 6. derinlik bir cadde
-    /// kesişimidir (o derinlikte sıra evi yok). Köşe yoksa sıra boşluk bırakmaz; sıralar bitince kalan
-    /// köşeler ardışık derinliklere dizilir.
-    @Test func koseBasiOrtada() throws {
-        // 10 sayılabilir + 6 sayılamaz + 2 köşe: köşe 6'da, sıralar 0…5 ve 7…10; ikinci köşe 11'de.
-        let d = KasabaDuzeni(kelimeler: Self.kelimeler("c", .sayilabilirSira, 10) + Self.kelimeler("u", .sayilamazSira, 6)
-                             + Self.kelimeler("k", .koseBasi, 2))
+    /// Köşe binaları sıralardaki kavşaklarda: sıralar sürerken 6, 12, 18… derinliklerinden her biri bir
+    /// köşe alır, sol, sağ, sol… dönüşümlü; kavşak yalnız o sıranın adımını alır. Sıralar bitince kalan
+    /// köşeler aynı dönüşümle ardışık derinliklerde. Köşe yoksa sıra boşluk bırakmaz.
+    @Test func koseBasiKavsaklarda() throws {
+        // 13 sayılabilir + 13 sayılamaz + 3 köşe: k0 solda 6'da, k1 sağda 12'de; sıralar 13'te biter, k2
+        // solda 14'te.
+        let d = KasabaDuzeni(kelimeler: Self.kelimeler("c", .sayilabilirSira, 13) + Self.kelimeler("u", .sayilamazSira, 13)
+                             + Self.kelimeler("k", .koseBasi, 3))
         let l = gorunenler(d)
-        let kose = try #require(oge(l, "k0"))
-        #expect(kose.tur == .kose && !kose.sagSira)
-        #expect(yakin(derinlik(kose), 6, 1e-9))
-        #expect(yakin(kose.x + kose.genislik / 2, Self.W / 2))
-        #expect(yakin(kose.resimMerkezX, Self.W / 2))
-        // İki sıranın arasında: önündeki sıra evlerinin iç kenarlarından içeride.
-        let sol = try #require(oge(l, "c5")), sag = try #require(oge(l, "u5"))
-        #expect(yakin(derinlik(sol), 5, 1e-9) && yakin(derinlik(sag), 5, 1e-9))
-        #expect(sol.x + sol.genislik < kose.x && kose.x + kose.genislik < sag.x)
-        // Kesişimde sıra evi yok: c6 7'de.
+        let k0 = try #require(oge(l, "k0"))
+        #expect(k0.tur == .kose && !k0.sagSira)
+        #expect(yakin(derinlik(k0), 6, 1e-9))
+        // Sol sıranın dış kenarında (evle aynı x), iki cepheli: evden geniş.
+        let c5 = try #require(oge(l, "c5"))
+        #expect(yakin(k0.x, 14 + 581 * (1 - pow(0.72, 6))))
+        #expect(yakin(k0.genislik, 0.8 * k0.yukseklik) && k0.genislik > 0.58 * k0.yukseklik)
+        #expect(yakin(k0.resimMerkezX, k0.x + k0.genislik / 2))
+        #expect(c5.x < k0.x)
+        // Kavşak yalnız sol sıranın adımını alır: c6 7'de, sağda u6 6'da.
         #expect(yakin(derinlik(try #require(oge(l, "c6"))), 7, 1e-9))
-        #expect(!l.contains { $0.tur != .kose && yakin(derinlik($0), 6, 1e-9) })
-        // Sıralar 10'da biter; ikinci köşe boşluksuz 11'de.
-        let ikinci = try #require(oge(gorunenler(d, 5), "k1"))
-        #expect(yakin(derinlik(ikinci), 6, 1e-9))
+        let u6 = try #require(oge(l, "u6"))
+        #expect(yakin(derinlik(u6), 6, 1e-9) && u6.tur == .vitrin && u6.sagSira)
 
-        // Sıralar uzunsa köşeler 6 ve 12'de.
-        let uzun = KasabaDuzeni(kelimeler: Self.kelimeler("c", .sayilabilirSira, 13) + Self.kelimeler("k", .koseBasi, 2))
-        #expect(yakin(derinlik(try #require(oge(gorunenler(uzun, 6), "k1"))), 6, 1e-9))
-        #expect(yakin(derinlik(try #require(oge(gorunenler(uzun, 6), "c11"))), 7, 1e-9))
+        let ileri = gorunenler(d, 6)
+        let k1 = try #require(oge(ileri, "k1"))
+        #expect(k1.tur == .kose && k1.sagSira)
+        #expect(yakin(derinlik(k1), 6, 1e-9))
+        #expect(yakin(k1.x + k1.genislik, Self.W - (14 + 581 * (1 - pow(0.72, 6)))))
+        #expect(yakin(derinlik(try #require(oge(ileri, "c11"))), 6, 1e-9))
+        #expect(yakin(derinlik(try #require(oge(ileri, "u11"))), 5, 1e-9))
+        #expect(yakin(derinlik(try #require(oge(ileri, "u12"))), 7, 1e-9))
+        // Sıralar 13'te biter: k2 boşluksuz 14'te, solda.
+        let k2 = try #require(oge(ileri, "k2"))
+        #expect(yakin(derinlik(k2), 8, 1e-9) && !k2.sagSira)
+        #expect(d.yuruyusSiniri == 14)
+        #expect(d.sayilar == KasabaSayilari(sayilabilir: 13, sayilamaz: 13, kose: 3, tekne: 0, tezgah: 0))
 
         // Köşe yoksa sahne boşluk bırakmaz: c6 6'da.
         let kosesiz = KasabaDuzeni(kelimeler: Self.kelimeler("c", .sayilabilirSira, 10))
@@ -240,24 +248,26 @@ import Testing
         #expect(kosesiz.yuruyusSiniri == 9)
     }
 
-    /// Yalnız köşeler: en öndeki derinlik boş kalır (alt kart ortada), köşeler 1, 2, 3'te.
+    /// Yalnız köşeler: en öndeki derinlik boş kalır, köşeler 1, 2, 3'te sol, sağ, sol.
     @Test func yalnizKoseler() throws {
         let d = KasabaDuzeni(kelimeler: Self.kelimeler("k", .koseBasi, 3))
         let l = gorunenler(d)
-        for i in 0..<3 { #expect(yakin(derinlik(try #require(oge(l, "k\(i)"))), Double(i + 1), 1e-9)) }
-        let ilk = try #require(oge(l, "k0"))
-        #expect(ilk.y + ilk.yukseklik + 24 < 784)
+        for i in 0..<3 {
+            let k = try #require(oge(l, "k\(i)"))
+            #expect(yakin(derinlik(k), Double(i + 1), 1e-9))
+            #expect(k.sagSira == !i.isMultiple(of: 2))
+        }
         #expect(d.yuruyusSiniri == 3)
 
-        // d = 0'da köşe binası evle aynı yükseklikte, iki cepheli (0,8·h geniş), resmi evinki kadar.
+        // d = 0'da köşe binası evle aynı yükseklikte, 0,8·h geniş, resmi evinki kadar.
         let on = try #require(oge(gorunenler(d, 1), "k0"))
         #expect(yakin(on.k, 1))
         #expect(yakin(on.yukseklik, 280))
         #expect(yakin(on.genislik, 224))
-        #expect(yakin(on.x, 483))
+        #expect(yakin(on.x, 14))
         #expect(yakin(on.y, 570))
         #expect(yakin(on.resimCapi, 81.2))
-        #expect(yakin(on.resimMerkezX, 595))
+        #expect(yakin(on.resimMerkezX, 126))
         #expect(yakin(on.resimMerkezY, 672.2))
     }
 
@@ -301,26 +311,29 @@ import Testing
         #expect(try !#require(oge(l, "walk")).morYelken)
     }
 
-    /// Liman caddenin sonundadır: ilk tekne son cadde derinliğinden bir tekne adımı sonra.
-    @Test func limanCaddeninSonunda() throws {
-        // 3 sayılabilir + 2 köşe: sıralar 0…2, köşeler 3 ve 4 (cadde 5 derinlik).
+    /// Liman orta şerittedir: tekneler sıralar ne kadar uzun olursa olsun bakanın önünden başlar.
+    @Test func limanOndeBaslar() throws {
+        // 3 sayılabilir + 2 köşe: sıralar 0…2, köşeler 3 (sol) ve 4 (sağ).
+        let tekneler = [Self.kelime("pick up", .liman, sira: 0, parcacik: "up"),
+                        Self.kelime("give up", .liman, sira: 1, parcacik: "up"),
+                        Self.kelime("walk", .liman, sira: 2)]
         let d = KasabaDuzeni(kelimeler: Self.kelimeler("c", .sayilabilirSira, 3) + Self.kelimeler("k", .koseBasi, 2)
-                             + [Self.kelime("pick up", .liman, sira: 0, parcacik: "up"),
-                                Self.kelime("give up", .liman, sira: 1, parcacik: "up"),
-                                Self.kelime("walk", .liman, sira: 2)])
-        #expect(yakin(derinlik(try #require(oge(gorunenler(d), "k1"))), 4, 1e-9))
-        #expect(yakin(derinlik(try #require(oge(gorunenler(d), "pick up"))), 6.4, 1e-9))
-        #expect(yakin(derinlik(try #require(oge(gorunenler(d), "give up"))), 7.8, 1e-9))
-        #expect(yakin(derinlik(try #require(oge(gorunenler(d, 2), "walk"))), 9.9 - 2, 1e-9))
-        #expect(yakin(d.yuruyusSiniri, 9.9, 1e-9))
-        #expect(yakin(d.pazarBaslangici, 11.4, 1e-9))
+                             + tekneler)
+        let l = gorunenler(d)
+        #expect(yakin(derinlik(try #require(oge(l, "k1"))), 4, 1e-9))
+        #expect(yakin(derinlik(try #require(oge(l, "pick up"))), 1.4, 1e-9))
+        #expect(yakin(derinlik(try #require(oge(l, "give up"))), 2.8, 1e-9))
+        #expect(yakin(derinlik(try #require(oge(l, "walk"))), 4.9, 1e-9))
+        #expect(yakin(d.yuruyusSiniri, 4.9, 1e-9))
+        #expect(yakin(d.pazarBaslangici, 6.5, 1e-9))
 
         let pazarli = KasabaDuzeni(kelimeler: Self.kelimeler("c", .sayilabilirSira, 3)
-                                   + Self.kelimeler("k", .koseBasi, 2) + Self.kelimeler("s", .pazar, 5)
-                                   + [Self.kelime("pick up", .liman, sira: 0, parcacik: "up"),
-                                      Self.kelime("give up", .liman, sira: 1, parcacik: "up"),
-                                      Self.kelime("walk", .liman, sira: 2)])
-        #expect(yakin(pazarli.yuruyusSiniri, 12.4, 1e-9))
+                                   + Self.kelimeler("k", .koseBasi, 2) + Self.kelimeler("s", .pazar, 5) + tekneler)
+        #expect(yakin(pazarli.yuruyusSiniri, 7.5, 1e-9))
+
+        // Uzun caddede de ilk tekne 1,4'te.
+        let uzun = KasabaDuzeni(kelimeler: Self.kelimeler("c", .sayilabilirSira, 500) + tekneler)
+        #expect(yakin(derinlik(try #require(oge(gorunenler(uzun), "pick up"))), 1.4, 1e-9))
     }
 
     // MARK: Pazar
@@ -365,13 +378,12 @@ import Testing
         #expect(KasabaDuzeni(kelimeler: []).sayilar
             == KasabaSayilari(sayilabilir: 0, sayilamaz: 0, kose: 0, tekne: 0, tezgah: 0))
         #expect(KasabaDuzeni(kelimeler: [Self.kelime("e", .sayilabilirSira, sira: 0)]).yuruyusSiniri == 0)
-        // Cadde 3 derinlik; liman ondan bir tekne adımı sonra başlar: tekneler 4,4 ve 5,8'de.
         let d = KasabaDuzeni(kelimeler: Self.kelimeler("e", .sayilabilirSira, 3)
                              + Self.kelimeler("h", .sayilamazSira, 1) + Self.kelimeler("f", .liman, 2))
-        #expect(yakin(d.yuruyusSiniri, 5.8))
+        #expect(yakin(d.yuruyusSiniri, 2.8))
         #expect(d.sayilar == KasabaSayilari(sayilabilir: 3, sayilamaz: 1, kose: 0, tekne: 2, tezgah: 0))
         let teknece = KasabaDuzeni(kelimeler: Self.kelimeler("e", .sayilabilirSira, 2) + Self.kelimeler("f", .liman, 4))
-        #expect(yakin(teknece.yuruyusSiniri, 7.6))
+        #expect(yakin(teknece.yuruyusSiniri, 5.6))
         #expect(KasabaDuzeni.adimYuksekligi == 140)
     }
 
@@ -382,10 +394,10 @@ import Testing
                              + Self.kelimeler("h", .sayilamazSira, 1000) + Self.kelimeler("k", .koseBasi, 50)
                              + tekneler + Self.kelimeler("s", .pazar, 400))
         #expect(d.sayilar == KasabaSayilari(sayilabilir: 1000, sayilamaz: 1000, kose: 50, tekne: 300, tezgah: 400))
-        // Cadde 1000 sıra + 50 kesişim; liman 300 tekne, 3 iskele; pazar 100 sıra.
-        #expect(yakin(d.pazarBaslangici, 1050 + 1.4 * 300 + 0.7 * 2 + 1.5, 1e-9))
+        // Her sıra 1000 bina + 25 kavşak köşesi = 1025 derinlik; liman (300 tekne, 3 iskele) 421,4'te biter.
+        #expect(yakin(d.pazarBaslangici, 1025 + 1.5, 1e-9))
         #expect(yakin(d.yuruyusSiniri, d.pazarBaslangici + 99, 1e-9))
-        for y in [0, 500, 999.5, 1049, 1300, d.yuruyusSiniri] {
+        for y in [0, 300, 421, 500, 999.5, 1024, d.yuruyusSiniri] {
             let l = gorunenler(d, y)
             #expect(l.count <= 70, "yürüyüş \(y): \(l.count)")
             #expect(!l.isEmpty, "yürüyüş \(y)")
@@ -420,11 +432,11 @@ import Testing
     }
 
     @Test func isabetKoseBasinda() throws {
-        let d = KasabaDuzeni(kelimeler: Self.kelimeler("k", .koseBasi, 2))
-        // k0 d = 0'da (x 483…707, y 570…850), k1 d = 1'de arkasında (x 514,36…675,64, y 542…743,6);
-        // ikisinin de içerdiği noktada önde olan kazanır.
-        #expect(d.oge(x: 595, y: 700, yuruyus: 1, genislik: Self.W, yukseklik: Self.H)?.id == Self.k("k0"))
-        #expect(d.oge(x: 595, y: 560, yuruyus: 1, genislik: Self.W, yukseklik: Self.H)?.id == Self.k("k1"))
+        // 7 sayılabilir + 1 köşe: k0 solda 6'da, c6 7'de. 6 adım yürüyünce k0 d = 0'da (x 14…238,
+        // y 570…850), c6 d = 1'de (x 176,68…293,6, y 542…743,6): ortak noktada önde olan kazanır.
+        let d = KasabaDuzeni(kelimeler: Self.kelimeler("c", .sayilabilirSira, 7) + Self.kelimeler("k", .koseBasi, 1))
+        #expect(d.oge(x: 200, y: 600, yuruyus: 6, genislik: Self.W, yukseklik: Self.H)?.id == Self.k("k0"))
+        #expect(d.oge(x: 250, y: 560, yuruyus: 6, genislik: Self.W, yukseklik: Self.H)?.id == Self.k("c6"))
     }
 
     @Test func catiRenkKararli() {
