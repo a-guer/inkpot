@@ -86,6 +86,12 @@ public struct KasabaDuzeni: Sendable {
     static let pazarAraligi = 1.5
     static let siraBasinaTezgah = 4
     static let etiketEsigi = 0.3
+    /// Tekne ölçüleri: resim çapı `0,114·H·k`, iskele ekseninden yana kayma `0,05·W·k`, gövde eni ve
+    /// yüksekliği resim çapına oranla. Liman kenarı da bunlardan hesaplanır (`KasabaLimani`).
+    static let tekneCapOrani = 0.114
+    static let tekneYanKaymasi = 0.05
+    static let tekneGovdeEni = 1.5
+    static let tekneGovdeYuksekligi = 0.31
     static let sahneGenisligi = 1190.0
     static let sahneYuksekligi = 900.0
 
@@ -309,10 +315,10 @@ public struct KasabaDuzeni: Sendable {
     private func tekne(_ kelime: KasabaKelimesi, yan s: Double, d: Double, _ o: Olcek) -> KasabaOgesi {
         let k = pow(Self.perspektif, d)
         let taban = o.taban(k)
-        let c = 0.114 * o.H * k
-        let cx = o.W / 2 + s * 0.05 * o.W * k
-        let govdeG = 1.5 * c
-        let govdeH = 0.31 * c
+        let c = Self.tekneCapOrani * o.H * k
+        let cx = o.W / 2 + s * Self.tekneYanKaymasi * o.W * k
+        let govdeG = Self.tekneGovdeEni * c
+        let govdeH = Self.tekneGovdeYuksekligi * c
         let cy = taban - govdeH - c / 2
         // Çerçeve = resim dairesi ∪ gövde; gövde daireden geniştir.
         let y = cy - c / 2
@@ -377,7 +383,8 @@ public struct KasabaLimani: Equatable, Sendable {
         genislik = W
         yukseklik = H
         let sx = W / KasabaDuzeni.sahneGenisligi, sy = H / KasabaDuzeni.sahneYuksekligi
-        let tekne = 0.05 * W + 0.75 * 0.114 * H
+        // Tekne çerçevesinin eksenden en uzak kenarı (`KasabaDuzeni.tekne` ile aynı sabitler).
+        let tekne = KasabaDuzeni.tekneYanKaymasi * W + KasabaDuzeni.tekneGovdeEni / 2 * KasabaDuzeni.tekneCapOrani * H
         let kose = 581 * sx - 224 * sy
         tekneYariGenisligi = tekne
         yariGenislik = tekne + 0.4 * max(0, kose - tekne)

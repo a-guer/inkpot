@@ -403,7 +403,7 @@ struct KasabaSahnesi: View {
         i = 0
         while k < kAlt {
             for j in 0..<3 {
-                let oran = [-0.62, 0.18, 0.7][(i + j) % 3] + 0.1 * Double((i * 7 + j * 3) % 5 - 2)
+                let oran: Double = ([-0.62, 0.18, 0.7] as [Double])[(i + j) % 3] + 0.1 * Double((i * 7 + j * 3) % 5 - 2)
                 let cx = orta + CGFloat(L.yariGenislik * k * oran)
                 let boy = CGFloat(0.09 * L.yariGenislik * k + 2)
                 let yy = suY(k) + CGFloat(j) * CGFloat(9 * k) * sy

@@ -26,7 +26,7 @@ struct KasabaOgesiGorunumu: View {
             .overlay(alignment: .topLeading) {
                 if oge.tur == .tekne, let iskele = oge.iskele {
                     IskeleBayragi(parcacik: iskele, k: oge.k, sonuk: sonuk)
-                        .offset(x: oge.genislik / 2, y: -TekneGorunumu.direkPayi * oge.resimCapi)
+                        .offset(x: CGFloat(oge.genislik) / 2, y: -TekneGorunumu.direkPayi * CGFloat(oge.resimCapi))
                         .opacity(yaziGorunur ? 1 : 0)
                         .animation(Tema.Hareket.dokunus, value: uzerinde)
                 }
@@ -222,7 +222,7 @@ private struct BinaCizimi {
             .font(Tema.Yazi.baslik(boyut, agirlik: 600, italik: true))
             .foregroundStyle(renk)
         let cozulmus = ctx.resolve(yazi)
-        guard cozulmus.measure(in: CGSize(width: .infinity, height: .infinity)).width <= c.width * 0.94 else { return }
+        guard cozulmus.measure(in: CGSize(width: CGFloat.infinity, height: CGFloat.infinity)).width <= c.width * 0.94 else { return }
         ctx.draw(cozulmus, at: CGPoint(x: c.midX, y: c.midY), anchor: .center)
     }
 
@@ -412,9 +412,9 @@ struct TekneGorunumu: View {
     static let direkPayi: CGFloat = 0.58
 
     var body: some View {
-        let c = oge.resimCapi
+        let c = CGFloat(oge.resimCapi)
         let ust = Self.direkPayi * c
-        let g = oge.genislik, h = oge.yukseklik
+        let g = CGFloat(oge.genislik), h = CGFloat(oge.yukseklik)
         ZStack(alignment: .topLeading) {
             Canvas { ctx, _ in
                 ctx.translateBy(x: 0, y: ust)
