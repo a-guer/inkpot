@@ -13,6 +13,9 @@ struct KasabaOgesiGorunumu: View {
     let oge: KasabaOgesi
     /// Fare üstünde: uzaktaki öğenin etiketi (ve bayrağı) de görünür.
     let uzerinde: Bool
+    /// Ad etiketi öğeyle birlikte mi çizilir. Kasaba etiketleri bütün öğelerin üstündeki ayrı katmanda
+    /// çizer (`KasabaOgesiEtiketi`): yakın bina uzaktakinin adını örtmesin (12b, "basket" "conquer"ın arkasında).
+    var etiketli: Bool = true
 
     private var sonuk: Bool { oge.kelime.sonuk }
     private var yaziGorunur: Bool { oge.etiketHepGorunur || uzerinde }
@@ -32,15 +35,9 @@ struct KasabaOgesiGorunumu: View {
                 }
             }
             .overlay(alignment: .top) {
-                KasabaEtiketi(lemma: oge.kelime.lemma, k: oge.k, sonuk: sonuk)
-                    .offset(y: oge.yukseklik + etiketPayi)
-                    .opacity(yaziGorunur ? 1 : 0)
-                    .animation(Tema.Hareket.dokunus, value: uzerinde)
+                if etiketli { KasabaOgesiEtiketi.etiket(oge, uzerinde: uzerinde) }
             }
     }
-
-    /// Etiketin öğenin altına uzaklığı: tekne su çizgisinin altında.
-    private var etiketPayi: CGFloat { oge.tur == .tekne ? 6 + TekneGorunumu.suCizgisiPayi : 6 }
 
     @ViewBuilder
     private var govde: some View {
@@ -49,6 +46,30 @@ struct KasabaOgesiGorunumu: View {
         case .tekne: TekneGorunumu(oge: oge, uzerinde: uzerinde)
         case .tezgah: TezgahGorunumu(oge: oge, uzerinde: uzerinde)
         }
+    }
+}
+
+/// Öğenin yalnız ad etiketi, öğenin çerçevesinde (gövdesiz): kasaba bütün etiketleri öğelerin üstündeki
+/// ayrı bir katmanda, yine uzaktan yakına çizer. Böylece etiket her binanın önündedir; yakın etiket uzak
+/// etiketin önüne geçer.
+struct KasabaOgesiEtiketi: View {
+    let oge: KasabaOgesi
+    let uzerinde: Bool
+
+    var body: some View {
+        Color.clear
+            .frame(width: oge.genislik, height: oge.yukseklik)
+            .overlay(alignment: .top) { Self.etiket(oge, uzerinde: uzerinde) }
+    }
+
+    /// Öğenin altında, adı; uzaktaki öğede yalnız fare üstündeyken görünür.
+    static func etiket(_ oge: KasabaOgesi, uzerinde: Bool) -> some View {
+        // Tekne etiketi su çizgisinin altında.
+        let pay: CGFloat = oge.tur == .tekne ? 6 + TekneGorunumu.suCizgisiPayi : 6
+        return KasabaEtiketi(lemma: oge.kelime.lemma, k: oge.k, sonuk: oge.kelime.sonuk)
+            .offset(y: oge.yukseklik + pay)
+            .opacity(oge.etiketHepGorunur || uzerinde ? 1 : 0)
+            .animation(Tema.Hareket.dokunus, value: uzerinde)
     }
 }
 

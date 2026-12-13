@@ -92,7 +92,7 @@ struct KasabaGorunumu: View {
             ForEach(ogeler) { o in
                 let bekliyor = bekleyenler.contains(o.id)
                 let hareketli = bekliyor && !hareketiAzalt
-                KasabaOgesiGorunumu(oge: o, uzerinde: o.id == ustteki)
+                KasabaOgesiGorunumu(oge: o, uzerinde: o.id == ustteki, etiketli: false)
                     .background {
                         // Yürüyüşte yakılan öğe: arkasında amber hale (0,8 sn'de söner).
                         if parlayanlar.contains(o.id) {
@@ -105,10 +105,15 @@ struct KasabaGorunumu: View {
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(ogeErisimMetni(o)))
-                    .scaleEffect(hareketli ? 0.6 : 1, anchor: .bottom)
-                    .offset(y: hareketli ? 18 : 0)
-                    .opacity(bekliyor ? 0 : o.saydamlik)
-                    .position(x: o.x + o.genislik / 2, y: o.y + o.yukseklik / 2)
+                    .modifier(OgeYeri(oge: o, bekliyor: bekliyor, hareketli: hareketli))
+            }
+            // Ad etiketleri bütün öğelerin üstünde, yine uzaktan yakına: yakın bina uzaktaki öğenin adını
+            // örtmez, yakın etiket uzak etiketin önündedir (12b).
+            ForEach(ogeler) { o in
+                let bekliyor = bekleyenler.contains(o.id)
+                KasabaOgesiEtiketi(oge: o, uzerinde: o.id == ustteki)
+                    .accessibilityHidden(true)
+                    .modifier(OgeYeri(oge: o, bekliyor: bekliyor, hareketli: bekliyor && !hareketiAzalt))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -120,6 +125,21 @@ struct KasabaGorunumu: View {
             case .decrement: _ = adim(-1)
             @unknown default: break
             }
+        }
+    }
+
+    /// Öğenin (ve ayrı katmandaki etiketinin) yeri: yerleşme hareketi, saydamlık ve çerçevenin konumu.
+    private struct OgeYeri: ViewModifier {
+        let oge: KasabaOgesi
+        let bekliyor: Bool
+        let hareketli: Bool
+
+        func body(content: Content) -> some View {
+            content
+                .scaleEffect(hareketli ? 0.6 : 1, anchor: .bottom)
+                .offset(y: hareketli ? 18 : 0)
+                .opacity(bekliyor ? 0 : oge.saydamlik)
+                .position(x: oge.x + oge.genislik / 2, y: oge.y + oge.yukseklik / 2)
         }
     }
 
