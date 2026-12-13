@@ -187,7 +187,7 @@ private func istek(dusunme: Bool = false, sema: JSONDegeri? = nil) -> MesajIsteg
 
     @Test func haikuCagrilariKisaSinirli() {
         let k = KelimeAnahtari(lemma: "huis", anlamNo: 1)
-        #expect(KartIstemi.istek(anahtar: k, tur: .isim, cumle: "x").zamanAsimi == .seconds(45))
+        #expect(KartIstemi.istek(anahtar: k, tur: .isim, cumle: "x", olcun: .gb).zamanAsimi == .seconds(45))
         #expect(Cozumleme.istek(belirtecler: belirtecle("Het huis.")).zamanAsimi == .seconds(45))
         // Çizim uzun sınırı (taşıyıcınınki) kullanır.
         #expect(CizimIstemi.kelimeIstegi(anahtar: k, anlam: "ev").zamanAsimi == nil)

@@ -5,6 +5,8 @@ public actor KelimeServisi {
     private let depo: Depo
     private let gonderici: @Sendable () -> MesajGonderici?
     private let kuyruk: CizimKuyrugu
+    /// Kart IPA'sının ölçünü; arayüz ayarlardan verir, varsayılan İngiliz.
+    private let olcun: @Sendable () -> Olcun
     /// Çözülen ya da önbellekten açılan her sayfa yüzde önbelleğine de verilir (dosya yeniden okunmaz).
     private let anlayis: AnlayisOnbellegi?
 
@@ -16,7 +18,8 @@ public actor KelimeServisi {
     private var cozulenler: [SayfaAnahtari: Task<SayfaCozumu, Error>] = [:]
 
     public init(depo: Depo, gonderici: @escaping @Sendable () -> MesajGonderici?, kuyruk: CizimKuyrugu,
-                anlayis: AnlayisOnbellegi? = nil) {
+                anlayis: AnlayisOnbellegi? = nil, olcun: @escaping @Sendable () -> Olcun = { .gb }) {
+        self.olcun = olcun
         self.depo = depo
         self.gonderici = gonderici
         self.kuyruk = kuyruk
@@ -108,7 +111,7 @@ public actor KelimeServisi {
         var kayit = await depo.kelime(anahtar)
         if kayit?.kart == nil {
             guard let g = gonderici() else { throw YZHatasi.ayarYok }
-            let kart = try await KartIstemi.getir(anahtar: anahtar, tur: tur, cumle: cumle, gonderici: g)
+            let kart = try await KartIstemi.getir(anahtar: anahtar, tur: tur, cumle: cumle, olcun: olcun(), gonderici: g)
             try Task.checkCancellation()
             let simdi = Date()
             // Kuyruk çizimleri eşzamanlı ekler: yalnız `kart` ve (çözümlüyse) `tur` yazılır. Kuyruğun
