@@ -10,8 +10,8 @@ cd "$KOK"
 command -v rsvg-convert >/dev/null || { echo "rsvg-convert yok (Linux: librsvg2-bin, Mac: brew install librsvg)" >&2; exit 1; }
 
 HEDEF="paket-simge"
-SVG="Sources/Plaatje/Resources/AppIcon.svg"
-KATMAN="Sources/Plaatje/Resources/SimgeKatmanlari"
+SVG="Sources/Inkpot/Resources/AppIcon.svg"
+KATMAN="Sources/Inkpot/Resources/SimgeKatmanlari"
 rm -rf "$HEDEF"
 mkdir -p "$HEDEF/iconset" "$HEDEF/katman"
 

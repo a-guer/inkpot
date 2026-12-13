@@ -86,7 +86,7 @@ def inflate_ornekleri(kok):
     # Seviyeler 0, 1, 6, 9: boş, çok tekrarlı, rastgele (ham baytlar).
     kaynaklar = {
         "bos": b"",
-        "tekrar": b"Plaatje " * 8_000 + b"a" * 30_000,
+        "tekrar": b"Inkpot " * 8_000 + b"a" * 30_000,
         "rastgele": RNG.randbytes(40_000),
         # Çarpık dağılımlı harfler: dinamik blokta 15 bite varan uzun kodlar.
         "harfler": bytes(RNG.choices(range(97, 123), weights=[2 ** -i for i in range(26)],
@@ -129,7 +129,7 @@ def a_txt():
 def basit_zip():
     # Arşiv yorumu 1000 bayt. (Yorumdaki sahte EOCD durumu Swift testinde kurulur:
     # zipfile'ın kendisi yorumdaki imzaya aldanır.)
-    yorum = b"Plaatje test arsivi. ".ljust(1000, b"-")
+    yorum = b"Inkpot test arsivi. ".ljust(1000, b"-")
     b = io.BytesIO()
     with zipfile.ZipFile(b, "w") as z:
         z.writestr(bilgi("mimetype", zipfile.ZIP_STORED), b"application/epub+zip")
@@ -440,7 +440,7 @@ def epub2_kayitlari():
 <package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="kimlik">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
     <dc:title>De nieuwe brug</dc:title>
-    <dc:identifier id="kimlik">plaatje-epub2</dc:identifier>
+    <dc:identifier id="kimlik">inkpot-epub2</dc:identifier>
   </metadata>
   <manifest>
     <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
@@ -458,7 +458,7 @@ def epub2_kayitlari():
     ncx = """<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE ncx PUBLIC "-//NISO//DTD ncx 2005-1//EN" "http://www.daisy.org/z3986/2005/ncx-2005-1.dtd">
 <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
-  <head><meta name="dtb:uid" content="plaatje-epub2"/></head>
+  <head><meta name="dtb:uid" content="inkpot-epub2"/></head>
   <docTitle><text>De nieuwe brug</text></docTitle>
   <navMap>
     <navPoint id="np1" playOrder="1">
@@ -530,7 +530,7 @@ def merkez_crc_boz(veri, ad):
 def resimli_kayitlari():
     opf = """<?xml version="1.0" encoding="UTF-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
-  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Plaatjes</dc:title></metadata>
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Inkpots</dc:title></metadata>
   <manifest>
     <item id="p" href="plaat.xhtml" media-type="application/xhtml+xml"/>
     <item id="i" href="plaat.png" media-type="image/png"/>

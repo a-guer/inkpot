@@ -1,7 +1,6 @@
 name: mac
 
-# Açık depoda (a-guer/plaatje-app) ücretsiz: main'e her itişte, tas-* etiketinde
-# ve elle çalışır. Gizli depoda yalnız etiketle çalışır (kota).
+# a-guer/inkpot açık deposunda ücretsiz: main'e her itişte, v* etiketinde ve elle çalışır.
 on:
   workflow_dispatch:
     inputs:
@@ -11,20 +10,19 @@ on:
         default: true
   push:
     branches: [main]
-    tags: ['tas-*']
+    tags: ['v*']
 
 jobs:
   mac:
-    # Açık depoda her main itişinde bir kez (etiket itişi çift çalıştırmasın);
-    # gizli depoda yalnız etiketle ya da elle (Mac kotası).
-    if: (github.repository == 'a-guer/plaatje-app' && !startsWith(github.ref, 'refs/tags/')) || (github.repository != 'a-guer/plaatje-app' && (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'))
-    # macOS arm64 makinelerinde GitHub genelinde kapasite sıkıntısı var (2026-11/12).
-    # Açık depoda (ücretsiz) iki bacak: hangisi makine bulursa yapıtı o bırakır. Gizli
-    # Özel yansıda Mac dakikası ücretli: yalnız Intel bacağı (dmg zaten universal).
+    permissions:
+      contents: write
+    if: github.repository == 'a-guer/inkpot' && (!startsWith(github.ref, 'refs/tags/') || startsWith(github.ref, 'refs/tags/v'))
+    # macOS arm64 makinelerinde GitHub genelinde kapasite sıkıntısı olabiliyor: iki bacak,
+    # hangisi makine bulursa yapıtı o bırakır (dmg zaten universal).
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.repository == 'a-guer/plaatje-app' && '["macos-26","macos-26-intel"]' || '["macos-26-intel"]') }}
+        os: ["macos-26", "macos-26-intel"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 80
     env:
@@ -51,7 +49,7 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || inputs.sinama
         timeout-minutes: 15
         # Sırayla: paralel koşuda ağır CPU testleri (ZIP/DEFLATE, tarayıcı) ortak iş parçacıklarını ~45 sn tutuyor,
-        # süre sınırlı testler (SureSiniri, kuyruk) o arada uyanamıyordu (tas-3c).
+        # süre sınırlı testler (SureSiniri, kuyruk) o arada uyanamıyordu .
         run: swift test --no-parallel
 
       - name: Sürüm
@@ -62,7 +60,7 @@ jobs:
         timeout-minutes: 15
         run: |
           scripts/paketle.sh
-          test -f "paket/Plaatje-$SURUM.dmg"
+          test -f "paket/Inkpot-$SURUM.dmg"
 
       - name: SVG ölçümü (yerel ↔ WebKit)
         continue-on-error: true
@@ -70,7 +68,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/olcum-svg" ekran/olcum
           cp docs/tasarim/ornek-svg/*.svg docs/tasarim/olcum/*.svg "$RUNNER_TEMP/olcum-svg/"
-          perl -e 'alarm 180; exec @ARGV' paket/Plaatje.app/Contents/MacOS/Plaatje -ApplePersistenceIgnoreState YES \
+          perl -e 'alarm 180; exec @ARGV' paket/Inkpot.app/Contents/MacOS/Inkpot -ApplePersistenceIgnoreState YES \
             --veri "$RUNNER_TEMP/veri-olcum" --svg-olcum "$RUNNER_TEMP/olcum-svg" --cikti "$PWD/ekran/olcum" \
             || echo "::warning::ölçüm çıkış kodu $?"
           cat ekran/olcum/olcum.txt || echo "::warning::olcum.txt yok"
@@ -83,10 +81,10 @@ jobs:
         # Betiğin kendi bütçesi 35 dk (EKRAN_BUTCE); günlük yapıta da yazılır (ekran/gunluk.txt).
         run: |
           mkdir -p ekran
-          EKRAN_FINDER=1 EKRAN_BUTCE=2100 scripts/ekran-goruntuleri.sh paket/Plaatje.app ekran 2>&1 | tee ekran/gunluk.txt
+          EKRAN_FINDER=1 EKRAN_BUTCE=2100 scripts/ekran-goruntuleri.sh paket/Inkpot.app ekran 2>&1 | tee ekran/gunluk.txt
           ls -la ekran
           # SVG önbelleği üretildi mi?
-          find "$HOME/Library/Caches/Plaatje" -name '*.png' | head -5 || true
+          find "$HOME/Library/Caches/Inkpot" -name '*.png' | head -5 || true
 
       - name: Simge önizlemesi
         # Depodaki hazır PNG'ler (scripts/simge-uret.sh): 1024, Dock (128), Finder liste (32).
@@ -97,6 +95,18 @@ jobs:
           cp paket-simge/iconset/icon_512x512@2x.png ekran/simge-1024.png
           cp paket-simge/iconset/icon_128x128.png ekran/simge-128.png
           cp paket-simge/iconset/icon_32x32.png ekran/simge-32.png
+
+      - name: Sürüm yayını
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Bacaklardan ilk biten yayını açar; öbürü yayın varsa yüklemez.
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "yayın zaten var; yüklenmiyor"
+          else
+            gh release create "$GITHUB_REF_NAME" paket/Inkpot-*.dmg --notes-file docs/surum-notlari.md
+          fi
 
       - name: .build önbelleği (kaydet)
         if: always()
@@ -109,9 +119,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: plaatje-mac${{ matrix.os == 'macos-26-intel' && '-intel' || '' }}
+          name: inkpot-mac${{ matrix.os == 'macos-26-intel' && '-intel' || '' }}
           path: |
-            paket/Plaatje-*.dmg
+            paket/Inkpot-*.dmg
             ekran/*.png
             ekran/gunluk.txt
             ekran/olcum/*

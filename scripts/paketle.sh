@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Plaatje.app ve Plaatje-<sürüm>.dmg üretir (yalnız macOS 26; CI'da macos-26 makinesi).
+# Inkpot.app ve Inkpot-<sürüm>.dmg üretir (yalnız macOS 26; CI'da macos-26 makinesi).
 # Sürüm depo kökündeki VERSION dosyasından gelir (scripts/surum.sh); başka yerde yazılmaz.
-# Kullanım: scripts/paketle.sh      Çıktı: paket/Plaatje.app, paket/Plaatje-<sürüm>.dmg
+# Kullanım: scripts/paketle.sh      Çıktı: paket/Inkpot.app, paket/Inkpot-<sürüm>.dmg
 set -euo pipefail
 
 KOK="$(cd "$(dirname "$0")/.." && pwd)"
@@ -10,7 +10,7 @@ SURUM="$(scripts/surum.sh)"
 echo "Sürüm: $SURUM"
 
 CIKTI="$KOK/paket"
-APP="$CIKTI/Plaatje.app"
+APP="$CIKTI/Inkpot.app"
 rm -rf "$CIKTI"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
@@ -22,17 +22,17 @@ shasum -a 256 -c --quiet paket-simge/kaynak.sha256 \
 # 1. Derle: evrensel ikili (Apple Silicon + Intel). CI hangi mimaride çalışırsa
 #    çalışsın dmg her iki Mac'te de yerel çalışır. Kaynak paketi yerel derlemeden alınır.
 for ARCH in arm64 x86_64; do
-  swift build -c release --product Plaatje --arch "$ARCH"
+  swift build -c release --product Inkpot --arch "$ARCH"
 done
 BIN="$(swift build -c release --show-bin-path)"
 lipo -create \
-  "$(swift build -c release --arch arm64 --show-bin-path)/Plaatje" \
-  "$(swift build -c release --arch x86_64 --show-bin-path)/Plaatje" \
-  -output "$APP/Contents/MacOS/Plaatje"
-lipo -info "$APP/Contents/MacOS/Plaatje"
+  "$(swift build -c release --arch arm64 --show-bin-path)/Inkpot" \
+  "$(swift build -c release --arch x86_64 --show-bin-path)/Inkpot" \
+  -output "$APP/Contents/MacOS/Inkpot"
+lipo -info "$APP/Contents/MacOS/Inkpot"
 
 # 2. Paket kaynakları: yazı tipleri ve OFL lisansları (SwiftPM kaynak paketinden)
-FONTS="$(find "$BIN/Plaatje_Plaatje.bundle" -type d -name Fonts | head -n 1)"
+FONTS="$(find "$BIN/Inkpot_Inkpot.bundle" -type d -name Fonts | head -n 1)"
 [ -n "$FONTS" ] || { echo "Fonts klasörü kaynak paketinde bulunamadı" >&2; exit 1; }
 cp -R "$FONTS" "$APP/Contents/Resources/Fonts"
 
@@ -62,7 +62,7 @@ rm -rf "$ICONSET"
 
 # 3b. macOS 26 simgesi: aynı çizimden Icon Composer paketi (AppIcon.icon) -> actool -> Assets.car.
 #     Sistem maskeyi, cam kenarı ve gölgeyi kendisi ekler. actool reddederse yalnız .icns kalır.
-KATMAN="Sources/Plaatje/Resources/SimgeKatmanlari"
+KATMAN="Sources/Inkpot/Resources/SimgeKatmanlari"
 ICON="$CIKTI/AppIcon.icon"
 CAR="$CIKTI/car"
 mkdir -p "$ICON/Assets" "$CAR"
@@ -94,13 +94,13 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <plist version="1.0">
 <dict>
 	<key>CFBundleIdentifier</key>
-	<string>app.plaatje.mac</string>
+	<string>app.inkpot.mac</string>
 	<key>CFBundleName</key>
-	<string>Plaatje</string>
+	<string>Inkpot</string>
 	<key>CFBundleDisplayName</key>
-	<string>Plaatje</string>
+	<string>Inkpot</string>
 	<key>CFBundleExecutable</key>
-	<string>Plaatje</string>
+	<string>Inkpot</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -124,23 +124,23 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 	<true/>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
-	<!-- Yedek dosyası (.plaatje): sürümlü JSON (K2); Veri sekmesinin kaydetme ve açma panelleri bu türü kullanır. -->
+	<!-- Yedek dosyası (.inkpot): sürümlü JSON (K2); Veri sekmesinin kaydetme ve açma panelleri bu türü kullanır. -->
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>app.plaatje.yedek</string>
+			<string>app.inkpot.yedek</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.json</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Plaatje yedeği</string>
+			<string>Inkpot yedeği</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
 				<array>
-					<string>plaatje</string>
+					<string>inkpot</string>
 				</array>
 			</dict>
 		</dict>
@@ -185,8 +185,8 @@ SAHNE="$CIKTI/dmg"
 mkdir -p "$SAHNE"
 cp -R "$APP" "$SAHNE/"
 ln -s /Applications "$SAHNE/Applications"
-hdiutil create -volname Plaatje -srcfolder "$SAHNE" -ov -format UDZO "$CIKTI/Plaatje-${SURUM}.dmg"
+hdiutil create -volname Inkpot -srcfolder "$SAHNE" -ov -format UDZO "$CIKTI/Inkpot-${SURUM}.dmg"
 rm -rf "$SAHNE"
 
 echo "Hazır: $APP"
-echo "Hazır: $CIKTI/Plaatje-${SURUM}.dmg"
+echo "Hazır: $CIKTI/Inkpot-${SURUM}.dmg"

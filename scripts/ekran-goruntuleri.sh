@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Plaatje'nin ekran görüntülerini üretir (yalnız macOS). CI (mac.yml) ve yerel deneme aynı listeyi kullanır.
+# Inkpot'nin ekran görüntülerini üretir (yalnız macOS). CI (mac.yml) ve yerel deneme aynı listeyi kullanır.
 #
 # Kullanım: scripts/ekran-goruntuleri.sh [uygulama.app] [çıktı klasörü]
-#   Varsayılan: paket/Plaatje.app ve ekran/
+#   Varsayılan: paket/Inkpot.app ve ekran/
 #
 # Her görüntü uygulamanın kendi ekran modudur: `--ekran <bölüm> --cikti <png>` pencereyi açar, resimler ve
 # cam oturunca PNG yazar ve çıkar. Dolu ekranlar `--ornek` ile (ağsız örnek kitaplık: "Een natte maandag"
@@ -12,9 +12,9 @@
 set -uo pipefail
 
 KOK="$(cd "$(dirname "$0")/.." && pwd)"
-APP="${1:-$KOK/paket/Plaatje.app}"
+APP="${1:-$KOK/paket/Inkpot.app}"
 CIKTI="${2:-$KOK/ekran}"
-IKILI="$APP/Contents/MacOS/Plaatje"
+IKILI="$APP/Contents/MacOS/Inkpot"
 [ -x "$IKILI" ] || { echo "Uygulama yok: $APP (önce scripts/paketle.sh)" >&2; exit 1; }
 mkdir -p "$CIKTI"
 CIKTI="$(cd "$CIKTI" && pwd)"
@@ -42,7 +42,7 @@ dene() {
   wait "$pid" || echo "::warning::$ad çıkış kodu $?"
   # "open"un açtığı ikinci süreç (alarmsız) kalmışsa kapatılır: süreçler birikip sonraki çekimleri yavaşlatmasın.
   if pgrep -f "$IKILI" >/dev/null; then
-    echo "::warning::$ad sonrası artık Plaatje süreci kapatıldı"; pkill -f "$IKILI" || true; sleep 1
+    echo "::warning::$ad sonrası artık Inkpot süreci kapatıldı"; pkill -f "$IKILI" || true; sleep 1
   fi
   [ -s "$CIKTI/$ad.png" ]
 }
@@ -210,7 +210,7 @@ else
   rm -f "$CIKTI/tam-ekran.png"
   echo "tam ekran görüntüsü atlandı (ekran kaydı izni yok)"
 fi
-# Yalnız bu paketin süreci kapanır (kurulu başka bir Plaatje'ye dokunulmaz).
+# Yalnız bu paketin süreci kapanır (kurulu başka bir Inkpot'ye dokunulmaz).
 pkill -f "$IKILI" || true
 
 echo "Bitti: $CIKTI ($eksik eksik)"

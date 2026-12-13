@@ -3342,7 +3342,7 @@ alfa
 bukken
 parfum
 begeleiden
-plaatje
+inkpot
 verdwijning
 weefsel
 absurd
@@ -11663,7 +11663,7 @@ hysterie
 slaapmutsje
 equivalent
 spijsvertering
-naamplaatje
+naaminkpot
 verwed
 blow
 musicus
@@ -14875,7 +14875,7 @@ gehoorapparaat
 bestelbus
 mantra
 buurthuis
-bloedplaatje
+bloedinkpot
 monogaam
 weerspiegelen
 japon

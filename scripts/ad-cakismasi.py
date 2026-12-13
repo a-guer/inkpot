@@ -6,15 +6,15 @@ aynı modülde "invalid redeclaration" verir. Plan 3'ten beri Mac derlemesi koş
 çakışma (KelimeKarti, OrnekNotu) birikmişti.
 
 Kullanım:  python3 -I scripts/ad-cakismasi.py [--swiftc]
-Denetlenen modüller: Sources/Plaatje, Sources/PlaatjeCore, Tests/PlaatjeTests.
+Denetlenen modüller: Sources/Inkpot, Sources/InkpotCore, Tests/InkpotTests.
 
 1. Üst düzey ad (tür, typealias, let/var, func) iki dosyada geçiyorsa ve ikisi birden
    private/fileprivate değilse çakışmadır. Aynı adlı func'lar ancak imza satırları aynıysa sayılır
    (aşırı yükleme serbesttir).
 2. Aynı türün (gövde ya da extension) aynı adlı, aynı static'likte üyesi iki ayrı dosyadaysa
    çakışma adayıdır (func'larda yine imza satırı aynıysa).
-3. Uygulamanın üst düzey adı PlaatjeCore'un public bir adını gölgeliyorsa, ya da uygulamanın
-   bir extension üyesi PlaatjeCore'daki aynı türün public üyesiyle aynı adı taşıyorsa bildirilir.
+3. Uygulamanın üst düzey adı InkpotCore'un public bir adını gölgeliyorsa, ya da uygulamanın
+   bir extension üyesi InkpotCore'daki aynı türün public üyesiyle aynı adı taşıyorsa bildirilir.
 4. --swiftc: her dosyanın üst düzey türleri boş taslak olarak yazılır ve
    `swiftc -typecheck -swift-version 6 -continue-building-after-errors` ile denetlenir; böylece
    çakışma derleyicinin kendisiyle yeniden üretilir.
@@ -29,7 +29,7 @@ import sys
 import tempfile
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MODULLER = ["Sources/Plaatje", "Sources/PlaatjeCore", "Tests/PlaatjeTests"]
+MODULLER = ["Sources/Inkpot", "Sources/InkpotCore", "Tests/InkpotTests"]
 
 
 def yorumsuz(src):
@@ -176,20 +176,20 @@ def main():
         for (kap, ad, _), grup in sorted(uye.items()):
             if cakisir(grup):
                 bulgular.append(f"{m}: {kap.split('@')[0]}.{ad} iki dosyada\n" + "\n".join(map(goster, grup)))
-    cekirdek = {b.ad for b in tablo["Sources/PlaatjeCore"]
+    cekirdek = {b.ad for b in tablo["Sources/InkpotCore"]
                 if b.derinlik == 0 and b.erisim == "public" and b.tur != "extension"}
-    for b in tablo["Sources/Plaatje"]:
+    for b in tablo["Sources/Inkpot"]:
         if b.derinlik == 0 and b.tur != "extension" and b.ad in cekirdek and b.tur != "func":
-            bulgular.append(f"Sources/Plaatje: '{b.ad}' PlaatjeCore'daki public adı gölgeliyor\n" + goster(b))
+            bulgular.append(f"Sources/Inkpot: '{b.ad}' InkpotCore'daki public adı gölgeliyor\n" + goster(b))
     cekirdekUye = collections.defaultdict(list)
-    for b in tablo["Sources/PlaatjeCore"]:
+    for b in tablo["Sources/InkpotCore"]:
         if b.derinlik > 0 and b.kap and b.erisim == "public" and b.tur != "case":
             cekirdekUye[(b.kap, b.ad, b.static)].append(b)
-    for b in tablo["Sources/Plaatje"]:
+    for b in tablo["Sources/Inkpot"]:
         if b.derinlik > 0 and b.kap and b.ad and (b.kap, b.ad, b.static) in cekirdekUye and b.ad not in ("body", "id"):
             grup = cekirdekUye[(b.kap, b.ad, b.static)] + [b]
             if b.tur not in ("func", "init", "subscript") or cakisir(grup):
-                bulgular.append(f"Sources/Plaatje: {b.kap}.{b.ad} PlaatjeCore'da da var\n" + "\n".join(map(goster, grup)))
+                bulgular.append(f"Sources/Inkpot: {b.kap}.{b.ad} InkpotCore'da da var\n" + "\n".join(map(goster, grup)))
 
     if "--swiftc" in sys.argv:
         for m, hepsi in tablo.items():
