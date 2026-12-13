@@ -126,7 +126,7 @@ enum SVGOlcum {
         if let g = SVGCizim.izgara(toplu, hucre: piksel, sutun: 6, zemin: zemin) {
             SVGCizim.kaydet(g, cikti.appendingPathComponent("tumu-webkit.png"))
         }
-        let ornekAdlari = ["ozellik.svg", "opbellen.svg", "regenjas.svg"]
+        let ornekAdlari = ["ozellik.svg", "ring-up.svg", "raincoat.svg"]
         var yanYana: [CGImage?] = []
         for ad in ornekAdlari {
             guard let svg = dosyalar.first(where: { $0.0 == ad })?.1 else { continue }

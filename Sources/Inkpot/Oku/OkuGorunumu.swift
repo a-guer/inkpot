@@ -903,7 +903,7 @@ private struct SayfaGorunumu: View {
             ResimDestegi.durum(anlik.durum($0.id, siklik: siklik))
         }
         let resimli = parcalar.filter { $0.resim != nil }
-        let id = (resimli.last { $0.anahtar?.lemma == "vergelijking" } ?? resimli.first)?.id
+        let id = (resimli.last { $0.anahtar?.lemma == "mistake" } ?? resimli.first)?.id
         // Gerçek zincir: fare mantığı → `degisti` → sayfanın `@State`'i (fareyle açılan baloncukla aynı yol).
         fareyiBagla()
         fare.sabitle(id)

@@ -21,7 +21,7 @@ uygulaması (SwiftUI, Liquid Glass). Resimleri Claude SVG olarak çizer; okurken
 ## Sunucusuz deneme
 
 `open -a Inkpot --args --ornek` uygulamayı ağsız bir örnek kitaplıkla açar
-("Een natte maandag" ve beş metin daha, resimler ve kelime kartlarıyla). Örnek
+("A Rainy Monday" ve beş İngilizce metin daha, resimler ve kelime kartlarıyla). Örnek
 geçici bir klasöre kurulur; gerçek kitaplığa dokunulmaz. Bu modda Ayarlar
 kapalıdır (yalnız bir not gösterir): gerçek ayarlar ve Anahtar Zinciri okunmaz,
 yazılmaz; ağa çıkılmaz.

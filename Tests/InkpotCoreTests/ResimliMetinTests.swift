@@ -134,25 +134,25 @@ private func kayit(_ a: KelimeAnahtari, tur: SozcukTuru = .fiil) -> KelimeKaydi 
     let sayfa = OrnekVeri.metinler[0].sayfalar[0]
     let b = belirtecle(sayfa)
     func idx(_ m: String) -> Int { b.firstIndex { $0.metin == m }! }
-    #expect(cumle(iceren: idx("Op"), belirtecler: b).hasPrefix("Een natte maandag\n\n"))
-    let op = try #require(paragrafCumlesi(iceren: idx("Op"), belirtecler: b))
-    #expect(op.metin == "Op maandagochtend fietst Ayşe naar school.")
-    #expect(op.aralik.lowerBound == idx("Op"))
+    #expect(cumle(iceren: idx("On"), belirtecler: b).hasPrefix("A Rainy Monday\n\n"))
+    let op = try #require(paragrafCumlesi(iceren: idx("On"), belirtecler: b))
+    #expect(op.metin == "On Monday morning Ayşe rides her bicycle to her English class.")
+    #expect(op.aralik.lowerBound == idx("On"))
     #expect(b[op.aralik.upperBound].metin.contains("."))
-    let baslik = try #require(paragrafCumlesi(iceren: idx("natte"), belirtecler: b))
-    #expect(baslik.metin == "Een natte maandag")
-    #expect(baslik.aralik == 0...idx("maandag"))
+    let baslik = try #require(paragrafCumlesi(iceren: idx("Rainy"), belirtecler: b))
+    #expect(baslik.metin == "A Rainy Monday")
+    #expect(baslik.aralik == 0...idx("Monday"))
     // Paragraf içindeki sıradan cümle değişmez (önbellek anahtarı örnek çeviriyle aynı).
-    let regenjas = try #require(paragrafCumlesi(iceren: idx("regenjas"), belirtecler: b))
-    #expect(regenjas.metin == cumle(iceren: idx("regenjas"), belirtecler: b))
-    #expect(regenjas.aralik == cumleAraligi(iceren: idx("regenjas"), belirtecler: b))
+    let regenjas = try #require(paragrafCumlesi(iceren: idx("raincoat"), belirtecler: b))
+    #expect(regenjas.metin == cumle(iceren: idx("raincoat"), belirtecler: b))
+    #expect(regenjas.aralik == cumleAraligi(iceren: idx("raincoat"), belirtecler: b))
 
-    // Kolay örnek sayfası: "Hoofdstuk 3 · Lineaire formules" başlığı ilk gövde cümlesine girmez.
+    // Kolay örnek sayfası: "Unit 3 · Simple Equations" başlığı ilk gövde cümlesine girmez.
     let k = belirtecle(OrnekVeri.kolaySayfasi)
-    let een = try #require(k.firstIndex { $0.metin == "Een" })
-    #expect(paragrafCumlesi(iceren: een, belirtecler: k)?.metin == "Een vergelijking is net als een weegschaal.")
-    let hoofdstuk = try #require(k.firstIndex { $0.metin == "Hoofdstuk" })
-    #expect(paragrafCumlesi(iceren: hoofdstuk, belirtecler: k)?.metin == "Hoofdstuk 3 · Lineaire formules")
+    let een = try #require(k.firstIndex { $0.metin == "An" })
+    #expect(paragrafCumlesi(iceren: een, belirtecler: k)?.metin == "An equation is like a seesaw.")
+    let hoofdstuk = try #require(k.firstIndex { $0.metin == "Unit" })
+    #expect(paragrafCumlesi(iceren: hoofdstuk, belirtecler: k)?.metin == "Unit 3 · Simple Equations")
 
     // Sınır belirtecinde noktalama + paragraf + açılan tırnak; tek satır sonu cümleyi bölmez.
     let t = belirtecle("Kop zonder punt\n\n„Wie durft?” vraagt hij.\nEn\nzij lacht")

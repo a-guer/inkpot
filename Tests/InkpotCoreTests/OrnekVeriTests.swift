@@ -10,83 +10,127 @@ private func geciciKok() -> URL {
     FileManager.default.temporaryDirectory.appendingPathComponent("ornek-\(UUID().uuidString)")
 }
 
-/// Görev 11–12 ekran görüntülerinin (eski scripts/ekran-verisi.sh) elle yazılmış çözüm biçimi:
-/// "i:lemma:tur[:sayilabilirlik[:bagli]]". Örnek verinin ilk metni bununla birebir aynı kalmalı.
+/// Ekran görüntülerinin ilk metni ("A Rainy Monday") için elle yazılmış çözüm: "i:lemma:tur[:ek[:bagli]]";
+/// ek isimde c/u/cu, düzensiz fiilde d; lemmadaki "_" boşluktur (phrasal verb: pick_up).
 private func elle(_ s: String) -> SayfaCozumu {
     SayfaCozumu(sozcukler: s.split(whereSeparator: \.isWhitespace).map { g in
         let p = g.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
-        // Hollandaca "de"/"het" etiketleri örnek veride sayılabilir (.c) sayılır.
-        let say: Sayilabilirlik? = p.count > 3 && !p[3].isEmpty ? .c : nil
-        return SozcukCozumu(i: Int(p[0])!, lemma: p[1], tur: SozcukTuru(rawValue: p[2])!,
-                            sayilabilirlik: say, anlamNo: 1, bagli: p.count > 4 ? Int(p[4]) : nil)
+        let ek = p.count > 3 ? p[3] : ""
+        return SozcukCozumu(i: Int(p[0])!, lemma: p[1].replacingOccurrences(of: "_", with: " "),
+                            tur: SozcukTuru(rawValue: p[2])!, sayilabilirlik: Sayilabilirlik(rawValue: ek),
+                            duzensiz: ek == "d", anlamNo: 1, bagli: p.count > 4 ? Int(p[4]) : nil)
     })
 }
 
-private let natteMaandag0 = elle("""
-    0:een:islev 1:nat:sifat 2:maandag:isim:de 3:op:islev 4:maandagochtend:isim:de 5:fietsen:fiil
-    6:ayşe:ozelAd 7:naar:islev 8:school:isim:de 9:het:islev 10:regenen:fiil 11:hard:sifat 12:maar:islev
-    13:haar:islev 14:geel:sifat 15:regenjas:isim:de 16:houden:fiil 17:haar:islev 18:droog:sifat 19:in:islev
-    20:de:islev 21:klas:isim:de 22:staan:fiil 23:een:islev 24:vergelijking:isim:de 25:op:islev 26:het:islev
-    27:bord:isim:het 28:de:islev 29:leraar:isim:de 30:houden:fiil 31:een:islev 32:stuk:isim:het
-    33:krijt:isim:het 34:omhoog:zarf 35:wie:islev 36:durven:fiil 37:vragen:fiil 38:hij:islev 39:ayşe:ozelAd
-    40:opstaan:fiil::41 41:opstaan:fiil 42:pakken:fiil 43:het:islev 44:krijt:isim:het 45:en:islev
-    46:oplossen:fiil::52 47:de:islev 48:vergelijking:isim:de 49:in:islev 50:drie:sayi 51:stap:isim:de
-    52:oplossen:fiil 53:de:islev 54:kat:isim:de 55:van:islev 56:de:islev 57:school:isim:de
-    58:toekijken:fiil::60 59:verbaasd:sifat 60:toekijken:fiil 61:na:islev 62:de:islev 63:les:isim:de
-    64:opbellen:fiil::68 65:ze:islev 66:haar:islev 67:moeder:isim:de 68:opbellen:fiil 69:ik:islev
-    70:hebben:fiil 71:hem:islev 72:oplossen:fiil 73:roepen:fiil 74:ze:islev
+private let rainyMonday0 = elle("""
+    0:a:islev 1:rainy:sifat 2:monday:ozelAd 3:on:islev 4:monday:ozelAd 5:morning:isim:c 6:ayşe:ozelAd
+    7:ride:fiil:d 8:her:islev 9:bicycle:isim:c 10:to:islev 11:her:islev 12:english:ozelAd 13:class:isim:c
+    14:it:islev 15:be:islev 16:rain:fiil 17:hard:zarf 18:but:islev 19:her:islev 20:yellow:sifat
+    21:raincoat:isim:c 22:keep:fiil:d 23:her:islev 24:dry:sifat 25:in:islev 26:the:islev 27:classroom:isim:c
+    28:there:islev 29:be:islev 30:a:islev 31:sentence:isim:c 32:on:islev 33:the:islev 34:board:isim:c
+    35:the:islev 36:teacher:isim:c 37:hold_up:fiil:d:38 38:hold_up:fiil:d 39:a:islev 40:piece:isim:c
+    41:of:islev 42:chalk:isim:u 43:who:islev 44:want:fiil 45:to:islev 46:try:fiil 47:he:islev 48:ask:fiil
+    49:ayşe:ozelAd 50:stand_up:fiil:d:51 51:stand_up:fiil:d 52:pick_up:fiil::55 53:the:islev 54:chalk:isim:u
+    55:pick_up:fiil 56:and:islev 57:find:fiil:d 58:the:islev 59:mistake:isim:c 60:in:islev 61:two:sayi
+    62:step:isim:c 63:the:islev 64:school:isim:c 65:cat:isim:c 66:watch:fiil 67:her:islev 68:in:islev
+    69:surprise:isim:u 70:after:islev 71:the:islev 72:lesson:isim:c 73:she:islev 74:ring_up:fiil:d:77
+    75:her:islev 76:mother:isim:c 77:ring_up:fiil:d 78:i:islev 79:find:fiil:d 80:it:islev 81:she:islev
+    82:say:fiil:d
     """)
 
-private let natteMaandag1 = elle("""
-    0:thuis:zarf 1:zetten:fiil 2:haar:islev 3:moeder:isim:de 4:brood:isim:het 5:en:islev
-    6:thee:isim:de 7:op:islev 8:de:islev 9:tafel:isim:de 10:ayşe:ozelAd 11:pakken:fiil 12:een:islev
-    13:potlood:isim:het 14:en:islev 15:een:islev 16:boek:isim:het 17:want:islev 18:morgen:zarf 19:zijn:islev
-    20:er:islev 21:weer:zarf 22:een:islev 23:toets:isim:de 24:maar:islev 25:des:islev 26:avond:isim:de
-    27:voelen:fiil 28:ze:islev 29:zich:islev 30:een:islev 31:beetje:zarf 32:ziek:sifat 33:ze:islev
-    34:kijken:fiil 35:door:islev 36:het:islev 37:raam:isim:het 38:naar:islev 39:de:islev 40:regen:isim:de
-    41:en:islev 42:denken:fiil 43:aan:islev 44:de:islev 45:kat:isim:de 46:van:islev 47:school:isim:de
+private let rainyMonday1 = elle("""
+    0:at:islev 1:home:isim:c 2:her:islev 3:mother:isim:c 4:put:fiil:d 5:bread:isim:u 6:and:islev
+    7:tea:isim:cu 8:on:islev 9:the:islev 10:table:isim:c 11:ayşe:ozelAd 12:take_off:fiil:d:13
+    13:take_off:fiil:d 14:her:islev 15:wet:sifat 16:raincoat:isim:c 17:and:islev 18:get_out:fiil:d:19
+    19:get_out:fiil:d 20:a:islev 21:pencil:isim:c 22:and:islev 23:a:islev 24:book:isim:c 25:because:islev
+    26:there:islev 27:be:islev 28:a:islev 29:test:isim:c 30:tomorrow:zarf 31:but:islev 32:in:islev
+    33:the:islev 34:evening:isim:c 35:she:islev 36:feel:fiil:d 37:a:islev 38:little:zarf 39:ill:sifat
+    40:she:islev 41:look:fiil 42:through:islev 43:the:islev 44:window:isim:c 45:at:islev 46:the:islev
+    47:rain:isim:u 48:and:islev 49:think:fiil:d 50:about:islev 51:the:islev 52:school:isim:c 53:cat:isim:c
     """)
+
+private let siklikYolu = svgKlasoru.deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent().appendingPathComponent("veri/siklik/en-siklik.txt")
+
+private func svgAdlari() -> Set<String> {
+    Set(((try? FileManager.default.contentsOfDirectory(atPath: svgKlasoru.path)) ?? [])
+        .filter { $0.hasSuffix(".svg") }.map { String($0.dropLast(4)) })
+}
+
+/// Hollandaca örnek kitaplığın (Plaatje) lemmaları: İngilizce örnekte hiçbiri kalmamalı.
+private let hollandacaLemmalar: Set<String> = [
+    "huis", "regenjas", "fiets", "fietsen", "ziekenhuis", "opbellen", "oplossen", "krijt", "kat", "bord",
+    "leraar", "ontbijt", "ontdekken", "vergelijking", "brood", "raam", "tafel", "boek", "brug", "potlood",
+    "ziek", "durven", "een", "het", "de",
+]
+
+/// Örnek verideki bütün sayfa çözümleri (metinler, kolay sayfa, hikâye altyazısı) başlıklarıyla.
+private func butunCozumler() throws -> [(String, SayfaCozumu)] {
+    var c: [(String, SayfaCozumu)] = []
+    for m in OrnekVeri.metinler {
+        for s in m.sayfalar.indices { c.append(("\(m.baslik) s\(s)", try OrnekVeri.cozum(m, sayfa: s))) }
+    }
+    c.append(("kolay", try OrnekVeri.cozum(OrnekVeri.kolaySayfasi, sozluk: OrnekVeri.genelSozluk)))
+    c.append(("hikâye", try OrnekVeri.hikayeCozumu()))
+    return c
+}
 
 @Suite struct OrnekVeriTests {
     // MARK: Çözüm kurma
 
     @Test func sozluktenCozumKurulur() throws {
-        let c = try OrnekVeri.cozum("De kat en de Kat.", sozluk: OrnekVeri.sozluk("de:islev kat:isim:de en:islev"))
+        let c = try OrnekVeri.cozum("The cat and the Cat.", sozluk: OrnekVeri.sozluk("the:islev cat:isim:c and:islev"))
         #expect(c == SayfaCozumu(sozcukler: [
-            SozcukCozumu(i: 0, lemma: "de", tur: .islev, sayilabilirlik: nil, anlamNo: 1, bagli: nil),
-            SozcukCozumu(i: 1, lemma: "kat", tur: .isim, sayilabilirlik: .c, anlamNo: 1, bagli: nil),
-            SozcukCozumu(i: 2, lemma: "en", tur: .islev, sayilabilirlik: nil, anlamNo: 1, bagli: nil),
-            SozcukCozumu(i: 3, lemma: "de", tur: .islev, sayilabilirlik: nil, anlamNo: 1, bagli: nil),
-            SozcukCozumu(i: 4, lemma: "kat", tur: .isim, sayilabilirlik: .c, anlamNo: 1, bagli: nil),
+            SozcukCozumu(i: 0, lemma: "the", tur: .islev, sayilabilirlik: nil, anlamNo: 1, bagli: nil),
+            SozcukCozumu(i: 1, lemma: "cat", tur: .isim, sayilabilirlik: .c, anlamNo: 1, bagli: nil),
+            SozcukCozumu(i: 2, lemma: "and", tur: .islev, sayilabilirlik: nil, anlamNo: 1, bagli: nil),
+            SozcukCozumu(i: 3, lemma: "the", tur: .islev, sayilabilirlik: nil, anlamNo: 1, bagli: nil),
+            SozcukCozumu(i: 4, lemma: "cat", tur: .isim, sayilabilirlik: .c, anlamNo: 1, bagli: nil),
         ]))
     }
 
     @Test func yuzeyBicimiLemmayaGider() throws {
-        let c = try OrnekVeri.cozum("Hij fietst.", sozluk: OrnekVeri.sozluk("hij:islev fietst>fietsen:fiil"))
-        #expect(c.sozcukler.map(\.lemma) == ["hij", "fietsen"])
+        let c = try OrnekVeri.cozum("He cycles.", sozluk: OrnekVeri.sozluk("he:islev cycles>cycle:fiil"))
+        #expect(c.sozcukler.map(\.lemma) == ["he", "cycle"])
+        #expect(c.sozcukler[1].duzensiz == false)
+    }
+
+    /// Üçüncü alan: isimde sayılabilirlik, fiilde "d" düzensiz; lemmadaki "_" boşluktur (can't → can not).
+    @Test func sozlukDuzensizVeBosluk() throws {
+        let s = OrnekVeri.sozluk("she:islev rode>ride:fiil:d some:islev tea:isim:cu can’t>can_not:islev")
+        let c = try OrnekVeri.cozum("She rode. Some tea? Can’t.", sozluk: s)
+        #expect(c.sozcukler[1].lemma == "ride" && c.sozcukler[1].duzensiz && c.sozcukler[1].sayilabilirlik == nil)
+        #expect(c.sozcukler[3].sayilabilirlik == .cu && !c.sozcukler[3].duzensiz)
+        #expect(c.sozcukler[4].lemma == "can not" && c.sozcukler[4].tur == .islev)
     }
 
     @Test func sozlukteOlmayanSozcukHatadir() {
-        #expect(throws: OrnekVeri.Hata.cozumsuz("hond")) {
-            try OrnekVeri.cozum("De hond.", sozluk: OrnekVeri.sozluk("de:islev"))
+        #expect(throws: OrnekVeri.Hata.cozumsuz("dog")) {
+            try OrnekVeri.cozum("The dog.", sozluk: OrnekVeri.sozluk("the:islev"))
         }
     }
 
-    /// Ayrılabilen fiil: n'inci geçişteki fiil, ondan sonraki ilk parçacığa bağlanır; ikisi de fiilin lemmasını alır.
+    /// Phrasal verb: n'inci geçişteki fiil, ondan sonraki ilk parçacığa bağlanır; ikisi de phrasal lemmayı
+    /// (ve düzensizliği) alır. Bitişik kullanımda da ("stands up") aynı.
     @Test func ayrilabilenFiilBaglanir() throws {
-        let s = OrnekVeri.sozluk("ik:islev sta>staan:fiil op:islev de:islev stoep:isim:de en:islev")
-        let c = try OrnekVeri.cozum("Ik sta op de stoep en ik sta op.", sozluk: s,
-                                    ayrik: [OrnekVeri.Ayrik(fiil: "sta", kacinci: 2, parcacik: "op", lemma: "opstaan")])
-        #expect(c.sozcukler[1].lemma == "staan" && c.sozcukler[1].bagli == nil)
-        #expect(c.sozcukler[2].lemma == "op" && c.sozcukler[2].tur == .islev)
-        #expect(c.sozcukler[7].lemma == "opstaan" && c.sozcukler[7].bagli == 8 && c.sozcukler[7].tur == .fiil)
-        #expect(c.sozcukler[8].lemma == "opstaan" && c.sozcukler[8].bagli == nil)
+        let s = OrnekVeri.sozluk("i:islev stand>stand:fiil:d up:islev on:islev the:islev step:isim:c and:islev")
+        let c = try OrnekVeri.cozum("I stand up on the step and I stand up.", sozluk: s,
+                                    ayrik: [OrnekVeri.Ayrik(fiil: "stand", kacinci: 2, parcacik: "up", lemma: "stand up",
+                                                            duzensiz: true)])
+        #expect(c.sozcukler[1].lemma == "stand" && c.sozcukler[1].bagli == nil)
+        #expect(c.sozcukler[2].lemma == "up" && c.sozcukler[2].tur == .islev)
+        #expect(c.sozcukler[8].lemma == "stand up" && c.sozcukler[8].bagli == 9 && c.sozcukler[8].tur == .fiil)
+        #expect(c.sozcukler[9].lemma == "stand up" && c.sozcukler[9].bagli == nil)
+        #expect(c.sozcukler[8].duzensiz && c.sozcukler[9].duzensiz)
+        let ayrik = try OrnekVeri.cozum("I pick the step up.", sozluk: OrnekVeri.sozluk("i:islev pick:fiil the:islev step:isim:c up:islev"),
+                                        ayrik: [OrnekVeri.Ayrik(fiil: "pick", parcacik: "up", lemma: "pick up")])
+        #expect(ayrik.sozcukler[1].bagli == 4 && ayrik.sozcukler[4].lemma == "pick up" && !ayrik.sozcukler[1].duzensiz)
     }
 
     @Test func bulunamayanAyrikFiilHatadir() {
-        #expect(throws: OrnekVeri.Hata.ayrikYok("lost")) {
-            try OrnekVeri.cozum("Ik sta op.", sozluk: OrnekVeri.sozluk("ik:islev sta>staan:fiil op:islev"),
-                                ayrik: [OrnekVeri.Ayrik(fiil: "lost", parcacik: "op", lemma: "oplossen")])
+        #expect(throws: OrnekVeri.Hata.ayrikYok("picks")) {
+            try OrnekVeri.cozum("I stand up.", sozluk: OrnekVeri.sozluk("i:islev stand:fiil:d up:islev"),
+                                ayrik: [OrnekVeri.Ayrik(fiil: "picks", parcacik: "up", lemma: "pick up")])
         }
     }
 
@@ -108,21 +152,102 @@ private let natteMaandag1 = elle("""
 
     @Test func ilkMetinEkranVerisiyleAynidir() throws {
         let ilk = try #require(OrnekVeri.metinler.first)
-        #expect(ilk.baslik == "Een natte maandag")
+        #expect(ilk.baslik == "A Rainy Monday")
         #expect(ilk.sayfalar.count == 2)
-        #expect(try OrnekVeri.cozum(ilk, sayfa: 0) == natteMaandag0)
-        #expect(try OrnekVeri.cozum(ilk, sayfa: 1) == natteMaandag1)
+        #expect(try OrnekVeri.cozum(ilk, sayfa: 0) == rainyMonday0)
+        #expect(try OrnekVeri.cozum(ilk, sayfa: 1) == rainyMonday1)
+    }
+
+    /// Altı İngilizce metnin hiçbir lemması Hollandaca örnekten değil; taramada bilinmeyen (eşiğin üstündeki ya da
+    /// listede olmayan) her içerik sözcüğü okumada resimli görünür, bu yüzden kartı ve çizimi vardır. Eşiğin
+    /// altındaki sık sözcükler örnek taramada bilinen sayılır (resimsiz, kartsız olabilir).
+    @Test func orneklerIngilizce() throws {
+        let siklik = try SiklikListesi.yukle(siklikYolu)
+        let kartlar = Dictionary(uniqueKeysWithValues: OrnekVeri.kelimeler.map { ($0.lemma, $0) })
+        let svgler = svgAdlari()
+        var resimliler = Set<String>()
+        for m in OrnekVeri.metinler.prefix(6) {
+            for s in m.sayfalar.indices {
+                for z in try OrnekVeri.cozum(m, sayfa: s).sozcukler {
+                    #expect(!hollandacaLemmalar.contains(z.lemma), "\(m.baslik): \(z.lemma)")
+                    guard z.tur.cizilir, (siklik.sira(z.lemma) ?? Int.max) > OrnekVeri.taramaEsigi else { continue }
+                    let k = try #require(kartlar[z.lemma], "\(m.baslik): \(z.lemma) kartsız")
+                    #expect(svgler.contains(k.svg), "\(z.lemma) → \(k.svg)")
+                    resimliler.insert(z.lemma)
+                }
+            }
+        }
+        #expect(resimliler.count >= 20)
+        #expect(OrnekVeri.kelimeler.allSatisfy { !hollandacaLemmalar.contains($0.lemma) })
+        #expect(try butunCozumler().allSatisfy { $0.1.sozcukler.allSatisfy { !hollandacaLemmalar.contains($0.lemma) } })
+        #expect(!svgler.contains("ziekenhuis") && !svgler.contains("regenjas") && !svgler.contains("huis"))
+    }
+
+    /// Kartlar kasabanın ve kartın bütün İngilizce türlerini gösterir (§5.3–5.5).
+    @Test func ornekTurCesitliligi() {
+        let k = OrnekVeri.kelimeler
+        func anahtar(_ o: OrnekVeri.OrnekKelime) -> KelimeAnahtari { KelimeAnahtari(lemma: o.lemma, anlamNo: 1) }
+        #expect(k.contains { $0.tur == .isim && $0.kart.sayilabilirlik == .c })
+        #expect(k.contains { $0.tur == .isim && $0.kart.sayilabilirlik == .u })
+        #expect(k.contains { $0.tur == .isim && $0.kart.sayilabilirlik == .cu })
+        #expect(k.contains { $0.tur == .isim && $0.kart.duzensiz && $0.kart.cogul == "children" })
+        #expect(k.contains { $0.tur == .fiil && !$0.kart.duzensiz && !anahtar($0).phrasalMi })
+        #expect(k.contains { $0.tur == .fiil && $0.kart.duzensiz && !anahtar($0).phrasalMi })
+        #expect(k.contains { anahtar($0).phrasalMi && $0.kart.phrasal?.ayrilabilir == true && $0.kart.duzensiz })
+        #expect(Set(k.compactMap { anahtar($0).parcacik }).isSuperset(of: ["up", "out", "off"]))
+        #expect(k.contains { $0.tur == .sifat } && k.contains { $0.tur == .zarf })
+        #expect(k.contains { $0.kart.yanlisDost != nil })
+        #expect(k.contains { $0.kart.okunus2 != nil })
+        #expect(k.contains { !$0.kart.parcalar.isEmpty })
+    }
+
+    /// Kart alanları §5.3'ün sınırlarında ve türle tutarlı.
+    @Test func kartAlanlariTurleTutarli() {
+        for o in OrnekVeri.kelimeler {
+            let k = o.kart, a = KelimeAnahtari(lemma: o.lemma, anlamNo: 1)
+            #expect(!k.anlam.isEmpty && k.anlam.count <= 40, "\(o.lemma) anlam")
+            #expect(!k.aha.isEmpty && k.aha.count <= 40, "\(o.lemma) aha \(k.aha.count)")
+            #expect((k.yanlisDost?.count ?? 0) <= 40, "\(o.lemma) yanlış dost")
+            for ipa in [k.okunus] + (k.okunus2.map { [$0] } ?? []) {
+                #expect(ipa.hasPrefix("/") && ipa.hasSuffix("/") && ipa.count > 2, "\(o.lemma) \(ipa)")
+            }
+            #expect(k.okunus2 != k.okunus, "\(o.lemma) okunus2 aynı")
+            #expect((k.sayilabilirlik != nil) == (o.tur == .isim), "\(o.lemma)")
+            #expect((k.cogul != nil) == (k.sayilabilirlik == .c), "\(o.lemma) çoğul")
+            #expect((k.fiilBicimleri.count == 2) == (o.tur == .fiil) && (o.tur == .fiil || k.fiilBicimleri.isEmpty),
+                    "\(o.lemma) biçimler")
+            #expect(!k.duzensiz || o.tur == .fiil || k.cogul != nil, "\(o.lemma) düzensiz")
+            #expect((k.phrasal != nil) == a.phrasalMi, "\(o.lemma) phrasal")
+            if let p = k.phrasal { #expect(!p.kaliplar.isEmpty && p.kaliplar.count <= 2, "\(o.lemma)") }
+            if !k.parcalar.isEmpty {
+                #expect(k.parcalar.map(\.metin).joined() == o.lemma, "\(o.lemma) parçalar")
+            }
+            #expect(k.aile.count <= 4, "\(o.lemma) aile")
+            #expect(k.ornek.map { !$0.en.isEmpty && !$0.tr.isEmpty } == true, "\(o.lemma) örnek")
+            #expect(o.svg == o.lemma.replacingOccurrences(of: " ", with: "-"), "\(o.lemma) svg")
+        }
+    }
+
+    /// Çözümdeki düzensizlik kartınkiyle aynı (kasabada mor yelken ve kartın ≠ işareti aynı kelimede).
+    @Test func cozumDuzensizligiKartla() throws {
+        let kartlar = Dictionary(uniqueKeysWithValues: OrnekVeri.kelimeler.map { ($0.lemma, $0.kart) })
+        for (ad, c) in try butunCozumler() {
+            for z in c.sozcukler where z.tur == .fiil {
+                if let k = kartlar[z.lemma] { #expect(z.duzensiz == k.duzensiz, "\(ad): \(z.lemma)") }
+            }
+            #expect(c.sozcukler.allSatisfy { !$0.duzensiz || $0.tur == .fiil }, "\(ad)")
+        }
     }
 
     @Test func tuvaldekiAltiMetinVeResimsizBirMetinVeBirKitap() {
         let basliklar = OrnekVeri.metinler.map(\.baslik)
         #expect(Array(basliklar.prefix(6)) == [
-            "Een natte maandag", "Hoofdstuk 3 · Lineaire formules", "Brief van school: ouderavond",
-            "Nieuwe brug: veiliger naar school", "Gesprek bij de huisarts", "Recept: Hollandse pannenkoeken",
+            "A Rainy Monday", "Unit 3 · Simple Equations", "Team meeting moved to Thursday",
+            "New bridge makes the way to school safer", "At the doctor’s", "Chapter 1 · The Lighthouse",
         ])
         #expect(basliklar.count == 8)
         // Kitap Kitaplık'ta en sonda (en eski); `oku` çekimlerinin açtığı ilk metin değişmez.
-        #expect(basliklar.last == "Ayşes week")
+        #expect(basliklar.last == "Ayşe’s Week")
         #expect(OrnekVeri.metinler.map(\.once) == OrnekVeri.metinler.map(\.once).sorted())
         // Her metnin ilk satırı başlığıdır (metinOlustur'un kurduğu gibi); kitabın başlığı OPF'den gelir.
         for m in OrnekVeri.metinler where m.kaynak != .epub {
@@ -139,26 +264,25 @@ private let natteMaandag1 = elle("""
         #expect(kitaplar.count == 1)
         let kitap = try #require(kitaplar.first)
         #expect(kitap.id == OrnekVeri.kitapKimligi)
-        #expect(kitap.baslik == "Ayşes week")
-        #expect(kitap.bolumler?.map(\.baslik) == ["Maandag", "Thuis", "Het weekend"])
+        #expect(kitap.baslik == "Ayşe’s Week")
+        #expect(kitap.bolumler?.map(\.baslik) == ["Monday", "At Home", "The Weekend"])
         #expect(kitap.bolumler?.map(\.ilkSayfa) == [0, 1, 2])
         #expect(kitap.sayfalar.count == 3)
-        let natte = try #require(OrnekVeri.metinler.first { $0.baslik == "Een natte maandag" })
-        let weer = try #require(OrnekVeri.metinler.first { $0.baslik == "Weerbericht voor het weekend" })
+        let natte = try #require(OrnekVeri.metinler.first { $0.baslik == "A Rainy Monday" })
+        let weer = try #require(OrnekVeri.metinler.first { $0.baslik == "Weather for the weekend" })
         #expect(kitap.sayfalar == natte.sayfalar + weer.sayfalar)
         for s in kitap.sayfalar.indices {
             #expect(await depo.cozum(metin: kitap.id, sayfa: s) != nil, "s\(s)")
         }
         // Bölüm satırı ve çözülecek aralık örnek kitapla da çalışır.
-        #expect(bolumKonumu(kitap, sayfa: 1) == "Bölüm 2 / 3 · Thuis")
+        #expect(bolumKonumu(kitap, sayfa: 1) == "Bölüm 2 / 3 · At Home")
         #expect(cozulecekSayfalar(kitap, acikSayfa: 2) == 2..<3)
         // Bölümsüz örnek metinler bölümsüz kalır.
         #expect(await depo.metinler().filter { $0.kaynak != .epub }.allSatisfy { $0.bolumler == nil })
     }
 
     @Test func kartlarParcalariVeResimleriTutarli() {
-        let svgler = Set(((try? FileManager.default.contentsOfDirectory(atPath: svgKlasoru.path)) ?? [])
-            .map { String($0.dropLast(4)) })
+        let svgler = svgAdlari()
         for k in OrnekVeri.kelimeler {
             #expect(svgler.contains(k.svg), "\(k.lemma) → \(k.svg)")
             #expect(k.kart.anlam.isEmpty == false && k.kart.aha.isEmpty == false, "\(k.lemma)")
@@ -167,7 +291,11 @@ private let natteMaandag1 = elle("""
                 #expect(OrnekVeri.parcaSimgeleri[p.anahtar].map(svgler.contains) == true, "\(k.lemma)/\(p.anahtar)")
             }
         }
-        #expect(OrnekVeri.kelimeler.count >= 22)
+        #expect(OrnekVeri.kelimeler.count >= 40)
+        // Klasörde kullanılmayan çizim yok (Hollandaca dosyalar silindi).
+        let kullanilan = Set(OrnekVeri.kelimeler.map(\.svg) + OrnekVeri.parcaSimgeleri.values
+            + (1...HikayeKurali.kareSayisi).map { "panel\($0)" })
+        #expect(svgler == kullanilan)
         #expect(Set(OrnekVeri.kelimeler.map(\.lemma)).count == OrnekVeri.kelimeler.count)
     }
 
@@ -200,11 +328,15 @@ private let natteMaandag1 = elle("""
             }
         }
         // Ekran görüntüsü hedeflerinin kelimeleri.
-        let zh = try #require(kelimeler[KelimeAnahtari(lemma: "ziekenhuis", anlamNo: 1)]?.kart)
-        #expect(zh.parcalar.map(\.anahtar) == ["ziek", "huis"] && zh.sayilabilirlik == .c)
-        #expect(kelimeler[KelimeAnahtari(lemma: "fiets", anlamNo: 1)]?.kart?.parcalar.isEmpty == true)
-        #expect(kelimeler[KelimeAnahtari(lemma: "opbellen", anlamNo: 1)]?.kart?.parcalar.map(\.anahtar) == ["op", "bellen"])
-        for l in ["fiets", "regenjas", "krijt"] {
+        let bisiklet = try #require(kelimeler[KelimeAnahtari(lemma: "bicycle", anlamNo: 1)]?.kart)
+        #expect(bisiklet.parcalar.map(\.anahtar) == ["bi", "cycle"] && bisiklet.sayilabilirlik == .c)
+        let tebesir = try #require(kelimeler[KelimeAnahtari(lemma: "chalk", anlamNo: 1)]?.kart)
+        #expect(tebesir.parcalar.isEmpty && tebesir.sayilabilirlik == .u)
+        let ara = try #require(kelimeler[KelimeAnahtari(lemma: "ring up", anlamNo: 1)])
+        #expect(ara.tur == .fiil && ara.kart?.duzensiz == true && ara.kart?.fiilBicimleri == ["rang up", "rung up"])
+        #expect(ara.kart?.phrasal?.ayrilabilir == true)
+        #expect(kelimeler[KelimeAnahtari(lemma: "cycle", anlamNo: 1)]?.tur == .fiil)
+        for l in ["bicycle", "raincoat", "chalk"] {
             #expect(kelimeler[KelimeAnahtari(lemma: l, anlamNo: 1)]?.guncelCizim != nil)
         }
     }
@@ -228,11 +360,11 @@ private let natteMaandag1 = elle("""
         let anlik = await defter.anlik()
         func a(_ l: String) -> KelimeAnahtari { KelimeAnahtari(lemma: l, anlamNo: 1) }
         let beklenen: [String: OgrenmeDurumu] = [
-            "fiets": .tanidik, "regenjas": .tanidik, "leraar": .tanidik,
-            "krijt": .oturdu, "brug": .oturdu,
-            "huis": .bilinen, "boek": .bilinen,
-            "raam": .yeni, "tafel": .yeni, "potlood": .yeni, "kat": .yeni, "brood": .yeni, "bord": .yeni,
-            "ontbijt": .yeni, "ziekenhuis": .yeni, "opbellen": .yeni,
+            "bicycle": .tanidik, "raincoat": .tanidik, "teacher": .tanidik,
+            "chalk": .oturdu, "bridge": .oturdu,
+            "house": .bilinen, "book": .bilinen,
+            "window": .yeni, "table": .yeni, "pencil": .yeni, "cat": .yeni, "bread": .yeni, "board": .yeni,
+            "lighthouse": .yeni, "ring up": .yeni, "mistake": .yeni,
         ]
         // Kurulumun listeleri brief'teki kümelerle aynı.
         #expect(OrnekVeri.tanidiklar.allSatisfy { beklenen[$0] == .tanidik })
@@ -242,7 +374,7 @@ private let natteMaandag1 = elle("""
         // Her örnek kelimenin kaydı var.
         for k in OrnekVeri.kelimeler { #expect(anlik.kayitlar[a(k.lemma)]?.fsrs != nil, "\(k.lemma)") }
 
-        let sonuk: Set<KelimeAnahtari> = Set(["raam", "tafel", "potlood", "kat", "brood", "bord"].map(a))
+        let sonuk: Set<KelimeAnahtari> = Set(["window", "table", "pencil", "cat", "bread", "board"].map(a))
         #expect(Set(OrnekVeri.sonukler.map(a)) == sonuk)
         let koy = kasabaKelimeleri(kelimeler, sonukler: [])
         let lambalar = try await defter.aksamLambalari(koydekiler: Set(koy.map(\.anahtar)))
@@ -274,7 +406,7 @@ private let natteMaandag1 = elle("""
         try await OrnekVeri.okumaAraclariKur(depo: depo)
 
         let metin = try #require(await depo.metinler().first { $0.id == OrnekVeri.kolayMetinKimligi })
-        #expect(metin.baslik == "Hoofdstuk 3 · Lineaire formules")
+        #expect(metin.baslik == "Unit 3 · Simple Equations")
         #expect(metin.kolayGorunum == true)
         // Öbür metinler asıl sürümde kalır.
         #expect(await depo.metinler().filter { $0.kolayGorunum == true }.map(\.id) == [OrnekVeri.kolayMetinKimligi])
@@ -283,7 +415,7 @@ private let natteMaandag1 = elle("""
                                   kelimeServisi: KelimeServisi(depo: depo, gonderici: { nil },
                                                                kuyruk: CizimKuyrugu(depo: depo, gonderici: { nil })))
         let kolay = try #require(await servis.onbellekte(metin: metin, sayfa: 0))
-        #expect(kolay.metin.hasPrefix("Hoofdstuk 3 · Lineaire formules\n\n"))
+        #expect(kolay.metin.hasPrefix("Unit 3 · Simple Equations\n\n"))
         #expect(kolay.metin != metin.sayfalar[0])
         #expect(kolay.ayni == false)
         #expect(kolay.cozum.sozcukler.count == belirtecle(kolay.metin).filter(\.kelimeMi).count)
@@ -295,9 +427,7 @@ private let natteMaandag1 = elle("""
                                        kelimeSayisi: belirtecle(kolay.metin).filter(\.kelimeMi).count)
         }
 
-        // Örnek kitaplık Görev 11'de İngilizceye geçene dek Hollandacadır; İngilizce liste onun lemmalarını
-        // tanımaz. Kolaylaştırmanın indiği kelimelerden kurulan liste: hepsi tarama eşiğinin (2000) altında.
-        let siklik = SiklikListesi(metin: kolay.cozum.sozcukler.map(\.lemma).joined(separator: "\n"))
+        let siklik = try SiklikListesi.yukle(siklikYolu)
         let defter = OgrenmeDefteri(depo: depo, saat: { simdi }, takvim: takvim)
         try await defter.yukle(kelimeler: await depo.kelimeler())
         let anlik = await defter.anlik()
@@ -311,7 +441,7 @@ private let natteMaandag1 = elle("""
         #expect(kolayYuzde > asilYuzde)
     }
 
-    /// Örnek kitaplıkta "Cümleyi çevir" ağsız çalışsın: ilk metnin "regenjas" cümlesinin çevirisi önbellekte.
+    /// Örnek kitaplıkta "Cümleyi çevir" ağsız çalışsın: ilk metnin "raincoat" cümlesinin çevirisi önbellekte.
     @Test func ceviriOrnegi() async throws {
         let kok = geciciKok(); defer { try? FileManager.default.removeItem(at: kok) }
         let depo = try Depo(kok: kok)
@@ -321,23 +451,24 @@ private let natteMaandag1 = elle("""
         try await OrnekVeri.okumaAraclariKur(depo: depo)
 
         let defter = CeviriDefteri(depo: depo, gonderici: { nil })
-        #expect(await defter.onbellekte("Het regent hard, maar haar gele regenjas houdt haar droog.")
+        #expect(await defter.onbellekte("It is raining hard, but her yellow raincoat keeps her dry.")
                 == "Yağmur şiddetli yağıyor ama sarı yağmurluğu onu kuru tutuyor.")
         // Cümle örnek metnin kendisinden: sağ tıkla seçilen cümle bu anahtara düşer.
         let b = belirtecle(OrnekVeri.metinler[0].sayfalar[0])
-        let regenjas = try #require(b.firstIndex { $0.metin == "regenjas" })
+        let regenjas = try #require(b.firstIndex { $0.metin == "raincoat" })
         #expect(cumle(iceren: regenjas, belirtecler: b) == OrnekVeri.ceviriOrnegiCumle)
         #expect(paragrafCumlesi(iceren: regenjas, belirtecler: b)?.metin == OrnekVeri.ceviriOrnegiCumle)
         #expect(await defter.onbellekte(OrnekVeri.ceviriOrnegiCumle) == OrnekVeri.ceviriOrnegi)
     }
 
-    // MARK: Kalabalık köy (Görev 11, yalnız ekran görüntüsü)
+    // MARK: Kalabalık kasaba (yalnız ekran görüntüsü)
 
-    /// Örnek köyün üstüne listenin 3001. sırasından 320 kelime: de / het / fiil / sıfat sırayla,
-    /// çizimler örnek çizimlerden. İki kurulum aynı lemmaları verir.
-    @Test func kalabalikKoy() async throws {
-        let siklik = try SiklikListesi.yukle(svgKlasoru.deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("veri/siklik/en-siklik.txt"))
+    /// Örnek kasabanın üstüne 320 kelime, kasabanın bütün türleri sırayla: sayılabilir, sayılamaz ve iki türlü
+    /// isim, düzenli fiil, düzensiz fiil (mor yelken), phrasal verb (up/out/off iskeleleri), sıfat, zarf.
+    /// Tek sözcüklüler listenin 3001. sırasından; düzensiz fiiller ve phrasal verb'ler gerçek listelerden.
+    /// Çizimler örnek çizimlerden. İki kurulum aynı lemmaları verir.
+    @Test func kalabalikKasaba() async throws {
+        let siklik = try SiklikListesi.yukle(siklikYolu)
         let simdi = Date(timeIntervalSince1970: 1_765_000_000)
 
         func kur() async throws -> (ornek: [KasabaKelimesi], koy: [KasabaKelimesi], depo: Depo, kok: URL) {
@@ -352,18 +483,31 @@ private let natteMaandag1 = elle("""
         let iki = try await kur(); defer { try? FileManager.default.removeItem(at: iki.kok) }
 
         #expect(bir.koy.count == bir.ornek.count + 320)
-        for yer in [KasabaYeri.sayilabilirSira, .sayilamazSira, .liman, .pazar] {
-            #expect(bir.koy.count(where: { $0.yer == yer }) >= 80, "\(yer)")
-        }
         #expect(Set(bir.koy.map(\.lemma)) == Set(iki.koy.map(\.lemma)))
-
-        // Kalabalık kelimeler: listenin 3001. sırasından sonra, kartlı ("örnek"), türü belli, çizimi diskte.
         let ornekler = Set(bir.ornek.map(\.anahtar))
+        let yeniKasaba = bir.koy.filter { !ornekler.contains($0.anahtar) }
+        for yer in [KasabaYeri.sayilabilirSira, .sayilamazSira, .koseBasi, .pazar] {
+            #expect(yeniKasaba.count(where: { $0.yer == yer }) >= 40, "\(yer)")
+        }
+        #expect(yeniKasaba.count(where: { $0.yer == .liman }) >= 120)
+        #expect(yeniKasaba.count(where: { $0.duzensiz }) >= 40)
+        #expect(yeniKasaba.count(where: { $0.parcacik != nil }) >= 40)
+        #expect(Set(yeniKasaba.compactMap(\.parcacik)) == ["up", "out", "off"])
+        #expect(yeniKasaba.count(where: { $0.yer == .liman && !$0.duzensiz && $0.parcacik == nil }) >= 40)
+
+        // Kalabalık kelimeler: kartlı ("örnek"), türü belli, çizimi diskte; tek sözcüklüler listenin 3001.
+        // sırasından sonra, düzensizler ve phrasal'lar kendi listelerinden.
         let kelimeler = await bir.depo.kelimeler()
         let yeniler = kelimeler.values.filter { !ornekler.contains($0.id) }
         #expect(yeniler.count == 320)
         for k in yeniler {
-            #expect((siklik.sira(k.id.lemma) ?? 0) >= 3001, "\(k.id)")
+            if k.id.phrasalMi {
+                #expect(OrnekVeri.kalabalikPhrasallar.contains(k.id.lemma) && k.tur == .fiil, "\(k.id)")
+            } else if k.kart?.duzensiz == true {
+                #expect(OrnekVeri.kalabalikDuzensizler.contains(k.id.lemma) && k.tur == .fiil, "\(k.id)")
+            } else {
+                #expect((siklik.sira(k.id.lemma) ?? 0) >= 3001, "\(k.id)")
+            }
             #expect(k.kart?.anlam == "örnek" && k.turBelli == true, "\(k.id)")
             let cizim = try #require(k.guncelCizim, "\(k.id)")
             #expect(await bir.depo.svgOku(cizim.dosya) != nil, "\(cizim.dosya)")
@@ -398,7 +542,10 @@ private let natteMaandag1 = elle("""
         #expect(await defter.hazirKareler().count == 4)
         #expect(h.altyaziCozumu != nil)
         // Tuvaldeki hikâye; gün ve oluşturma kurulumdan.
-        #expect(h.id == OrnekVeri.ornekHikaye.id && h.baslik == "Ayşe en de vergelijking")
+        #expect(h.id == OrnekVeri.ornekHikaye.id && h.baslik == "Ayşe Finds the Mistake")
+        #expect(h.altyaziCozumu == (try OrnekVeri.hikayeCozumu()))
+        // Altyazılar A2–B1, en çok 18 sözcük (§5.9).
+        #expect(h.kareler.allSatisfy { belirtecle($0.en).filter(\.kelimeMi).count <= 18 })
         #expect(h.kareler == OrnekVeri.ornekHikaye.kareler && h.okundu == nil && h.pencere == 7)
         #expect(h.gun == Zamanlayici.gun(simdi, takvim: takvim) && h.olusturma == simdi)
         // Hikâyenin kelimelerinin hepsi örnek kelimelerden (çizimli, kartlı).
@@ -422,13 +569,16 @@ private let natteMaandag1 = elle("""
         let gruplar = altyaziParcalari(h, kelimeler: kelimeler,
                                        destek: { hikayeDestegi(anlik.durum($0.id, siklik: nil)) })
         let resimliler = gruplar.joined().filter { $0.resim != nil }
-        #expect(Set(resimliler.compactMap { $0.anahtar?.lemma }) == [
-            "fietsen", "regenjas", "bord", "vergelijking", "durven", "leraar", "krijt", "kat", "oplossen", "opbellen",
+        #expect(Set(resimliler.compactMap { $0.anahtar?.lemma }) == Set(h.kelimeler.map(\.lemma)))
+        #expect(Set(h.kelimeler.map(\.lemma)) == [
+            "ride", "bicycle", "raincoat", "board", "teacher", "pick up", "chalk", "cat", "mistake", "ring up",
         ])
         #expect(resimliler.allSatisfy { $0.resimBoyutu == ResimDestegi.hikaye.boyut })
-        // "belt … op": parçacık 4. karede, ayrık ve resimsiz.
-        let op = try #require(gruplar[3].last { $0.kelimeMi && $0.metin == "op" })
-        #expect(op.ayrikParcacik == true && op.resim == nil && op.anahtar?.lemma == "opbellen")
+        // "rings … up": parçacık 4. karede, ayrık ve resimsiz; 3. karede "picks … up" da öyle.
+        let up = try #require(gruplar[3].last { $0.kelimeMi && $0.metin == "up" })
+        #expect(up.ayrikParcacik == true && up.resim == nil && up.anahtar?.lemma == "ring up")
+        let up3 = try #require(gruplar[2].last { $0.kelimeMi && $0.metin == "up" })
+        #expect(up3.ayrikParcacik == true && up3.resim == nil && up3.anahtar?.lemma == "pick up")
     }
 
     @Test func ornekHikayeBekliyor() async throws {
@@ -456,6 +606,23 @@ private let natteMaandag1 = elle("""
         }
     }
 
+    /// Bütün örnek çizimler (kelime, parça simgesi, kare) uygulamanın SVG temizleyicisinden geçer, kelime ve
+    /// parçalar kare (512×512), hikâye kareleri yatay; renkler yalnız sabit tarzın paletinden, yazı ve gradyan yok.
+    @Test func ornekCizimlerTemizVeTarzda() throws {
+        let palet: Set<String> = ["#F4EFE6", "#FFD166", "#EF8354", "#4F9D69", "#5DA9E9", "#C7B8EA", "#FFFFFF", "#23302A"]
+        let adlar = svgAdlari()
+        #expect(adlar.count >= 50)
+        for ad in adlar {
+            let svg = try String(contentsOf: svgKlasoru.appendingPathComponent("\(ad).svg"), encoding: .utf8)
+            let temiz = try svgTemizle(svg)
+            let oran = CizimIstemi.viewBoxOrani(temiz)
+            #expect(oran == (ad.hasPrefix("panel") ? 512.0 / 384.0 : 1.0), "\(ad)")
+            let renkler = svg.matches(of: /(?:fill|stroke)="([^"]*)"/).map { String($0.output.1).uppercased() }
+            #expect(!renkler.isEmpty && Set(renkler).isSubset(of: palet.union(["NONE"])), "\(ad)")
+            #expect(!svg.contains("<text") && !svg.contains("Gradient") && !svg.contains("style="), "\(ad)")
+        }
+    }
+
     @Test func eksikKareHatadir() async throws {
         let kok = geciciKok(); defer { try? FileManager.default.removeItem(at: kok) }
         let bos = geciciKok(); try FileManager.default.createDirectory(at: bos, withIntermediateDirectories: true)
@@ -469,7 +636,7 @@ private let natteMaandag1 = elle("""
 
     @Test func resimsizMetninKelimeleriCizimsiz() async throws {
         let son = try #require(OrnekVeri.metinler.last { $0.kaynak != .epub })
-        #expect(son.baslik == "Weerbericht voor het weekend")
+        #expect(son.baslik == "Weather for the weekend")
         let lemmalar = Set(OrnekVeri.kelimeler.map(\.lemma))
         let c = try OrnekVeri.cozum(son, sayfa: 0)
         #expect(c.sozcukler.allSatisfy { !lemmalar.contains($0.lemma) })

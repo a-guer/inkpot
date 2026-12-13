@@ -1,14 +1,14 @@
 import Foundation
 
-/// `--ornek` için örnek kitaplık: tuvaldeki altı metin ("Een natte maandag" başta), resimsiz bir
-/// metin, üç bölümlü bir e-kitap ("Ayşes week"), sayfa çözümleri, kartlı kelime kayıtları ve
-/// `docs/tasarim/ornek-svg/` çizimleri.
+/// `--ornek` için örnek kitaplık (§5.10): tuvaldeki altı özgün İngilizce metin ("A Rainy Monday" başta),
+/// resimsiz bir metin, üç bölümlü bir e-kitap ("Ayşe’s Week"), sayfa çözümleri, kartlı kelime kayıtları ve
+/// `docs/tasarim/ornek-svg/` çizimleri (`scripts/ornek-ciz.py` ile uygulamanın çizim istemiyle bir kez çizildi).
 /// Ağ kullanılmaz: çözümler aşağıdaki sözlükten kurulur, çizimler verilen klasörden kopyalanır.
 public enum OrnekVeri {
     public enum Hata: Error, Equatable, Sendable {
         /// Sözlükte olmayan sözcük (küçük harfle).
         case cozumsuz(String)
-        /// Ayrılabilen fiil ya da parçacığı sayfada bulunamadı.
+        /// Phrasal verb'ün fiili ya da parçacığı sayfada bulunamadı.
         case ayrikYok(String)
         /// Çizim klasöründe olmayan SVG (uzantısız ad).
         case svgYok(String)
@@ -16,24 +16,27 @@ public enum OrnekVeri {
         case metinYok(String)
     }
 
-    /// Sözlük girdisi: bir yüzey biçiminin lemması, türü ve (isimse) artikeli.
+    /// Sözlük girdisi: bir yüzey biçiminin lemması, türü, (isimse) sayılabilirliği ve (fiilse) düzensizliği.
     public struct Giris: Equatable, Sendable {
         public var lemma: String
         public var tur: SozcukTuru
         public var sayilabilirlik: Sayilabilirlik?
+        public var duzensiz: Bool = false
         public var bagli: Int?
     }
 
-    /// Ayrılabilen fiil: sayfada `fiil` yüzeyinin `kacinci` geçişi, ondan sonraki ilk `parcacik`
-    /// ile bağlanır; ikisi de `lemma`yı alır (ör. "staat … op" → opstaan).
+    /// Phrasal verb: sayfada `fiil` yüzeyinin `kacinci` geçişi, ondan sonraki ilk `parcacik` ile bağlanır;
+    /// ikisi de `lemma`yı ve düzensizliği alır ("picks the chalk up" → pick up; bitişik "stands up" da öyle).
     public struct Ayrik: Equatable, Sendable {
         public var fiil: String
         public var kacinci: Int
         public var parcacik: String
         public var lemma: String
+        public var duzensiz: Bool
 
-        public init(fiil: String, kacinci: Int = 1, parcacik: String, lemma: String) {
+        public init(fiil: String, kacinci: Int = 1, parcacik: String, lemma: String, duzensiz: Bool = false) {
             self.fiil = fiil; self.kacinci = kacinci; self.parcacik = parcacik; self.lemma = lemma
+            self.duzensiz = duzensiz
         }
     }
 
@@ -44,7 +47,7 @@ public enum OrnekVeri {
         /// Eklenme: kurulum anından bu kadar saniye önce.
         public let once: TimeInterval
         public let sayfalar: [String]
-        /// Sayfa başına ayrılabilen fiiller.
+        /// Sayfa başına phrasal verb'ler.
         public let ayrik: [[Ayrik]]
         /// E-kitabın bölümleri (`Metin.bolumler`); bölümsüz metinlerde nil.
         public var bolumler: [MetinBolumu]? = nil
@@ -60,7 +63,8 @@ public enum OrnekVeri {
 
     // MARK: Çözüm
 
-    /// "yüzey>lemma:tür[:artikel]" ya da yüzey lemmayla aynıysa "lemma:tür[:artikel]"; boşlukla ayrılır.
+    /// "yüzey>lemma:tür[:ek]" ya da yüzey lemmayla aynıysa "lemma:tür[:ek]"; boşlukla ayrılır. Ek isimde
+    /// sayılabilirlik (c, u, cu), fiilde "d" (düzensiz). Lemmadaki "_" boşluktur (can’t → can not).
     public static func sozluk(_ tanim: String) -> [String: Giris] {
         var s: [String: Giris] = [:]
         for g in tanim.split(whereSeparator: \.isWhitespace) {
@@ -69,12 +73,15 @@ public enum OrnekVeri {
             let p = geri.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
             guard p.count >= 2, let tur = SozcukTuru(rawValue: p[1]) else { continue }
             let yuzey = ok.count == 2 ? ok[0] : p[0]
-            s[yuzey] = Giris(lemma: p[0], tur: tur, sayilabilirlik: p.count > 2 ? Sayilabilirlik(rawValue: p[2]) ?? (["de", "het"].contains(p[2]) ? .c : nil) : nil, bagli: nil)
+            let ek = p.count > 2 ? p[2] : ""
+            s[yuzey] = Giris(lemma: p[0].replacingOccurrences(of: "_", with: " "), tur: tur,
+                             sayilabilirlik: tur == .isim ? Sayilabilirlik(rawValue: ek) : nil,
+                             duzensiz: tur == .fiil && ek == "d", bagli: nil)
         }
         return s
     }
 
-    /// Sayfayı belirteçlere böler ve her sözcüğü (önce ayrılabilen fiiller, sonra sözlük) çözer.
+    /// Sayfayı belirteçlere böler ve her sözcüğü (önce phrasal verb'ler, sonra sözlük) çözer.
     /// `i`, gerçek çözümleyicideki gibi yalnız sözcük belirteçleri arasındaki sıradır.
     public static func cozum(_ sayfa: String, sozluk: [String: Giris], ayrik: [Ayrik] = []) throws -> SayfaCozumu {
         let sozcukler = belirtecle(sayfa).filter(\.kelimeMi).map { $0.metin.lowercased() }
@@ -86,12 +93,13 @@ public enum OrnekVeri {
             guard let p = sozcukler.indices.first(where: { $0 > f && sozcukler[$0] == a.parcacik }) else {
                 throw Hata.ayrikYok(a.fiil)
             }
-            ozel[f] = Giris(lemma: a.lemma, tur: .fiil, sayilabilirlik: nil, bagli: p)
-            ozel[p] = Giris(lemma: a.lemma, tur: .fiil, sayilabilirlik: nil, bagli: nil)
+            ozel[f] = Giris(lemma: a.lemma, tur: .fiil, sayilabilirlik: nil, duzensiz: a.duzensiz, bagli: p)
+            ozel[p] = Giris(lemma: a.lemma, tur: .fiil, sayilabilirlik: nil, duzensiz: a.duzensiz, bagli: nil)
         }
         return SayfaCozumu(sozcukler: try sozcukler.enumerated().map { i, s in
             guard let g = ozel[i] ?? sozluk[s] else { throw Hata.cozumsuz(s) }
-            return SozcukCozumu(i: i, lemma: g.lemma, tur: g.tur, sayilabilirlik: g.sayilabilirlik, duzensiz: false, anlamNo: 1, bagli: g.bagli)
+            return SozcukCozumu(i: i, lemma: g.lemma, tur: g.tur, sayilabilirlik: g.sayilabilirlik, duzensiz: g.duzensiz,
+                                anlamNo: 1, bagli: g.bagli)
         })
     }
 
@@ -135,13 +143,18 @@ public enum OrnekVeri {
         }
     }
 
+
     // MARK: Öğrenme örneği (Görev 10)
 
+    /// Örnek taramanın eşiği: bu sıraya kadarki sık kelimeler bilinen sayılır (resimsiz). Eşiğin üstündeki her
+    /// içerik sözcüğünün örnek kartı ve çizimi vardır.
+    public static let taramaEsigi = 2000
+
     /// Bu akşam sönük (sırası gelmiş, bu akşamın seçimi): tuvaldeki yürüyüş listesi.
-    static let sonukler = ["raam", "tafel", "potlood", "kat", "brood", "bord"]
-    static let tanidiklar = ["fiets", "regenjas", "leraar"]
-    static let oturanlar = ["krijt", "brug"]
-    static let bilinenler = ["huis", "boek"]
+    static let sonukler = ["window", "table", "pencil", "cat", "bread", "board"]
+    static let tanidiklar = ["bicycle", "raincoat", "teacher"]
+    static let oturanlar = ["chalk", "bridge"]
+    static let bilinenler = ["house", "book"]
 
     /// `kur`'dan sonra: `ogrenme.json`, `tarama.json` (tahmin 3200, eşik 2000) ve `aksam.json`'u yazar.
     /// Her örnek kelimenin kaydı var; durumlar FSRS'in zamanında `iyi` çizelgesiyle kurulur (K2):
@@ -178,7 +191,7 @@ public enum OrnekVeri {
         // R2-19 sırası: önce geçmiş, sonra özetler.
         try await depo.dosyaKaydet(try kodlayici.encode(OgrenmeDosyasi(kayitlar: kayitlar)), .ogrenme)
         try await depo.dosyaKaydet(try kodlayici.encode(
-            TaramaSonucu(tarih: simdi, tahmin: 3200, esik: 2000, bilinenler: [], atlandi: false)), .tarama)
+            TaramaSonucu(tarih: simdi, tahmin: 3200, esik: taramaEsigi, bilinenler: [], atlandi: false)), .tarama)
         try await depo.dosyaKaydet(try kodlayici.encode(AksamOzeti(
             gun: Zamanlayici.gun(simdi, takvim: takvim),
             secilenler: sonukler.map { KelimeAnahtari(lemma: $0, anlamNo: 1) }, yakilanlar: [])), .aksam)
@@ -186,26 +199,26 @@ public enum OrnekVeri {
 
     // MARK: Okuma araçları örneği (Plan 3)
 
-    /// Kolay sürümüyle gelen örnek metin: "Hoofdstuk 3 · Lineaire formules" (Kitaplık'ta "Asıl / Kolay"
-    /// seçimi, Oku'da kolay metin).
+    /// Kolay sürümüyle gelen örnek metin: "Unit 3 · Simple Equations" (Kitaplık'ta "Asıl / Kolay" seçimi, Oku'da
+    /// kolay metin).
     public static let kolayMetinKimligi = kimlik(2)
 
     /// `kolayMetinKimligi` metninin 0. sayfasının elle yazılmış kolay sürümü (K4): başlık paragrafı aynen,
-    /// paragraf düzeni aynı, gövde okurun bildiği sık kelimelerle sade. Anlam için şart olan "vergelijking"
-    /// ve "weegschaal" kalır.
+    /// paragraf düzeni aynı, gövde okurun bildiği sık kelimelerle sade. Anlam için şart olan "equation" ve
+    /// "seesaw" kalır.
     static let kolaySayfasi = """
-        Hoofdstuk 3 · Lineaire formules
+        Unit 3 · Simple Equations
 
-        Een vergelijking is net als een weegschaal. Links en rechts zijn even zwaar.
+        An equation is like a seesaw. The left and the right are just as heavy.
 
-        Pak een stuk krijt en schrijf de vergelijking op het bord. Doe links en rechts hetzelfde. Dan blijven de twee kanten gelijk.
+        Take a pencil and write the equation on the board. Do the same thing on the left and on the right. Then the two sides stay the same.
 
-        Zo vind je stap voor stap het antwoord.
+        So you find the answer step by step.
         """
 
-    /// Örnek kitaplığın önbellekteki cümle çevirisi (K6): ilk metnin "regenjas" cümlesi. "Cümleyi çevir"
+    /// Örnek kitaplığın önbellekteki cümle çevirisi (K6): ilk metnin "raincoat" cümlesi. "Cümleyi çevir"
     /// örnek kitaplıkta ağsız bununla çalışır; ekran görüntüsünün hazır baloncuğu da bunu gösterir.
-    public static let ceviriOrnegiCumle = "Het regent hard, maar haar gele regenjas houdt haar droog."
+    public static let ceviriOrnegiCumle = "It is raining hard, but her yellow raincoat keeps her dry."
     public static let ceviriOrnegi = "Yağmur şiddetli yağıyor ama sarı yağmurluğu onu kuru tutuyor."
 
     /// `kur` ve `ogrenmeKur`'dan sonra: örnek ders kitabı sayfasının kolay sürümünü (çözümüyle) önbelleğe
@@ -214,7 +227,7 @@ public enum OrnekVeri {
     public static func okumaAraclariKur(depo: Depo, simdi: Date = Date()) async throws {
         guard var metin = await depo.metinler().first(where: { $0.id == kolayMetinKimligi }),
               let asil = metin.sayfalar.first else {
-            throw Hata.metinYok("Hoofdstuk 3 · Lineaire formules")
+            throw Hata.metinYok("Unit 3 · Simple Equations")
         }
         let kolay = KolaySayfa(asilOzet: ozetMetni(kararliOzet(asil)), istemSurumu: KolayIstemi.surum,
                                metin: kolaySayfasi, cozum: try cozum(kolaySayfasi, sozluk: genelSozluk),
@@ -228,28 +241,36 @@ public enum OrnekVeri {
 
     // MARK: Örnek hikâye (Plan 4)
 
-    /// Tuvaldeki hikâye ("Ayşe en de vergelijking"): kareleri `panel1…4.svg`, kelimeleri örnek kelimelerden.
-    /// `gun`, `olusturma` ve `altyaziCozumu` `hikayeKur`'da verilir; burada yer tutucudur.
+    /// Tuvaldeki hikâye ("Ayşe Finds the Mistake"; §5.9: sahil kasabasına yeni taşınmış Ayşe): kareleri
+    /// `panel1…4.svg`, kelimeleri örnek kelimelerden. `gun`, `olusturma` ve `altyaziCozumu` `hikayeKur`'da
+    /// verilir; burada yer tutucudur.
     public static let ornekHikaye = Hikaye(
         id: kimlik(90), gun: "", olusturma: Date(timeIntervalSince1970: 0),
-        baslik: "Ayşe en de vergelijking", baslikTr: "Ayşe ve denklem",
+        baslik: "Ayşe Finds the Mistake", baslikTr: "Ayşe hatayı buluyor",
         kareler: [
-            HikayeKaresi(en: "Het regent. Ayşe fietst in haar gele regenjas naar school.",
-                         tr: "Yağmur yağıyor. Ayşe sarı yağmurluğuyla bisikletle okula gidiyor.",
-                         sahne: "Yağmurda sarı yağmurluklu Ayşe bisikletle okula gidiyor."),
-            HikayeKaresi(en: "Op het bord staat een vergelijking. „Wie durft?” vraagt de leraar.",
-                         tr: "Tahtada bir denklem var. “Kim cesaret eder?” diye soruyor öğretmen.",
-                         sahne: "Sınıfta tahtada terazi biçiminde bir denklem; öğretmen gösteriyor, Ayşe parmak kaldırıyor."),
-            HikayeKaresi(en: "Ayşe pakt het krijt. De kat denkt: is zij een genie?",
+            HikayeKaresi(en: "It is raining. Ayşe rides her bicycle to her English class in her yellow raincoat.",
+                         tr: "Yağmur yağıyor. Ayşe sarı yağmurluğuyla bisikletine binip İngilizce dersine gidiyor.",
+                         sahne: "Yağmurlu bir sahil kasabası sokağında sarı yağmurluklu Ayşe bisikletle İngilizce dersine gidiyor."),
+            HikayeKaresi(en: "There is a sentence on the board. “Who wants to try?” asks the teacher.",
+                         tr: "Tahtada bir cümle var. “Kim denemek ister?” diye soruyor öğretmen.",
+                         sahne: "Sınıfta tahtada yazılı bir cümle; öğretmen elinde tebeşirle soruyor, Ayşe parmak kaldırıyor."),
+            HikayeKaresi(en: "Ayşe picks the chalk up. The cat thinks: is she a genius?",
                          tr: "Ayşe tebeşiri alıyor. Kedi düşünüyor: Bu kız bir dahi mi?",
-                         sahne: "Ayşe tahtada tebeşirle çözüyor, kedi şaşkın bakıyor."),
-            HikayeKaresi(en: "Opgelost! Na school belt Ayşe haar moeder op.",
-                         tr: "Çözüldü! Okuldan sonra Ayşe annesini arıyor.",
-                         sahne: "Ayşe okul bahçesinde telefonla annesini arıyor ve sevinçle zıplıyor."),
+                         sahne: "Ayşe tebeşiri eline alıp tahtadaki cümleyi düzeltiyor; pencere kenarındaki kedi şaşkın bakıyor."),
+            HikayeKaresi(en: "She found the mistake! After class, Ayşe rings her mother up.",
+                         tr: "Hatayı buldu! Dersten sonra Ayşe annesini telefonla arıyor.",
+                         sahne: "Ayşe okulun önünde, arkada deniz ve deniz feneri, telefonla annesini arıyor ve sevinçle zıplıyor."),
         ],
-        kelimeler: ["fietsen", "regenjas", "bord", "vergelijking", "durven", "leraar", "krijt", "kat", "oplossen",
-                    "opbellen"].map { KelimeAnahtari(lemma: $0, anlamNo: 1) },
+        kelimeler: ["ride", "bicycle", "raincoat", "board", "teacher", "pick up", "chalk", "cat", "mistake",
+                    "ring up"].map { KelimeAnahtari(lemma: $0, anlamNo: 1) },
         pencere: HikayeKurali.yakinGun)
+
+    /// Örnek hikâyenin altyazı çözümü (sözlükten; "picks … up" ve "rings … up" ayrık).
+    public static func hikayeCozumu() throws -> SayfaCozumu {
+        try cozum(altyaziMetni(ornekHikaye), sozluk: genelSozluk,
+                  ayrik: [Ayrik(fiil: "picks", parcacik: "up", lemma: "pick up"),
+                          Ayrik(fiil: "rings", parcacik: "up", lemma: "ring up", duzensiz: true)])
+    }
 
     /// `kur`'dan sonra: örnek hikâyenin dört karesini (`panel1…4.svg`) `hikayeKaresiYolu`'na, hikâyeyi
     /// (altyazı çözümü sözlükten, bugünün günüyle) `hikaye.json`'a yazar. Okunmamıştır: kenar çubuğunda
@@ -263,8 +284,7 @@ public enum OrnekVeri {
             return metin
         }
         var h = ornekHikaye
-        h.altyaziCozumu = try cozum(altyaziMetni(h), sozluk: genelSozluk,
-                                    ayrik: [Ayrik(fiil: "belt", parcacik: "op", lemma: "opbellen")])
+        h.altyaziCozumu = try hikayeCozumu()
         h.gun = Zamanlayici.gun(simdi, takvim: takvim)
         h.olusturma = simdi
         for (i, svg) in kareler.enumerated() {
@@ -273,35 +293,88 @@ public enum OrnekVeri {
         try await depo.dosyaKaydet(try Depo.kodlayici().encode(HikayeDosyasi(gecerli: h)), .hikaye)
     }
 
-    // MARK: Kalabalık köy (Görev 11)
+    // MARK: Kalabalık kasaba (ekran görüntüsü)
 
-    /// Kalabalık kelimelerin sıklık listesindeki başlangıç sırası.
+    /// Kalabalık tek sözcüklü kelimelerin sıklık listesindeki başlangıç sırası.
     static let kalabalikBaslangici = 3001
-    /// Sırayla yerleştirilen türler: de yakası, het yakası, kanal, pazar.
-    private static let kalabalikTurleri: [(SozcukTuru, Sayilabilirlik?)] = [(.isim, .c), (.isim, .u), (.fiil, nil), (.sifat, nil)]
 
-    /// `--ornek-kalabalik <n>` (yalnız ekran görüntüsü): `kur`'dan sonra listenin 3001. sırasından
-    /// başlayan `sayi` kelimeyi sırayla de isim / het isim / fiil / sıfat olarak ekler (kart anlamı
-    /// "örnek", türü belli). Çizimler depodaki örnek çizimlerden sırayla paylaşılır; `eklenme` dakika
-    /// arayla geriye gider (örnek köy önde kalır). Depoda zaten olan lemma atlanır.
+    /// Kalabalık kasabanın sırayla yerleştirdiği türler: kasabanın bütün yerleri ve tekne çeşitleri.
+    private enum KalabalikTuru: CaseIterable {
+        case sayilabilir, sayilamaz, fiil, sifat, ikiTurlu, duzensiz, phrasal, zarf
+    }
+
+    /// Kalabalık kasabanın gerçek düzensiz fiilleri (mor yelkenli tekneler).
+    public static let kalabalikDuzensizler = [
+        "arise", "awake", "bend", "bind", "bite", "bleed", "blow", "breed", "burst", "cling", "creep", "dig",
+        "draw", "feed", "flee", "fling", "forbid", "forgive", "freeze", "grind", "hang", "hide", "kneel", "lend",
+        "overcome", "seek", "sew", "shake", "shine", "shrink", "sink", "slide", "sling", "spin", "spit", "split",
+        "spring", "steal", "sting", "stink", "strike", "strive", "swear", "sweep", "swing", "tear", "tread",
+        "weave", "weep", "wring",
+    ]
+
+    /// Kalabalık kasabanın gerçek phrasal verb'leri; parçacıklar up / out / off sırayla (üç iskele).
+    public static let kalabalikPhrasallar = [
+        "give up", "find out", "set off", "wake up", "carry out", "turn off", "grow up", "point out", "show off",
+        "clean up", "run out", "call off", "end up", "sort out", "drop off", "fill up", "check out", "put off",
+        "look up", "figure out", "switch off", "make up", "hand out", "cut off", "catch up", "try out", "see off",
+        "set up", "leave out", "pay off", "sign up", "stand out", "log off", "speed up", "wear out", "kick off",
+        "warm up", "rule out", "cool off", "shut up", "give out", "back off", "turn up", "help out", "break off",
+        "open up", "hang out", "tell off",
+    ]
+
+    /// `--ornek-kalabalik <n>` (yalnız ekran görüntüsü): `kur`'dan sonra `sayi` kelimeyi kasabanın bütün türleriyle
+    /// sırayla ekler: sayılabilir, sayılamaz ve iki türlü isim, düzenli fiil, sıfat, zarf listenin 3001.
+    /// sırasından; düzensiz fiiller (mor yelken) ve phrasal verb'ler (up/out/off iskeleleri) gerçek listelerden.
+    /// Kart anlamı "örnek", türü belli. Çizimler depodaki örnek çizimlerden sırayla paylaşılır; `eklenme`
+    /// dakika arayla geriye gider (örnek kasaba önde kalır). Depoda zaten olan lemma atlanır.
     public static func kalabalikKur(depo: Depo, siklik: SiklikListesi, sayi: Int, simdi: Date = Date()) async throws {
         let olan = await depo.kelimeler()
         let cizimler = Array(Set(olan.values.compactMap { $0.guncelCizim?.dosya })).sorted()
         guard !cizimler.isEmpty else { throw Hata.svgYok("örnek çizimler") }
-        var n = 0
+        let turler = KalabalikTuru.allCases
         var sira = kalabalikBaslangici
-        while n < sayi, let lemma = siklik.kelime(sira: sira) {
-            sira += 1
-            let anahtar = KelimeAnahtari(lemma: lemma, anlamNo: 1)
-            guard olan[anahtar] == nil else { continue }
-            let (tur, sayilabilirlik) = kalabalikTurleri[n % kalabalikTurleri.count]
+        var duzensizler = kalabalikDuzensizler.makeIterator()
+        var phrasallar = kalabalikPhrasallar.makeIterator()
+        var eklenen = Set<String>()
+        func siradaki(_ liste: inout IndexingIterator<[String]>) -> String? {
+            while let l = liste.next() {
+                if olan[KelimeAnahtari(lemma: l, anlamNo: 1)] == nil, !eklenen.contains(l) { return l }
+            }
+            return nil
+        }
+        func siklikta() -> String? {
+            while let l = siklik.kelime(sira: sira) {
+                sira += 1
+                if olan[KelimeAnahtari(lemma: l, anlamNo: 1)] == nil, !eklenen.contains(l) { return l }
+            }
+            return nil
+        }
+        for n in 0..<sayi {
+            let tur = turler[n % turler.count]
+            let lemma: String?
+            switch tur {
+            case .duzensiz: lemma = siradaki(&duzensizler)
+            case .phrasal: lemma = siradaki(&phrasallar)
+            default: lemma = siklikta()
+            }
+            guard let lemma else { break }
+            eklenen.insert(lemma)
+            let (sozcukTuru, sayilabilirlik): (SozcukTuru, Sayilabilirlik?) = switch tur {
+            case .sayilabilir: (.isim, .c)
+            case .sayilamaz: (.isim, .u)
+            case .ikiTurlu: (.isim, .cu)
+            case .fiil, .duzensiz, .phrasal: (.fiil, nil)
+            case .sifat: (.sifat, nil)
+            case .zarf: (.zarf, nil)
+            }
             let tarih = simdi.addingTimeInterval(-Double(n + 1) * 60)
             try await depo.kaydet(KelimeKaydi(
-                id: anahtar, tur: tur, kart: KartIcerigi(anlam: "örnek", aha: "", okunus: "", sayilabilirlik: sayilabilirlik),
+                id: KelimeAnahtari(lemma: lemma, anlamNo: 1), tur: sozcukTuru,
+                kart: KartIcerigi(anlam: "örnek", aha: "", okunus: "", sayilabilirlik: sayilabilirlik,
+                                  duzensiz: tur == .duzensiz),
                 cizimler: [CizimKaydi(dosya: cizimler[n % cizimler.count], teknik: "ornek", sahne: "ornek",
                                       tarih: tarih)],
                 eklenme: tarih, turBelli: true))
-            n += 1
         }
     }
 
@@ -313,231 +386,335 @@ public enum OrnekVeri {
 
     private static let gun: TimeInterval = 86_400
 
-    /// Örnek e-kitap (Plan 4): "Ayşes week", üç bölüm (`oku-kitap*` çekimleri).
+    /// Örnek e-kitap (Plan 4): "Ayşe’s Week", üç bölüm (`oku-kitap*` çekimleri).
     public static let kitapKimligi = kimlik(8)
 
-    /// En yeni önce (Kitaplık sırası). İlk altısı tuvaldeki kitaplık; yedincisi çözümlü ama resimsiz; sonuncusu
-    /// örnek e-kitap (en eski: `oku` çekimlerinin açtığı ilk metin değişmez).
+    /// En yeni önce (Kitaplık sırası). İlk altısı tuvaldeki kitaplık (bu proje için yazılmış özgün kısa metinler,
+    /// A2–B2); yedincisi çözümlü ama resimsiz; sonuncusu örnek e-kitap (en eski: `oku` çekimlerinin açtığı
+    /// ilk metin değişmez).
     public static let metinler: [OrnekMetin] = [
-        natteMaandag,
+        yagmurluPazartesi,
         OrnekMetin(
-            id: kimlik(2), baslik: "Hoofdstuk 3 · Lineaire formules", kaynak: .dosya, once: gun,
+            id: kimlik(2), baslik: "Unit 3 · Simple Equations", kaynak: .dosya, once: gun,
             sayfalar: [
-                "Hoofdstuk 3 · Lineaire formules\n\nEen vergelijking is net een weegschaal. Wat links staat, weegt even veel als wat rechts staat.\n\nPak een potlood en schrijf de vergelijking op het bord. Doe aan beide kanten hetzelfde, dan blijft de weegschaal in balans.\n\nZo ontdek je stap voor stap de oplossing.",
+                "Unit 3 · Simple Equations\n\nAn equation is just like a seesaw. Whatever sits on the left is exactly as heavy as whatever sits on the right.\n\nTake a pencil and copy the equation from the board. If you do the same thing to both sides, the seesaw stays level.\n\nIn this way you can work out the solution step by step.",
+            ],
+            ayrik: [[Ayrik(fiil: "work", parcacik: "out", lemma: "work out")]]),
+        OrnekMetin(
+            id: kimlik(3), baslik: "Team meeting moved to Thursday", kaynak: .yapistirma, once: 2 * gun,
+            sayfalar: [
+                "Team meeting moved to Thursday\n\nHi everyone,\n\nThis week our team meeting is moving from Tuesday to Thursday at ten. The big meeting room is actually busy that day, so we will use the small room next to the kitchen. There will be coffee and cake.\n\nPlease bring your laptop and a short update on your project. The agenda is attached. If you can’t come, let me know by Wednesday afternoon.\n\nThanks,\nDaniel",
             ],
             ayrik: []),
         OrnekMetin(
-            id: kimlik(3), baslik: "Brief van school: ouderavond", kaynak: .yapistirma, once: 2 * gun,
+            id: kimlik(4), baslik: "New bridge makes the way to school safer", kaynak: .baglanti, once: 4 * gun,
             sayfalar: [
-                "Brief van school: ouderavond\n\nBeste ouders,\n\nVolgende week donderdag is er een ouderavond. De leraar vertelt dan hoe het gaat met uw kind in de klas. U kunt ook het nieuwe boek voor rekenen bekijken.\n\nWe beginnen om zeven uur in het lokaal met het grote raam, naast de ingang.\n\nMet vriendelijke groet,\nhet team van De Regenboog",
+                "New bridge makes the way to school safer\n\nSince the new bridge over the river opened last month, more and more children walk or cycle to school. The route is now much safer, says the local council.\n\n“I always drove my son to school,” one mother says. “Now he rides his bike by himself. From our house it only takes ten minutes.”\n\nThe council wants to build two more bridges.",
             ],
             ayrik: []),
         OrnekMetin(
-            id: kimlik(4), baslik: "Nieuwe brug: veiliger naar school", kaynak: .baglanti, once: 4 * gun,
+            id: kimlik(5), baslik: "At the doctor’s", kaynak: .baglanti, once: 6 * gun,
             sayfalar: [
-                "Nieuwe brug: veiliger naar school\n\nSinds de nieuwe brug over het kanaal open is, gaan steeds meer kinderen met de fiets naar school. De route is nu veel veiliger.\n\n„Vroeger bracht ik mijn zoon met de auto,” vertelt een moeder. „Nu pakt hij elke ochtend zelf zijn fiets. Van ons huis naar school is het maar tien minuten.”",
+                "At the doctor’s\n\n“Good morning. What can I do for you?”\n\n“I’ve been ill for three days. I have a fever and my head hurts.”\n\n“Please lie down on the bed for a moment, and I’ll listen to your chest.”\n\n“Should I go to hospital?”\n\n“No, that isn’t necessary. Drink plenty of water and stay at home for a few days. If you don’t feel better, call me again.”",
+            ],
+            ayrik: [[Ayrik(fiil: "lie", parcacik: "down", lemma: "lie down", duzensiz: true)]]),
+        OrnekMetin(
+            id: kimlik(6), baslik: "Chapter 1 · The Lighthouse", kaynak: .dosya, once: 12 * gun,
+            sayfalar: [
+                "Chapter 1 · The Lighthouse\n\nThe old lighthouse stood at the end of the pier, dark and silent. Nobody had climbed its stairs for years.\n\nOne windy evening Tom noticed a light at the top. He hesitated, then pushed the heavy door open. Inside, it smelled of salt and dust.\n\nHalfway up, he heard footsteps above him, and he realised that he was not alone.",
             ],
             ayrik: []),
-        OrnekMetin(
-            id: kimlik(5), baslik: "Gesprek bij de huisarts", kaynak: .dosya, once: 6 * gun,
-            sayfalar: [
-                "Gesprek bij de huisarts\n\n„Goedemorgen. Wat kan ik voor u doen?”\n\n„Ik ben al drie dagen ziek. Ik heb koorts en mijn hoofd doet pijn.”\n\n„Gaat u maar even op de tafel liggen, dan luister ik naar uw longen.”\n\n„Moet ik naar het ziekenhuis?”\n\n„Nee, dat is niet nodig. Drink veel water en blijf een paar dagen thuis. Wordt het niet beter, bel me dan op.”",
-            ],
-            ayrik: [[Ayrik(fiil: "bel", parcacik: "op", lemma: "opbellen")]]),
-        OrnekMetin(
-            id: kimlik(6), baslik: "Recept: Hollandse pannenkoeken", kaynak: .baglanti, once: 12 * gun,
-            sayfalar: [
-                "Recept: Hollandse pannenkoeken\n\nPannenkoeken zijn een feestelijk ontbijt, maar ook lekker als avondeten. Leg eerst alles op de tafel.\n\nMeng de bloem met de melk en twee eieren tot een glad beslag. Laat het beslag tien minuten rusten.\n\nBak de pannenkoeken in een hete pan met een beetje boter. Eet ze met stroop, suiker of een snee brood erbij.",
-            ],
-            ayrik: []),
-        weerbericht,
+        havaDurumu,
         ornekKitap,
     ]
 
-    private static let natteMaandag = OrnekMetin(
-        id: kimlik(1), baslik: "Een natte maandag", kaynak: .yapistirma, once: 600,
+    private static let yagmurluPazartesi = OrnekMetin(
+        id: kimlik(1), baslik: "A Rainy Monday", kaynak: .yapistirma, once: 600,
         sayfalar: [
-            "Een natte maandag\n\nOp maandagochtend fietst Ayşe naar school. Het regent hard, maar haar gele regenjas houdt haar droog.\n\nIn de klas staat een vergelijking op het bord. De leraar houdt een stuk krijt omhoog. „Wie durft?” vraagt hij.\n\nAyşe staat op, pakt het krijt en lost de vergelijking in drie stappen op. De kat van de school kijkt verbaasd toe.\n\nNa de les belt ze haar moeder op. „Ik heb hem opgelost!” roept ze.",
-            "Thuis zet haar moeder brood en thee op de tafel. Ayşe pakt een potlood en een boek, want morgen is er weer een toets.\n\nMaar ’s avonds voelt ze zich een beetje ziek. Ze kijkt door het raam naar de regen en denkt aan de kat van school.",
+            "A Rainy Monday\n\nOn Monday morning Ayşe rides her bicycle to her English class. It is raining hard, but her yellow raincoat keeps her dry.\n\nIn the classroom there is a sentence on the board. The teacher holds up a piece of chalk. “Who wants to try?” he asks.\n\nAyşe stands up, picks the chalk up and finds the mistake in two steps. The school cat watches her in surprise.\n\nAfter the lesson she rings her mother up. “I found it!” she says.",
+            "At home her mother puts bread and tea on the table. Ayşe takes off her wet raincoat and gets out a pencil and a book, because there is a test tomorrow.\n\nBut in the evening she feels a little ill. She looks through the window at the rain and thinks about the school cat.",
         ],
         ayrik: [[
-            Ayrik(fiil: "staat", kacinci: 2, parcacik: "op", lemma: "opstaan"),
-            Ayrik(fiil: "lost", parcacik: "op", lemma: "oplossen"),
-            Ayrik(fiil: "kijkt", parcacik: "toe", lemma: "toekijken"),
-            Ayrik(fiil: "belt", parcacik: "op", lemma: "opbellen"),
-        ], []])
+            Ayrik(fiil: "holds", parcacik: "up", lemma: "hold up", duzensiz: true),
+            Ayrik(fiil: "stands", parcacik: "up", lemma: "stand up", duzensiz: true),
+            Ayrik(fiil: "picks", parcacik: "up", lemma: "pick up"),
+            Ayrik(fiil: "rings", parcacik: "up", lemma: "ring up", duzensiz: true),
+        ], [
+            Ayrik(fiil: "takes", parcacik: "off", lemma: "take off", duzensiz: true),
+            Ayrik(fiil: "gets", parcacik: "out", lemma: "get out", duzensiz: true),
+        ]])
 
-    private static let weerbericht = OrnekMetin(
-        id: kimlik(7), baslik: "Weerbericht voor het weekend", kaynak: .yapistirma, once: 400 * gun,
+    private static let havaDurumu = OrnekMetin(
+        id: kimlik(7), baslik: "Weather for the weekend", kaynak: .yapistirma, once: 400 * gun,
         sayfalar: [
-            "Weerbericht voor het weekend\n\nZaterdag blijft het grijs en koud, met af en toe een bui. Zondag schijnt de zon en wordt het iets warmer. Neem voor de zekerheid toch een paraplu mee.",
+            "Weather for the weekend\n\nOn Saturday it will stay grey and cold, with the odd shower. On Sunday the sun comes out and it gets a bit warmer. Take an umbrella just in case.",
         ],
-        ayrik: [[Ayrik(fiil: "neem", parcacik: "mee", lemma: "meenemen")]])
+        ayrik: [[Ayrik(fiil: "comes", parcacik: "out", lemma: "come out", duzensiz: true)]])
 
-    /// Örnek e-kitap: sayfaları ve ayrık fiilleri "Een natte maandag"ın iki sayfasından ve "Weerbericht voor
-    /// het weekend"in sayfasından; her sayfa bir bölümün başı.
+    /// Örnek e-kitap: sayfaları ve phrasal verb'leri "A Rainy Monday"in iki sayfasından ve "Weather for the
+    /// weekend"in sayfasından; her sayfa bir bölümün başı.
     private static let ornekKitap = OrnekMetin(
-        id: kitapKimligi, baslik: "Ayşes week", kaynak: .epub, once: 500 * gun,
-        sayfalar: natteMaandag.sayfalar + weerbericht.sayfalar, ayrik: natteMaandag.ayrik + weerbericht.ayrik,
-        bolumler: [MetinBolumu(baslik: "Maandag", ilkSayfa: 0), MetinBolumu(baslik: "Thuis", ilkSayfa: 1),
-                   MetinBolumu(baslik: "Het weekend", ilkSayfa: 2)])
+        id: kitapKimligi, baslik: "Ayşe’s Week", kaynak: .epub, once: 500 * gun,
+        sayfalar: yagmurluPazartesi.sayfalar + havaDurumu.sayfalar,
+        ayrik: yagmurluPazartesi.ayrik + havaDurumu.ayrik,
+        bolumler: [MetinBolumu(baslik: "Monday", ilkSayfa: 0), MetinBolumu(baslik: "At Home", ilkSayfa: 1),
+                   MetinBolumu(baslik: "The Weekend", ilkSayfa: 2)])
 
-    /// Örnek metinlerin bütün sözcükleri (küçük harfle yüzey biçimi). Ayrılabilen fiillerin
-    /// ayrık geçişleri `OrnekMetin.ayrik`tadır.
+    /// Örnek metinlerin, kolay sayfanın ve hikâye altyazısının bütün sözcükleri (küçük harfle yüzey biçimi).
+    /// Phrasal verb'lerin geçişleri `OrnekMetin.ayrik`tadır. Lemmalar Amerikan yazımıyla (realised → realize).
     public static let genelSozluk: [String: Giris] = sozluk("""
-        een:islev natte>nat:sifat maandag:isim:de op:islev maandagochtend:isim:de fietst>fietsen:fiil
-        ayşe:ozelAd naar:islev school:isim:de het:islev regent>regenen:fiil hard:sifat maar:islev
-        haar:islev gele>geel:sifat regenjas:isim:de houdt>houden:fiil droog:sifat in:islev de:islev
-        klas:isim:de staat>staan:fiil vergelijking:isim:de bord:isim:het leraar:isim:de stuk:isim:het
-        krijt:isim:het omhoog:zarf wie:islev durft>durven:fiil vraagt>vragen:fiil hij:islev pakt>pakken:fiil
-        en:islev drie:sayi stappen>stap:isim:de kat:isim:de van:islev verbaasd:sifat na:islev les:isim:de
-        ze:islev moeder:isim:de ik:islev heb>hebben:fiil hem:islev opgelost>oplossen:fiil roept>roepen:fiil
-        thuis:zarf zet>zetten:fiil brood:isim:het thee:isim:de tafel:isim:de potlood:isim:het boek:isim:het
-        want:islev morgen:zarf is>zijn:islev er:islev weer:zarf toets:isim:de s>des:islev avonds>avond:isim:de
-        voelt>voelen:fiil zich:islev beetje:zarf ziek:sifat kijkt>kijken:fiil door:islev raam:isim:het
-        regen:isim:de denkt>denken:fiil aan:islev
+        a:islev an:islev the:islev and:islev but:islev or:islev if:islev so:islev because:islev to:islev
+        of:islev in:islev on:islev at:islev for:islev from:islev with:islev by:islev over:islev through:islev
+        about:islev after:islev since:islev as:islev than:islev there:islev it:islev its:islev he:islev
+        she:islev i:islev you:islev we:islev me:islev him:islev her:islev his:islev my:islev your:islev
+        our:islev this:islev that:islev who:islev what:islev whatever:islev nobody:islev both:islev
+        one:islev more:islev next:islev like:islev plenty:islev few:islev not:islev no:islev up:islev
+        down:islev above:islev himself:islev everyone:islev is>be:islev are>be:islev was>be:islev
+        been>be:islev be:islev will:islev can:islev should:islev had>have:islev can’t>can_not:islev
+        i’ve>i_have:islev i’ll>i_will:islev isn’t>is_not:islev don’t>do_not:islev
 
-        hoofdstuk:isim:het lineaire>lineair:sifat formules>formule:isim:de net:zarf weegschaal:isim:de
-        wat:islev links:zarf weegt>wegen:fiil even:zarf veel:zarf als:islev rechts:zarf pak>pakken:fiil
-        schrijf>schrijven:fiil doe>doen:fiil beide:islev kanten>kant:isim:de hetzelfde:islev dan:zarf
-        blijft>blijven:fiil balans:isim:de zo:zarf ontdek>ontdekken:fiil je:islev stap:isim:de voor:islev
-        oplossing:isim:de
+        monday:ozelAd ayşe:ozelAd english:ozelAd tuesday:ozelAd thursday:ozelAd wednesday:ozelAd
+        daniel:ozelAd saturday:ozelAd sunday:ozelAd tom:ozelAd two:sayi three:sayi ten:sayi
 
-        brief:isim:de ouderavond:isim:de beste>best:sifat ouders>ouder:isim:de volgende>volgend:sifat
-        week:isim:de donderdag:isim:de vertelt>vertellen:fiil hoe:islev gaat>gaan:fiil met:islev uw:islev
-        kind:isim:het u:islev kunt>kunnen:fiil ook:zarf nieuwe>nieuw:sifat rekenen:isim:het bekijken:fiil
-        we:islev beginnen:fiil om:islev zeven:sayi uur:isim:het lokaal:isim:het grote>groot:sifat
-        naast:islev ingang:isim:de vriendelijke>vriendelijk:sifat groet:isim:de team:isim:het
-        regenboog:ozelAd
+        rainy:sifat morning:isim:c rides>ride:fiil:d bicycle:isim:c class:isim:c raining>rain:fiil hard:zarf
+        yellow:sifat raincoat:isim:c keeps>keep:fiil:d dry:sifat classroom:isim:c sentence:isim:c
+        board:isim:c teacher:isim:c piece:isim:c chalk:isim:u wants>want:fiil try:fiil asks>ask:fiil
+        finds>find:fiil:d mistake:isim:c steps>step:isim:c school:isim:c cat:isim:c watches>watch:fiil
+        surprise:isim:u lesson:isim:c mother:isim:c found>find:fiil:d says>say:fiil:d
 
-        brug:isim:de veiliger>veilig:sifat sinds:islev over:islev kanaal:isim:het open:sifat gaan:fiil
-        steeds:zarf meer:zarf kinderen>kind:isim:het fiets:isim:de route:isim:de nu:zarf vroeger:zarf
-        bracht>brengen:fiil mijn:islev zoon:isim:de auto:isim:de elke>elk:islev ochtend:isim:de zelf:islev
-        zijn:islev ons:islev huis:isim:het tien:sayi minuten>minuut:isim:de
+        home:isim:c puts>put:fiil:d bread:isim:u tea:isim:cu table:isim:c wet:sifat pencil:isim:c
+        book:isim:c test:isim:c tomorrow:zarf evening:isim:c feels>feel:fiil:d little:zarf ill:sifat
+        looks>look:fiil window:isim:c rain:isim:u thinks>think:fiil:d
 
-        gesprek:isim:het bij:islev huisarts:isim:de goedemorgen:diger kan>kunnen:fiil doen:fiil
-        ben>zijn:islev al:zarf dagen>dag:isim:de koorts:isim:de hoofd:isim:het doet>doen:fiil pijn:isim:de
-        liggen:fiil luister>luisteren:fiil longen>long:isim:de moet>moeten:fiil ziekenhuis:isim:het
-        nee:islev dat:islev niet:islev nodig:sifat drink>drinken:fiil water:isim:het blijf>blijven:fiil
-        paar:islev wordt>worden:fiil beter>goed:sifat me:islev
+        unit:isim:c simple:sifat equations>equation:isim:c equation:isim:c just:zarf seesaw:isim:c
+        sits>sit:fiil:d left:isim:u exactly:zarf heavy:sifat right:isim:u take:fiil:d copy:fiil do:fiil:d
+        same:sifat thing:isim:c sides>side:isim:c stays>stay:fiil level:sifat way:isim:c solution:isim:c
+        step:isim:c write:fiil:d stay:fiil find:fiil:d answer:isim:c then:zarf
 
-        recept:isim:het hollandse>hollands:sifat pannenkoeken>pannenkoek:isim:de feestelijk:sifat
-        ontbijt:isim:het lekker:sifat avondeten:isim:het leg>leggen:fiil eerst:zarf alles:islev
-        meng>mengen:fiil bloem:isim:de melk:isim:de twee:sayi eieren>ei:isim:het tot:islev glad:sifat
-        beslag:isim:het laat>laten:fiil rusten:fiil bak>bakken:fiil hete>heet:sifat pan:isim:de
-        boter:isim:de eet>eten:fiil stroop:isim:de suiker:isim:de of:islev snee:isim:de erbij:zarf
+        team:isim:c meeting:isim:c moved>move:fiil hi:diger week:isim:c moving>move:fiil big:sifat
+        room:isim:c actually:zarf busy:sifat day:isim:c use:fiil small:sifat kitchen:isim:c coffee:isim:cu
+        cake:isim:cu please:zarf bring:fiil:d laptop:isim:c short:sifat update:isim:c project:isim:c
+        agenda:isim:c attached>attach:fiil come:fiil:d let:fiil:d know:fiil:d afternoon:isim:c thanks:diger
 
-        weerbericht:isim:het weekend:isim:het zaterdag:isim:de grijs:sifat koud:sifat af:zarf toe:zarf
-        bui:isim:de zondag:isim:de schijnt>schijnen:fiil zon:isim:de iets:zarf warmer>warm:sifat
-        zekerheid:isim:de toch:zarf paraplu:isim:de
+        new:sifat bridge:isim:c makes>make:fiil:d safer>safe:sifat river:isim:c opened>open:fiil last:sifat
+        month:isim:c children>child:isim:c walk:fiil cycle:fiil route:isim:c now:zarf much:zarf local:sifat
+        council:isim:c always:zarf drove>drive:fiil:d son:isim:c bike:isim:c house:isim:c only:zarf
+        takes>take:fiil:d minutes>minute:isim:c build:fiil:d bridges>bridge:isim:c
 
-        zwaar:sifat blijven:fiil gelijk:sifat vind>vinden:fiil antwoord:isim:het
+        doctor’s>doctor:isim:c good:sifat have:fiil:d fever:isim:c head:isim:c hurts>hurt:fiil:d
+        lie:fiil:d bed:isim:c moment:isim:c listen:fiil chest:isim:c go:fiil:d hospital:isim:c
+        necessary:sifat drink:fiil:d water:isim:u days>day:isim:c feel:fiil:d better>good:sifat
+        call:fiil again:zarf
 
-        zij:islev genie:isim:het
+        chapter:isim:c old:sifat lighthouse:isim:c stood>stand:fiil:d end:isim:c pier:isim:c dark:sifat
+        silent:sifat climbed>climb:fiil stairs>stair:isim:c years>year:isim:c windy:sifat
+        noticed>notice:fiil light:isim:c top:isim:c hesitated>hesitate:fiil pushed>push:fiil door:isim:c
+        open:sifat inside:zarf smelled>smell:fiil salt:isim:u dust:isim:u halfway:zarf heard>hear:fiil:d
+        footsteps>footstep:isim:c realised>realize:fiil alone:sifat
+
+        weather:isim:u weekend:isim:c grey>gray:sifat cold:sifat odd:sifat shower:isim:c sun:isim:c
+        gets>get:fiil:d bit:isim:c warmer>warm:sifat umbrella:isim:c case:isim:c
+
+        genius:isim:c
         """)
 
     // MARK: Kelimeler
 
-    /// Parça anahtarı → çizim adı (`parcalar/<anahtar>.svg` olarak yazılır).
+    /// Parça anahtarı → çizim adı (`parcalar/<anahtar>.svg` olarak yazılır). `parca-` önekliler yalnız parça
+    /// simgesidir; "house" kelimenin kendi çizimini paylaşır.
     public static let parcaSimgeleri: [String: String] = [
-        "ziek": "ziek", "huis": "huis", "op": "op", "bellen": "bellen", "ont": "ont", "bijt": "bijten",
+        "bi": "parca-bi", "cycle": "parca-cycle", "rain": "parca-rain", "coat": "parca-coat",
+        "light": "parca-light", "house": "house", "equ": "parca-equ", "ation": "parca-ation",
     ]
 
-    private static func isim(_ lemma: String, _ sayilabilirlik: Sayilabilirlik, cogul: String?, svg: String? = nil,
-                             _ anlam: String, aha: String, parcalar: [Parca] = [], aile: [String] = [],
-                             ornek: (String, String)) -> OrnekKelime {
-        OrnekKelime(lemma: lemma, tur: .isim, svg: svg ?? lemma, kart: KartIcerigi(
-            anlam: anlam, aha: aha, okunus: "", sayilabilirlik: sayilabilirlik, cogul: cogul, parcalar: parcalar, aile: aile,
-            ornek: Ornek(en: ornek.0, tr: ornek.1)))
+    /// Örnek kart. `kaliplar` yalnız phrasal verb'de (PhrasalBilgisi); çizim adı lemmanın kendisi (boşluk "-").
+    private static func k(_ lemma: String, _ tur: SozcukTuru, _ sayilabilirlik: Sayilabilirlik?,
+                          _ anlam: String, aha: String, ipa: String, us: String? = nil, cogul: String? = nil,
+                          bicimler: [String] = [], duzensiz: Bool = false, kaliplar: [String]? = nil,
+                          ayrilabilir: Bool = true, parcalar: [Parca] = [], aile: [String] = [],
+                          ornek: (String, String), dikkat: String? = nil) -> OrnekKelime {
+        OrnekKelime(lemma: lemma, tur: tur, svg: lemma.replacingOccurrences(of: " ", with: "-"), kart: KartIcerigi(
+            anlam: anlam, aha: aha, okunus: ipa, okunus2: us, sayilabilirlik: sayilabilirlik, cogul: cogul,
+            fiilBicimleri: bicimler, duzensiz: duzensiz,
+            phrasal: kaliplar.map { PhrasalBilgisi(ayrilabilir: ayrilabilir, kaliplar: $0) },
+            parcalar: parcalar, aile: aile, ornek: Ornek(en: ornek.0, tr: ornek.1), yanlisDost: dikkat))
     }
 
-    private static func diger(_ lemma: String, _ tur: SozcukTuru, svg: String? = nil, _ anlam: String, aha: String,
-                              parcalar: [Parca] = [], aile: [String] = [], ornek: (String, String),
-                              ayrilabilir: [String] = []) -> OrnekKelime {
-        OrnekKelime(lemma: lemma, tur: tur, svg: svg ?? lemma, kart: KartIcerigi(
-            anlam: anlam, aha: aha, okunus: "", phrasal: ayrilabilir.isEmpty ? nil : PhrasalBilgisi(ayrilabilir: true, kaliplar: ayrilabilir),
-            parcalar: parcalar, aile: aile, ornek: Ornek(en: ornek.0, tr: ornek.1)))
-    }
+    private static func p(_ anahtar: String, _ anlam: String) -> Parca { Parca(anahtar: anahtar, metin: anahtar, anlam: anlam) }
 
-    /// Çizimli ve kartlı kelimeler. ziekenhuis, fiets ve opbellen ekran görüntüsü hedefleridir
-    /// (Görev 12'deki kart içerikleriyle aynı).
+    /// Çizimli ve kartlı kelimeler: altı metinde taramanın bilmediği (eşiğin üstündeki) her içerik sözcüğü ve
+    /// öğrenme durumları, kasaba türleri, phrasal verb'ler, yanlış dostlar için seçilmiş sık kelimeler.
+    /// Ekran görüntüsü hedefleri: bicycle (parçalı isim), chalk (parçasız, sayılamaz), ring up (düzensiz,
+    /// ayrılabilir phrasal verb), cycle (tür bekleyen kart). IPA İngiliz; `us` Amerikan, farklıysa.
     public static let kelimeler: [OrnekKelime] = [
-        isim("fiets", .c, cogul: "fietsen", "bisiklet",
-             aha: "Hollanda'da herkesin bir \"fiets\"i var; resimdeki iki tekerleği hatırla.",
-             ornek: ("Mijn fiets staat voor de deur.", "Bisikletim kapının önünde duruyor.")),
-        diger("fietsen", .fiil, svg: "fiets", "bisiklete binmek",
-              aha: "\"fiets\" bisiklet; sonuna -en gelince bisikletle gitmek olur.",
-              ornek: ("Wij fietsen elke dag naar school.", "Her gün okula bisikletle gidiyoruz.")),
-        isim("regenjas", .c, cogul: "regenjassen", "yağmurluk",
-             aha: "Hollandaca yağmurluğa düz Türkçeyle \"yağmur ceketi\" der: regen + jas.",
-             ornek: ("Neem je regenjas mee, het gaat regenen.", "Yağmurluğunu yanına al, yağmur yağacak.")),
-        isim("raam", .c, cogul: "ramen", "pencere",
-             aha: "Resimdeki çerçeveli camı hatırla: raam, evin gözüdür.",
-             ornek: ("Doe het raam even open.", "Pencereyi biraz aç.")),
-        isim("kat", .c, cogul: "katten", "kedi",
-             aha: "Kısa ve keskin, İngilizcedeki \"cat\" gibi: kat.",
-             ornek: ("De kat slaapt op de bank.", "Kedi kanepede uyuyor.")),
-        isim("leraar", .c, cogul: "leraren", "öğretmen",
-             aha: "\"leren\" öğrenmek demek; leraar öğreten kişidir.",
-             ornek: ("De leraar legt de les uit.", "Öğretmen dersi anlatıyor.")),
-        isim("bord", .c, cogul: "borden", "tahta",
-             aha: "Sınıftaki yeşil tahta: bord. Aynı kelime yemek tabağı için de kullanılır.",
-             ornek: ("Schrijf je naam op het bord.", "Adını tahtaya yaz.")),
-        isim("krijt", .c, cogul: nil, "tebeşir",
-             aha: "Tahtada gıcırdayan tebeşiri düşün: krijt.",
-             ornek: ("Het krijt is bijna op.", "Tebeşir neredeyse bitti.")),
-        isim("potlood", .c, cogul: "potloden", "kurşun kalem",
-             aha: "\"lood\" kurşun demek: potlood, içi kurşunlu kalemdir.",
-             ornek: ("Mag ik je potlood even lenen?", "Kalemini biraz ödünç alabilir miyim?")),
-        diger("ziek", .sifat, "hasta",
-              aha: "Resimdeki ateşli yüzü hatırla: ziek.",
-              ornek: ("Ik ben ziek en blijf vandaag thuis.", "Hastayım, bugün evde kalıyorum.")),
-        diger("opbellen", .fiil, "telefon etmek",
-              aha: "Zili (bellen) yukarı (op) kaldır: Hollandaca telefon açmak böyle kurulur.",
-              parcalar: [Parca(anahtar: "op", metin: "op", anlam: "yukarı"),
-                         Parca(anahtar: "bellen", metin: "bellen", anlam: "zil çalmak")],
-              aile: ["opstaan", "aanbellen"],
-              ornek: ("Ik bel je morgen op.", "Seni yarın ararım."),
-              ayrilabilir: ["ik bel op", "ik belde op"]),
-        isim("ziekenhuis", .c, cogul: "ziekenhuizen", "hastane",
-             aha: "Hollandaca hastaneye düz Türkçeyle \"hastalar evi\" der. Resimdeki evi hatırla, kelime kendiliğinden gelir.",
-             parcalar: [Parca(anahtar: "ziek", metin: "zieken", anlam: "hastalar"),
-                        Parca(anahtar: "huis", metin: "huis", anlam: "ev")],
-             aile: ["huiswerk", "warenhuis", "ziekenwagen"],
-             ornek: ("Haar oma ligt al een week in het ziekenhuis.", "Büyükannesi bir haftadır hastanede yatıyor.")),
-        isim("brood", .c, cogul: "broden", "ekmek",
-             aha: "İngilizcedeki \"bread\" ile akraba: brood.",
-             ornek: ("Wij eten brood met kaas.", "Peynirli ekmek yiyoruz.")),
-        isim("vergelijking", .c, cogul: "vergelijkingen", "denklem",
-             aha: "\"gelijk\" eşit demek; vergelijking iki yanı eşitleyen şeydir.",
-             ornek: ("Los de vergelijking op.", "Denklemi çöz.")),
-        diger("durven", .fiil, "cesaret etmek",
-              aha: "Elini kaldıran çocuğu hatırla: durven, korkmadan yapmaktır.",
-              ornek: ("Durf jij het te vragen?", "Sormaya cesaretin var mı?")),
-        diger("oplossen", .fiil, "çözmek",
-              aha: "Düğümü yukarı (op) doğru gevşet (lossen): sorun çözülür.",
-              ornek: ("Zij lost de som snel op.", "Problemi hızla çözüyor."),
-              ayrilabilir: ["ik los op", "ik loste op"]),
-        isim("tafel", .c, cogul: "tafels", "masa",
-             aha: "Türkçedeki \"tabla\" ile aynı kökten: tafel.",
-             ornek: ("Het eten staat op tafel.", "Yemek masada.")),
-        isim("boek", .c, cogul: "boeken", "kitap",
-             aha: "İngilizcedeki \"book\" ile aynı kök: boek.",
-             ornek: ("Ik lees een boek over Nederland.", "Hollanda hakkında bir kitap okuyorum.")),
-        isim("brug", .c, cogul: "bruggen", "köprü",
-             aha: "İngilizcedeki \"bridge\" ile akraba: brug.",
-             ornek: ("We fietsen over de brug.", "Köprünün üstünden bisikletle geçiyoruz.")),
-        isim("huis", .c, cogul: "huizen", "ev",
-             aha: "İngilizcedeki \"house\" gibi: huis.",
-             ornek: ("Ons huis heeft een rode deur.", "Evimizin kırmızı bir kapısı var.")),
-        isim("ontbijt", .c, cogul: "ontbijten", "kahvaltı",
-             aha: "Gecenin orucundan ilk ısırıkla ayrılırsın: \"ont + bijt\".",
-             parcalar: [Parca(anahtar: "ont", metin: "ont", anlam: "ayrılma"),
-                        Parca(anahtar: "bijt", metin: "bijt", anlam: "ısırık")],
-             aile: ["ontdekken", "bijten", "ontwaken"],
-             ornek: ("Wat eet jij bij het ontbijt?", "Kahvaltıda ne yersin?")),
-        diger("ontdekken", .fiil, "keşfetmek",
-              aha: "Örtüyü (dek) kaldır (ont): altındakini keşfedersin.",
-              ornek: ("Kinderen ontdekken graag nieuwe dingen.", "Çocuklar yeni şeyler keşfetmeyi sever.")),
+        // A Rainy Monday
+        k("rainy", .sifat, nil, "yağmurlu", aha: "rain (yağmur) + -y (-lı)", ipa: "/ˈreɪni/",
+          aile: ["rain", "raincoat", "windy"],
+          ornek: ("It was a cold, rainy day.", "Soğuk, yağmurlu bir gündü.")),
+        k("ride", .fiil, nil, "(bisiklete, ata) binmek", aha: "Eski İngilizce rīdan: binip gitmek", ipa: "/raɪd/",
+          bicimler: ["rode", "ridden"], duzensiz: true, aile: ["rider", "riding"],
+          ornek: ("She rides her bike to work.", "İşe bisikletle gidiyor.")),
+        k("bicycle", .isim, .c, "bisiklet", aha: "bi (iki) + cycle (tekerlek, Yun. kyklos)",
+          ipa: "/ˈbaɪsɪkl/", cogul: "bicycles",
+          parcalar: [p("bi", "iki"), p("cycle", "çember, tekerlek")],
+          aile: ["tricycle", "motorcycle", "recycle", "bilingual"],
+          ornek: ("I go to work by bicycle.", "İşe bisikletle gidiyorum.")),
+        k("raincoat", .isim, .c, "yağmurluk", aha: "rain (yağmur) + coat (palto)", ipa: "/ˈreɪnkəʊt/",
+          us: "/ˈreɪnkoʊt/", cogul: "raincoats",
+          parcalar: [p("rain", "yağmur"), p("coat", "palto, ceket")],
+          aile: ["rainy", "overcoat", "coat hanger"],
+          ornek: ("Take your raincoat, it’s going to rain.", "Yağmurluğunu al, yağmur yağacak.")),
+        k("classroom", .isim, .c, "sınıf, derslik", aha: "class (ders, sınıf) + room (oda)",
+          ipa: "/ˈklɑːsruːm/", us: "/ˈklæsruːm/", cogul: "classrooms",
+          aile: ["class", "classmate", "bedroom"],
+          ornek: ("Our classroom is on the first floor.", "Sınıfımız birinci katta.")),
+        k("board", .isim, .c, "(yazı) tahta", aha: "İlk anlamı: düz tahta parçası", ipa: "/bɔːd/",
+          us: "/bɔːrd/", cogul: "boards", aile: ["whiteboard", "keyboard", "cardboard"],
+          ornek: ("Write your name on the board.", "Adını tahtaya yaz.")),
+        k("teacher", .isim, .c, "öğretmen", aha: "teach (öğretmek) + -er (yapan kişi)", ipa: "/ˈtiːtʃə/",
+          us: "/ˈtiːtʃər/", cogul: "teachers", aile: ["teach", "teaching"],
+          ornek: ("Our teacher explains everything twice.", "Öğretmenimiz her şeyi iki kez anlatır.")),
+        k("hold up", .fiil, nil, "havaya kaldırmak", aha: "tut (hold) + yukarı (up)", ipa: "/ˌhəʊld ˈʌp/",
+          us: "/ˌhoʊld ˈʌp/", bicimler: ["held up", "held up"], duzensiz: true,
+          kaliplar: ["hold it up", "hold up your hand"],
+          ornek: ("Hold up your hand if you know the answer.", "Cevabı biliyorsan elini kaldır.")),
+        k("chalk", .isim, .u, "tebeşir", aha: "Latince calx: kireç taşı", ipa: "/tʃɔːk/",
+          aile: ["chalky", "chalkboard"],
+          ornek: ("Can I have a piece of chalk?", "Bir parça tebeşir alabilir miyim?")),
+        k("stand up", .fiil, nil, "ayağa kalkmak", aha: "dur (stand) + yukarı (up)", ipa: "/ˌstænd ˈʌp/",
+          bicimler: ["stood up", "stood up"], duzensiz: true, kaliplar: ["stand up slowly", "everyone stood up"],
+          ayrilabilir: false,
+          ornek: ("Everyone stood up and clapped.", "Herkes ayağa kalkıp alkışladı.")),
+        k("pick up", .fiil, nil, "eline almak, yerden almak", aha: "al (pick) + yukarı (up)", ipa: "/ˌpɪk ˈʌp/",
+          bicimler: ["picked up", "picked up"], kaliplar: ["pick it up", "pick up the kids"],
+          ornek: ("She picked the pen up from the floor.", "Kalemi yerden aldı.")),
+        k("mistake", .isim, .c, "hata, yanlış", aha: "mis (yanlış) + take (al): yanlış almak",
+          ipa: "/mɪˈsteɪk/", cogul: "mistakes", aile: ["mistaken", "misunderstand", "misspell"],
+          ornek: ("Everybody makes mistakes.", "Herkes hata yapar.")),
+        k("cat", .isim, .c, "kedi", aha: "Yavrusu kitten: yavru kedi", ipa: "/kæt/", cogul: "cats",
+          aile: ["kitten", "catfish"],
+          ornek: ("The cat is sleeping on the sofa.", "Kedi kanepede uyuyor.")),
+        k("ring up", .fiil, nil, "telefonla aramak", aha: "zili çaldır (ring) + up; İngiliz dili",
+          ipa: "/ˌrɪŋ ˈʌp/", bicimler: ["rang up", "rung up"], duzensiz: true,
+          kaliplar: ["ring her up", "ring up a friend"],
+          ornek: ("I’ll ring you up tomorrow.", "Seni yarın ararım.")),
+        k("bread", .isim, .u, "ekmek", aha: "Almanca Brot ile akraba", ipa: "/bred/",
+          aile: ["breadcrumb", "breadboard"],
+          ornek: ("Would you like some bread?", "Biraz ekmek ister misin?")),
+        k("tea", .isim, .cu, "çay", aha: "Çince te’den; “çay” ise Çince cha’dan", ipa: "/tiː/",
+          aile: ["teapot", "teacup", "teaspoon"],
+          ornek: ("Two teas, please, and some milk.", "İki çay lütfen, biraz da süt.")),
+        k("table", .isim, .c, "masa", aha: "Latince tabula: tahta, levha", ipa: "/ˈteɪbl/", cogul: "tables",
+          aile: ["tablet", "timetable", "tablecloth"],
+          ornek: ("Dinner is on the table.", "Yemek masada.")),
+        k("take off", .fiil, nil, "(giysiyi) çıkarmak", aha: "al (take) + uzağa (off)", ipa: "/ˌteɪk ˈɒf/",
+          us: "/ˌteɪk ˈɔːf/", bicimler: ["took off", "taken off"], duzensiz: true,
+          kaliplar: ["take it off", "take off your shoes"],
+          ornek: ("Please take off your shoes.", "Lütfen ayakkabılarını çıkar.")),
+        k("pencil", .isim, .c, "kurşun kalem", aha: "Latince penicillus: küçük fırça", ipa: "/ˈpensl/",
+          cogul: "pencils", aile: ["pencil case", "penicillin"],
+          ornek: ("Can I borrow your pencil?", "Kalemini ödünç alabilir miyim?")),
+        k("book", .isim, .c, "kitap", aha: "Almanca Buch ile akraba", ipa: "/bʊk/", cogul: "books",
+          aile: ["notebook", "bookshop", "booking"],
+          ornek: ("I’m reading a book about England.", "İngiltere hakkında bir kitap okuyorum.")),
+        k("window", .isim, .c, "pencere", aha: "Eski Norsça: rüzgâr gözü (wind + eye)", ipa: "/ˈwɪndəʊ/",
+          us: "/ˈwɪndoʊ/", cogul: "windows", aile: ["windowsill", "shop window"],
+          ornek: ("Could you open the window, please?", "Pencereyi açar mısın lütfen?")),
+        k("ill", .sifat, nil, "hasta", aha: "sick ile aynı; İngiltere’de ill yaygın", ipa: "/ɪl/",
+          aile: ["illness"],
+          ornek: ("I feel ill, so I’m staying at home.", "Kendimi hasta hissediyorum, evde kalıyorum.")),
+        // Unit 3 · Simple Equations
+        k("equation", .isim, .c, "denklem", aha: "Latince aequare: eşitlemek", ipa: "/ɪˈkweɪʒn/",
+          cogul: "equations", parcalar: [p("equ", "eşit"), p("ation", "-ma/-me (iş adı)")],
+          aile: ["equal", "equator", "equivalent", "adequate"],
+          ornek: ("Solve the equation for x.", "Denklemi x için çöz.")),
+        k("seesaw", .isim, .c, "tahterevalli", aha: "Testere (saw) gibi ileri geri gider", ipa: "/ˈsiːsɔː/",
+          cogul: "seesaws",
+          ornek: ("The children are playing on the seesaw.", "Çocuklar tahterevallide oynuyor.")),
+        k("work out", .fiil, nil, "(sonucu) bulmak, çözmek", aha: "çalışıp sonucu dışarı (out) çıkar",
+          ipa: "/ˌwɜːk ˈaʊt/", us: "/ˌwɜːrk ˈaʊt/", bicimler: ["worked out", "worked out"],
+          kaliplar: ["work it out", "work out the answer"],
+          ornek: ("I can’t work out this puzzle.", "Bu bulmacayı çözemiyorum.")),
+        // Team meeting moved to Thursday
+        k("laptop", .isim, .c, "dizüstü bilgisayar", aha: "lap (kucak) + top (üst): kucak üstü",
+          ipa: "/ˈlæptɒp/", us: "/ˈlæptɑːp/", cogul: "laptops", aile: ["desktop", "tabletop"],
+          ornek: ("My laptop is very slow today.", "Dizüstü bilgisayarım bugün çok yavaş.")),
+        k("update", .isim, .c, "son durum, güncel bilgi", aha: "up (yukarı) + date (tarih): yenile",
+          ipa: "/ˈʌpdeɪt/", cogul: "updates", aile: ["date", "up-to-date", "outdated"],
+          ornek: ("Can you give me a quick update?", "Bana kısaca son durumu anlatır mısın?")),
+        k("agenda", .isim, .c, "gündem (toplantının)", aha: "Latince: yapılacak şeyler", ipa: "/əˈdʒendə/",
+          cogul: "agendas",
+          ornek: ("What’s on the agenda today?", "Bugün gündemde ne var?"),
+          dikkat: "“ajanda” (not defteri) değil, gündem"),
+        k("actually", .zarf, nil, "aslında, gerçekte", aha: "actual (gerçek) + -ly", ipa: "/ˈæktʃuəli/",
+          aile: ["actual", "act", "action"],
+          ornek: ("Actually, I don’t like coffee.", "Aslında kahveyi sevmem."),
+          dikkat: "“aktüel” (güncel) değil, aslında"),
+        k("coffee", .isim, .cu, "kahve", aha: "Türkçe “kahve”den, Felemenkçe yoluyla", ipa: "/ˈkɒfi/",
+          us: "/ˈkɔːfi/", aile: ["coffee shop", "coffee table"],
+          ornek: ("Would you like a coffee?", "Bir kahve ister misin?")),
+        k("cake", .isim, .cu, "kek, pasta", aha: "Eski Norsça kaka: yassı çörek", ipa: "/keɪk/",
+          aile: ["cupcake", "pancake", "cheesecake"],
+          ornek: ("Would you like a piece of cake?", "Bir dilim kek ister misin?")),
+        k("attach", .fiil, nil, "(e-postaya) eklemek, iliştirmek", aha: "Eski Fransızca: kazığa bağlamak",
+          ipa: "/əˈtætʃ/", bicimler: ["attached", "attached"], aile: ["attachment", "detach"],
+          ornek: ("I’ve attached the file to this email.", "Dosyayı bu e-postaya ekledim.")),
+        // New bridge makes the way to school safer
+        k("bridge", .isim, .c, "köprü", aha: "Almanca Brücke ile akraba", ipa: "/brɪdʒ/", cogul: "bridges",
+          aile: ["footbridge", "drawbridge"],
+          ornek: ("We walked across the bridge.", "Köprünün üstünden yürüdük.")),
+        k("house", .isim, .c, "ev", aha: "Almanca Haus ile aynı kök", ipa: "/haʊs/", cogul: "houses",
+          aile: ["household", "lighthouse", "greenhouse"],
+          ornek: ("Our house has a red door.", "Evimizin kırmızı bir kapısı var.")),
+        k("child", .isim, .c, "çocuk", aha: "children: iki eski çoğul eki üst üste", ipa: "/tʃaɪld/",
+          cogul: "children", duzensiz: true, aile: ["childhood", "childish", "grandchild"],
+          ornek: ("They have two children.", "İki çocukları var.")),
+        k("cycle", .fiil, nil, "bisiklete binmek", aha: "Yunanca kyklos: çember, tekerlek", ipa: "/ˈsaɪkl/",
+          bicimler: ["cycled", "cycled"], aile: ["bicycle", "cyclist", "recycle"],
+          ornek: ("I cycle to work every day.", "Her gün işe bisikletle gidiyorum.")),
+        k("route", .isim, .c, "güzergâh, yol", aha: "“rota” ile akraba (Lat. rupta: açılmış)", ipa: "/ruːt/",
+          us: "/ruːt, raʊt/", cogul: "routes",
+          ornek: ("Which is the fastest route to the station?", "İstasyona en hızlı yol hangisi?")),
+        // At the doctor’s
+        k("fever", .isim, .c, "ateş (hastalıkta)", aha: "Latince febris: ateş, yanma", ipa: "/ˈfiːvə/",
+          us: "/ˈfiːvər/", cogul: "fevers",
+          ornek: ("She has a high fever.", "Ateşi yüksek.")),
+        k("lie down", .fiil, nil, "uzanmak", aha: "yat (lie) + aşağı (down)", ipa: "/ˌlaɪ ˈdaʊn/",
+          bicimler: ["lay down", "lain down"], duzensiz: true, kaliplar: ["lie down on the bed", "go and lie down"],
+          ayrilabilir: false,
+          ornek: ("I need to lie down for a while.", "Biraz uzanmam lazım.")),
+        // Chapter 1 · The Lighthouse
+        k("lighthouse", .isim, .c, "deniz feneri", aha: "light (ışık) + house (ev): ışık evi",
+          ipa: "/ˈlaɪthaʊs/", cogul: "lighthouses", parcalar: [p("light", "ışık"), p("house", "ev")],
+          aile: ["flashlight", "household", "greenhouse"],
+          ornek: ("The lighthouse guides ships at night.", "Deniz feneri geceleri gemilere yol gösterir.")),
+        k("pier", .isim, .c, "iskele (denize uzanan)", aha: "İlk anlamı: köprü ayağı, sütun", ipa: "/pɪə/",
+          us: "/pɪr/", cogul: "piers",
+          ornek: ("We walked to the end of the pier.", "İskelenin ucuna kadar yürüdük.")),
+        k("windy", .sifat, nil, "rüzgârlı", aha: "wind (rüzgâr) + -y (-lı)", ipa: "/ˈwɪndi/",
+          aile: ["wind", "window", "rainy"],
+          ornek: ("It’s too windy to cycle today.", "Bugün bisiklet için hava fazla rüzgârlı.")),
+        k("stair", .isim, .c, "basamak; (çoğ.) merdiven", aha: "Çoğulu stairs: merdivenin tamamı",
+          ipa: "/steə/", us: "/ster/", cogul: "stairs", aile: ["upstairs", "downstairs", "staircase"],
+          ornek: ("She ran up the stairs.", "Merdivenleri koşarak çıktı.")),
+        k("footstep", .isim, .c, "ayak sesi, adım", aha: "foot (ayak) + step (adım)", ipa: "/ˈfʊtstep/",
+          cogul: "footsteps", aile: ["footprint", "football", "step"],
+          ornek: ("I heard footsteps in the hall.", "Koridorda ayak sesleri duydum.")),
+        k("halfway", .zarf, nil, "yarı yolda, yarısında", aha: "half (yarım) + way (yol)", ipa: "/ˌhɑːfˈweɪ/",
+          us: "/ˌhæfˈweɪ/", aile: ["half", "doorway", "motorway"],
+          ornek: ("We stopped halfway to London.", "Londra yolunun yarısında durduk.")),
+        k("hesitate", .fiil, nil, "tereddüt etmek, duraksamak", aha: "Latince haesitare: takılıp kalmak",
+          ipa: "/ˈhezɪteɪt/", bicimler: ["hesitated", "hesitated"], aile: ["hesitation", "hesitant"],
+          ornek: ("Don’t hesitate to ask me.", "Bana sormaktan çekinme.")),
+        k("chapter", .isim, .c, "bölüm (kitapta)", aha: "Latince capitulum: küçük baş", ipa: "/ˈtʃæptə/",
+          us: "/ˈtʃæptər/", cogul: "chapters", aile: ["capital", "captain"],
+          ornek: ("I read one chapter every night.", "Her gece bir bölüm okuyorum.")),
+        k("realize", .fiil, nil, "fark etmek, anlamak", aha: "real (gerçek) + -ize; İng. realise",
+          ipa: "/ˈriːəlaɪz/", bicimler: ["realized", "realized"], aile: ["real", "reality", "really"],
+          ornek: ("I didn’t realize it was so late.", "Bu kadar geç olduğunu fark etmemiştim."),
+          dikkat: "“realize etmek” (gerçekleştirmek) değil"),
+        k("salt", .isim, .u, "tuz", aha: "Latince sal: tuz; salad da buradan", ipa: "/sɔːlt/",
+          aile: ["salty", "salad", "salary"],
+          ornek: ("Could you pass the salt, please?", "Tuzu uzatır mısın lütfen?")),
     ]
 }

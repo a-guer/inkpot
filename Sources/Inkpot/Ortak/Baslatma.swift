@@ -60,7 +60,7 @@ struct Baslatma: Equatable, Sendable {
         /// Türü belli olmayan kayıt (K14, R2-6): "Tür belli olunca çizerim", yeniden çizim kapalı, kasaba
         /// satırı yok.
         case kartTurBekliyor = "kart-tur-bekliyor"
-        /// Üstten sabitlenme çiftleri: parçasız isim (fiets) ve parçalı fiil (opbellen); iskelet ve
+        /// Üstten sabitlenme çiftleri: parçasız isim (chalk) ve phrasal fiil (ring up); iskelet ve
         /// içeriğin gecikmeli geldiği hâl. Kelime iki görüntüde aynı yerde durmalı.
         case kartIskeletYalin = "kart-iskelet-yalin"
         case kartYalin = "kart-yalin"
@@ -77,7 +77,7 @@ struct Baslatma: Equatable, Sendable {
         case ilkTarama = "ilk-tarama"
         /// İlk açılış, sonuç: örnek tahmin 3200 ve kitaplıktaki ilk dört resim (bellekte).
         case ilkSonuc = "ilk-sonuc"
-        /// Oku, sesli okuma sürerken: ilk sayfanın ikinci paragrafındaki "regenjas" okunuyor, düğme
+        /// Oku, sesli okuma sürerken: ilk sayfanın ikinci paragrafındaki "raincoat" okunuyor, düğme
         /// "Duraklat" (okuma durumu bellekte, sessiz motorla).
         case okuDinle = "oku-dinle"
         /// Oku, İngilizce ses yok: Dinle'nin altında pencere içi ses rehberi açık.
@@ -89,7 +89,7 @@ struct Baslatma: Equatable, Sendable {
         case okuKolaylastiriliyor = "oku-kolaylastiriliyor"
         /// Oku, kolaylaştırma bağlantısız (bellekte zorlanır): sakin not ve "şimdi dene".
         case okuKolayBaglantisiz = "oku-kolay-baglantisiz"
-        /// Oku, "regenjas" sözcüğüne sağ tıkla "Cümleyi çevir" denmiş: örnek çeviri önbellekten hazır, cümle
+        /// Oku, "raincoat" sözcüğüne sağ tıkla "Cümleyi çevir" denmiş: örnek çeviri önbellekten hazır, cümle
         /// vurgulu (baloncuk bellekte açılır; ağa çıkılmaz).
         case okuCeviri = "oku-ceviri"
         /// Oku, çeviri baloncuğu yükleniyor: parıltılı iskelet (bellekte zorlanır).
@@ -120,8 +120,8 @@ struct Baslatma: Equatable, Sendable {
         case hikayeAyarsiz = "hikaye-ayarsiz"
         /// Hikâye, İngilizce ses yok: Dinle'nin altında pencere içi ses rehberi açık.
         case hikayeSesYok = "hikaye-ses-yok"
-        /// Oku, örnek e-kitap ("Ayşes week"): 2. bölümün ilk sayfası; araç çubuğunda başlığın altında
-        /// "Bölüm 2 / 3 · Thuis" satırı (sayfa yalnız bellekte).
+        /// Oku, örnek e-kitap ("Ayşe’s Week"): 2. bölümün ilk sayfası; araç çubuğunda başlığın altında
+        /// "Bölüm 2 / 3 · At Home" satırı (sayfa yalnız bellekte).
         case okuKitap = "oku-kitap"
         /// Oku, örnek e-kitap, bölüm listesi açık: satırın altında pencere içi cam katman (R4-17).
         case okuKitapBolumler = "oku-kitap-bolumler"
@@ -184,10 +184,10 @@ struct Baslatma: Equatable, Sendable {
         var kartKelimesi: String? {
             guard kartMi else { return nil }
             switch self {
-            case .kartParcasiz, .kartIskeletYalin, .kartYalin: return "fiets"
-            case .kartIskeletFiil, .kartFiil: return "opbellen"
-            case .kartTurBekliyor: return "fietsen"
-            default: return "ziekenhuis"
+            case .kartParcasiz, .kartIskeletYalin, .kartYalin: return "chalk"
+            case .kartIskeletFiil, .kartFiil: return "ring up"
+            case .kartTurBekliyor: return "cycle"
+            default: return "bicycle"
             }
         }
 

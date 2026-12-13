@@ -5,7 +5,7 @@
 #   Varsayılan: paket/Inkpot.app ve ekran/
 #
 # Her görüntü uygulamanın kendi ekran modudur: `--ekran <bölüm> --cikti <png>` pencereyi açar, resimler ve
-# cam oturunca PNG yazar ve çıkar. Dolu ekranlar `--ornek` ile (ağsız örnek kitaplık: "Een natte maandag"
+# cam oturunca PNG yazar ve çıkar. Dolu ekranlar `--ornek` ile (ağsız örnek kitaplık: "A Rainy Monday"
 # ve tuvaldeki öbür metinler); boş Kitaplık ve Ayarlar boş bir geçici klasörle.
 # Sonda `screencapture -x` ile tam ekran denenir (cam gerçek hâliyle); ekran kaydı izni yoksa atlanır.
 # EKRAN_FINDER=1: tam ekranda uygulama Finder'da da gösterilir (CI: Dock ve Finder simgesi).
@@ -76,7 +76,7 @@ cek oku-tamekran oku ornek --tamekran
 cek ayarlar-anahtar-reddi ayarlar bos --anahtar-reddi --koyu --ayar-bolumu baglanti
 # Örnek kitaplıkta Ayarlar her sekmede salt okunur not gösterir (gerçek ayarlara dokunulmaz).
 cek ayarlar-ornek ayarlar ornek --ayar-bolumu baglanti
-# Oku: örnek kitaplığın en yeni metni (sayfa çözümü, resimler, ayrılabilen fiiller)
+# Oku: örnek kitaplığın en yeni metni (sayfa çözümü, resimler, phrasal verb'ler)
 cek oku oku ornek
 cek oku-koyu oku ornek --koyu
 cek oku-baloncuk oku-baloncuk ornek
@@ -89,10 +89,10 @@ cek oku-26 oku ornek --yazi 26
 cek oku-sayfa2 oku ornek --sayfa 2
 cek oku-sayfa2-koyu oku ornek --sayfa 2 --koyu
 # Öğrenme durumları (Plan 2), araç çubuğunda yüzde, kenar çubuğunda Kasaba rozeti. Açıkta 2. sayfa: bilinen
-# "boek" resimsiz; koyuda 1. sayfa: 44/30/20 (oturan "krijt" 20 pt, saydam).
+# "book" resimsiz; koyuda 1. sayfa: 44/30/20 (oturan "chalk" 20 pt, saydam).
 cek oku-durumlar oku ornek --sayfa 2
 cek oku-durumlar-koyu oku ornek --koyu
-# Kelime kartı (okuyucunun üstünde): ziekenhuis = ziek + huis, fiets parçasız, opbellen parçalı fiil
+# Kelime kartı (okuyucunun üstünde): bicycle = bi + cycle, chalk parçasız (some), ring up düzensiz phrasal verb
 cek kart kart ornek
 cek kart-koyu kart ornek --koyu
 cek kart-iskelet kart-iskelet ornek
@@ -116,10 +116,10 @@ cek kasaba kasaba ornek
 cek kasaba-koyu kasaba ornek --koyu
 cek kasaba-bos kasaba bos
 cek kasaba-yurume kasaba ornek --yuruyus 3
-# Uzaktaki (k < 0,3) bir öğe: etiketi normalde gizli, fareyle üstünde görünür. Lemma örnek veriden
-# (İngilizce örnek veri gelince ona göre seçilir).
-cek kasaba-etiket kasaba ornek --kasaba-fare ontbijt
-# Kalabalık kasaba: listenin 3001. sırasından 320 kelime daha (köşeler, tekneler, pazar iskelesi); günlükte
+# Uzaktaki (k < 0,3) bir öğe: etiketi normalde gizli, fareyle üstünde görünür ("cat" evi, k ≈ 0,19).
+cek kasaba-etiket kasaba ornek --kasaba-fare cat
+# Kalabalık kasaba: 320 kelime daha, kasabanın bütün türleri (köşeler, mor yelkenli tekneler, up/out/off
+# iskeleleri, pazar; tek sözcüklüler listenin 3001. sırasından); günlükte
 # "ekran: kasaba öğe <n> kurulum <ms> ms".
 cek kasaba-kalabalik kasaba ornek --ornek-kalabalik 320 --yuruyus 40
 # Kalabalık kasabanın sonu: liman bitimi, iskelede pazar tezgâhları.
@@ -142,7 +142,7 @@ cek ilk-sonuc-koyu ilk-sonuc ornek --koyu
 # Ayarlar'ın Öğrenme sekmesi (tarama özeti, "Taramayı yeniden yap"); örnek kitaplıkta salt okunur.
 cek ayarlar-ogrenme ayarlar ornek --ayar-bolumu ogrenme
 # Dinle (Plan 3): sessiz motor (`--sesler`), okuma durumu bellekte. İlk sayfanın ikinci paragrafında
-# "regenjas" okunuyor, düğme "Duraklat"; ses yokken Dinle'nin altında pencere içi ses rehberi.
+# "raincoat" okunuyor, düğme "Duraklat"; ses yokken Dinle'nin altında pencere içi ses rehberi.
 cek oku-dinle oku-dinle ornek --sesler premium
 cek oku-dinle-koyu oku-dinle ornek --sesler premium --koyu
 cek oku-ses-yok oku-ses-yok ornek --sesler yok

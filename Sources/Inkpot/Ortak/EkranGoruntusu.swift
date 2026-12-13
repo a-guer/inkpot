@@ -38,7 +38,7 @@ enum EkranGoruntusu {
                ilk.sayfalar.indices.contains(ikinci.ilkSayfa) {
                 durum.metinler[i].sonSayfa = ikinci.ilkSayfa
             }
-            durum.oturumKelimeleri = ["fiets", "regenjas", "krijt"]
+            durum.oturumKelimeleri = ["bicycle", "raincoat", "chalk"]
                 .map { KelimeAnahtari(lemma: $0, anlamNo: 1) }
                 .filter { durum.kelimeler[$0]?.guncelCizim != nil }
             let yazi = Baslatma.simdiki.yazi ?? OkumaOlculeri.varsayilan
@@ -204,8 +204,8 @@ enum EkranGoruntusu {
             + "durum \(durum.baglantiDurumu) örnek \(durum.ornekModu)\n").utf8))
     }
 
-    /// `oku-dinle`: ilk sayfanın ikinci paragrafındaki "regenjas"tan sesli okuma başlar (sessiz motor ilk
-    /// sözcüğü bildirir): vurgu "regenjas"ta, düğme "Duraklat". Yalnız bellekte.
+    /// `oku-dinle`: ilk sayfanın ikinci paragrafındaki "raincoat"tan sesli okuma başlar (sessiz motor ilk
+    /// sözcüğü bildirir): vurgu "raincoat"ta, düğme "Duraklat". Yalnız bellekte.
     private static func dinlemeyi(durum: UygulamaDurumu) {
         guard let metin = durum.okunanMetin else {
             FileHandle.standardError.write(Data("ekran: dinle için metin yok\n".utf8))
@@ -213,7 +213,7 @@ enum EkranGoruntusu {
         }
         let sayfa = metin.sayfalar.indices.contains(metin.sonSayfa) ? metin.sonSayfa : 0
         let belirtecler = metin.sayfalar.indices.contains(sayfa) ? belirtecle(metin.sayfalar[sayfa]) : []
-        if let i = belirtecler.firstIndex(where: { $0.kelimeMi && $0.metin.lowercased() == "regenjas" }) {
+        if let i = belirtecler.firstIndex(where: { $0.kelimeMi && $0.metin.lowercased() == "raincoat" }) {
             durum.seslendirici.sayfayiOku(belirtecler, baslangic: i)
         }
         let d = durum.seslendirici.dinleme
@@ -221,7 +221,7 @@ enum EkranGoruntusu {
             + "\(d.okunan.map { belirtecler.indices.contains($0) ? belirtecler[$0].metin : "?" } ?? "yok")\n").utf8))
     }
 
-    /// `oku-ceviri*`: ilk sayfanın "regenjas" sözcüğüne sağ tıkla "Cümleyi çevir" denmiş gibi baloncuk bellekte
+    /// `oku-ceviri*`: ilk sayfanın "raincoat" sözcüğüne sağ tıkla "Cümleyi çevir" denmiş gibi baloncuk bellekte
     /// açılır. Hazır çeviri örnek önbellekten okunur (ağa gidilmez); yükleniyor ve bağlantısız durumları zorlanır.
     private static func ceviriyi(_ bolum: Baslatma.EkranBolumu, durum: UygulamaDurumu) async {
         guard let metin = durum.okunanMetin else {
@@ -230,8 +230,8 @@ enum EkranGoruntusu {
         }
         let sayfa = metin.sayfalar.indices.contains(metin.sonSayfa) ? metin.sonSayfa : 0
         let belirtecler = metin.sayfalar.indices.contains(sayfa) ? belirtecle(metin.sayfalar[sayfa]) : []
-        guard let i = belirtecler.firstIndex(where: { $0.kelimeMi && $0.metin.lowercased() == "regenjas" }) else {
-            FileHandle.standardError.write(Data("ekran: çeviri için regenjas yok\n".utf8))
+        guard let i = belirtecler.firstIndex(where: { $0.kelimeMi && $0.metin.lowercased() == "raincoat" }) else {
+            FileHandle.standardError.write(Data("ekran: çeviri için raincoat yok\n".utf8))
             return
         }
         let ceviriDurumu: AcikCeviri.Durum
