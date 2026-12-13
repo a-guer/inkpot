@@ -125,3 +125,20 @@ private let anahtar = KelimeAnahtari(lemma: "hospital", anlamNo: 1)
     let sifat = try KartIstemi.ayristir(j.replacingOccurrences(of: #""phrasal":null"#, with: #""phrasal":{"ayrilabilir":false,"kaliplar":["x"]}"#), tur: .sifat)
     #expect(sifat.phrasal == nil)
 }
+
+/// Phrasal verb biçimbirim tuğlası almaz (12b düzeltme turu): model "pick up" için parça döndürse de
+/// atılır; istem de bunu söyler. Tek sözcüklü fiilin parçaları kalır.
+@Test func phrasalParcalariAtilir() async throws {
+    let parcali = hospital.replacingOccurrences(of: #""phrasal":null"#,
+                                                with: #""phrasal":{"ayrilabilir":true,"kaliplar":["pick it up"]}"#)
+    let g = SahteGonderici([.success(parcali)])
+    let pickUp = KelimeAnahtari(lemma: "pick up", anlamNo: 1)
+    let k = try await KartIstemi.getir(anahtar: pickUp, tur: .fiil, cumle: "Pick it up.", olcun: .gb, gonderici: g)
+    #expect(k.parcalar.isEmpty)
+    #expect(k.phrasal?.kaliplar == ["pick it up"])
+    let h = SahteGonderici([.success(parcali)])
+    let tek = KelimeAnahtari(lemma: "hospitalize", anlamNo: 1)
+    let t = try await KartIstemi.getir(anahtar: tek, tur: .fiil, cumle: "x", olcun: .gb, gonderici: h)
+    #expect(t.parcalar.map(\.anahtar) == ["hospit", "al"])
+    #expect(KartIstemi.sistem.contains("Phrasal verb'lerde parcalar her zaman boş dizi"))
+}

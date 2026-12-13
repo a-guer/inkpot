@@ -11,7 +11,7 @@ public enum KartIstemi {
     - sayilabilirlik: yalnızca isimlerde "c" (sayılabilir), "u" (sayılamaz) ya da "cu" (iki türlü); diğer türlerde null. cogul: yalnızca sayılabilir isimlerde çoğul biçim (düzensizse de yaz: child → children); diğerlerinde null.
     - fiilBicimleri: yalnızca fiillerde [past, past participle] (go → ["went", "gone"]; düzenli fiilde de yaz: walk → ["walked", "walked"]); diğer türlerde boş dizi. duzensiz: yalnızca fiilde, geçmiş zaman biçimleri düzensizse true; diğerlerinde false.
     - phrasal: yalnızca phrasal verb lemmalarında (pick up, give in) {ayrilabilir (nesne araya girebiliyor mu: pick it up), kaliplar (en çok 2 örnek kalıp, örn. "pick it up", "pick up the kids")}; diğerlerinde null.
-    - parcalar: sözcük birleşik ya da ekli değilse boş dizi. Parçalar biçimbirim tuğlalarıdır: ön ekler, son ekler ve kökler (un-, -able, -ness); Latin ya da Yunan kökleri de olur (port "taşı", spect "bak"). Her parçada anahtar (biçimbirimin küçük harfli kök biçimi), metin (sözcükteki hâli) ve anlam (Türkçe).
+    - parcalar: sözcük birleşik ya da ekli değilse boş dizi. Parçalar biçimbirim tuğlalarıdır: ön ekler, son ekler ve kökler (un-, -able, -ness); Latin ya da Yunan kökleri de olur (port "taşı", spect "bak"). Her parçada anahtar (biçimbirimin küçük harfli kök biçimi), metin (sözcükteki hâli) ve anlam (Türkçe). Phrasal verb'lerde parcalar her zaman boş dizi (pick up iki sözcüktür, tuğla değil).
     - aile: en çok 4 yaygın İngilizce kelime; her biri parçalardan birini taşır. Parça yoksa aynı kökten kelimeler.
     - ornek: kısa, B1 düzeyinde bir İngilizce cümle (en) ve Türkçe çevirisi (tr); gereksizse null.
     - yanlisDost: yalnızca Türkçe konuşanı gerçekten yanıltan bir tuzak varsa, en çok 40 karakter Türkçe (örn. actually: "aslında", "aktüel" değil); yoksa null. Zorlama.
@@ -105,7 +105,12 @@ public enum KartIstemi {
 
     public static func getir(anahtar: KelimeAnahtari, tur: SozcukTuru, cumle: String,
                              olcun: Olcun, gonderici: MesajGonderici) async throws -> KartIcerigi {
-        try await bicimdeBirKezDene(gonderici: gonderici, istek: istek(anahtar: anahtar, tur: tur, cumle: cumle, olcun: olcun),
-                                    ayristir: { (m: String) throws(YZHatasi) in try ayristir(m, tur: tur) })
+        var kart = try await bicimdeBirKezDene(gonderici: gonderici,
+                                               istek: istek(anahtar: anahtar, tur: tur, cumle: cumle, olcun: olcun),
+                                               ayristir: { (m: String) throws(YZHatasi) in try ayristir(m, tur: tur) })
+        // Phrasal verb biçimbirim tuğlası almaz (istem de söyler); model yine de verirse atılır: kartın
+        // iskeleti phrasal'da parça paneline yer ayırmaz (`kurulusPaneliBeklenir`).
+        if anahtar.phrasalMi { kart.parcalar = [] }
+        return kart
     }
 }
