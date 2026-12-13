@@ -160,6 +160,11 @@ import Testing
         #expect(!CizimTarzi.kelime.contains("ziekenhuis"))
     }
 
+    @Test func sesKoprusuSatiriDuzgun() {
+        #expect(CizimTarzi.kelime.contains("\nİngilizce kelime Türkçe bir kelimeye sesçe GERÇEKTEN benziyorsa"))
+        #expect(!CizimTarzi.kelime.contains("Kelime İngilizce kelime"))
+    }
+
     /// Hikâye istemi (`HikayeIstemi`) Görev 10'da İngilizceye çevrilir; o zamana dek bu döngüde yok.
     @Test func istemlerdeHollandacaYok() {
         let istekler: [MesajIstegi] = [

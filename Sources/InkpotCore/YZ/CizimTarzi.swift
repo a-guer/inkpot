@@ -11,7 +11,7 @@ public enum CizimTarzi {
     - "nesne": somut isim -> nesnenin kendisi, küçük bir bağlam içinde.
     - "hareket": fiil -> eylemi yapan figür; phrasal verb'de (give up, pick out, break off) parçacığın yönünü belirgin bir okla göster (up = yukarı, out = dışarı, off = kopma).
     - "mecaz": soyut kelime -> kökeninden gelen somut mecaz (grasp an idea = fikri elle kavramak).
-    Kelime İngilizce kelime Türkçe bir kelimeye sesçe GERÇEKTEN benziyorsa o Türkçe kelimeyi de sahneye küçük bir öğe olarak kat ("ses köprüsü"); benzemiyorsa asla zorlama, KOPRU boş kalsın.
+    İngilizce kelime Türkçe bir kelimeye sesçe GERÇEKTEN benziyorsa o Türkçe kelimeyi de sahneye küçük bir öğe olarak kat ("ses köprüsü"); benzemiyorsa asla zorlama, KOPRU boş kalsın.
 
     Çizim kuralları (hepsi zorunlu):
     - <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"> ; width/height yazma.
