@@ -5,11 +5,11 @@ import SwiftUI
 
 // MARK: - Öğe (ev, tekne, tezgâh)
 
-/// Köyde görünen tek bir öğe, kendi çerçevesinde (`KoyOgesi.x/y/genislik/yukseklik`). Bütün ölçüler
+/// Köyde görünen tek bir öğe, kendi çerçevesinde (`KasabaOgesi.x/y/genislik/yukseklik`). Bütün ölçüler
 /// öğeden gelir; burada yalnız yerleştirme ve tuvaldeki biçimler var. Sönük öğenin tamamı tuvaldeki
 /// `brightness(0.55) saturate(0.55)` ile kısılır; etiket bu süzgecin dışında kalır (okunaklı kalsın).
 struct KoyOgesiGorunumu: View {
-    let oge: KoyOgesi
+    let oge: KasabaOgesi
     /// Fare üstünde: uzaktaki öğenin etiketi de görünür.
     let uzerinde: Bool
 
@@ -35,7 +35,8 @@ struct KoyOgesiGorunumu: View {
     @ViewBuilder
     private var govde: some View {
         switch oge.tur {
-        case .ev: EvGorunumu(oge: oge, uzerinde: uzerinde)
+        // Vitrin ve köşe binası Task 9'a dek ev görünümüyle çizilir.
+        case .ev, .vitrin, .kose: EvGorunumu(oge: oge, uzerinde: uzerinde)
         case .tekne: TekneGorunumu(oge: oge, uzerinde: uzerinde)
         case .tezgah: TezgahGorunumu(oge: oge, uzerinde: uzerinde)
         }
@@ -47,7 +48,7 @@ struct KoyOgesiGorunumu: View {
 /// Kanal evi: çatı biçimli cephe (tuvaldeki `clip-path`), yakaya göre iç gölge, iki sıra iki
 /// pencere, kemerli kapı ve cephenin %22'sinden başlayan resim dairesi.
 struct EvGorunumu: View {
-    let oge: KoyOgesi
+    let oge: KasabaOgesi
     let uzerinde: Bool
 
     var body: some View {
@@ -56,7 +57,7 @@ struct EvGorunumu: View {
         let golge = min(6, g * 0.2)
         ZStack(alignment: .topLeading) {
             // Cephe ve iç gölge (`inset ∓6px 0 0 rgba(0,0,0,0.18)`: sol yakada sağda, sağ yakada solda).
-            ZStack(alignment: oge.sagYaka ? .leading : .trailing) {
+            ZStack(alignment: oge.sagSira ? .leading : .trailing) {
                 sekil.fill(GeceRenkleri.cepheler[oge.renk % GeceRenkleri.cepheler.count])
                 Rectangle().fill(Color.black.opacity(0.18)).frame(width: golge)
             }
@@ -123,9 +124,9 @@ struct CatiSekli: Shape {
 // MARK: - Tekne
 
 /// Fiil teknesi: resim dairesi (3 pt `#E9DCC4` halka, amber ışık), altında yamuk gövde (iç gölge)
-/// ve su çizgisi. Çerçeve = resim ∪ gövde (`KoyDuzeni`).
+/// ve su çizgisi. Çerçeve = resim ∪ gövde (`KasabaDuzeni`).
 struct TekneGorunumu: View {
-    let oge: KoyOgesi
+    let oge: KasabaOgesi
     let uzerinde: Bool
 
     /// Su çizgisinin gövdenin altına uzaklığı ve kalınlığı (tuval: 4 + 3).
@@ -172,7 +173,7 @@ private struct GovdeSekli: Shape {
 /// Pazar tezgâhı: iki direk, çizgili tente (`#B8743E` ve krem şeritler, dilimli alt kenar), tezgâh
 /// tahtası ve en önde resim dairesi (merkezi tabandan `0,55·h` yukarıda).
 struct TezgahGorunumu: View {
-    let oge: KoyOgesi
+    let oge: KasabaOgesi
     let uzerinde: Bool
 
     var body: some View {

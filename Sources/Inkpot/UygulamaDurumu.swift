@@ -138,7 +138,7 @@ final class UygulamaDurumu {
     /// Hiç kolay sayfası olmayan metin burada yoktur (Kitaplık'ta seçim satırı görünmez).
     private(set) var kolayAnlayislari: [UUID: MetinAnlayisi] = [:]
     /// Köyde evi olan kelimeler (en yeni önce) ve köyün gece örtüsü (en çok 0,25).
-    private(set) var koy: [KoyKelimesi] = []
+    private(set) var koy: [KasabaKelimesi] = []
     private(set) var koyKaranlik: Double = 0
     /// Uzak şehirdeki kelime sayısı (`sehirSayisi`): şehrin yanan pencereleri ve kenar çubuğu toplamı.
     private(set) var koySehir = 0
@@ -1124,7 +1124,7 @@ final class UygulamaDurumu {
         anlikSirasi &+= 1
         let sira = anlikSirasi
         let kelimeler = self.kelimeler
-        let koydekiler = Set(koyKelimeleri(kelimeler, sonukler: []).map(\.anahtar))
+        let koydekiler = Set(kasabaKelimeleri(kelimeler, sonukler: []).map(\.anahtar))
         // Kapalı defter seçim yazamaz (her yenilemede aynı hatayı günlüğe dökmesin).
         if ogrenmeAcik {
             do {
@@ -1135,10 +1135,10 @@ final class UygulamaDurumu {
         }
         let yeni = await ogrenme.anlik()
         guard sira == anlikSirasi else { return yeni }
-        let yeniKoy = koyKelimeleri(kelimeler, sonukler: Set(yeni.sonukler))
-        let karanlik = koyKaranligi(sirasiGecmisOrani: sirasiGecmisOrani(anlik: yeni, koy: yeniKoy, simdi: Date(),
-                                                                         takvim: .autoupdatingCurrent))
-        let sehir = sehirSayisi(anlik: yeni, siklik: siklik, koy: yeniKoy)
+        let yeniKoy = kasabaKelimeleri(kelimeler, sonukler: Set(yeni.sonukler))
+        let karanlik = kasabaKaranligi(sirasiGecmisOrani: sirasiGecmisOrani(anlik: yeni, kasaba: yeniKoy, simdi: Date(),
+                                                                            takvim: .autoupdatingCurrent))
+        let sehir = sehirSayisi(anlik: yeni, siklik: siklik, kasaba: yeniKoy)
         // Gözlemciler yalnız gerçek değişiklikte uyanır (her sinyal ve çizimde çağrılır).
         if yeniKoy != koy { koy = yeniKoy }
         if karanlik != koyKaranlik { koyKaranlik = karanlik }

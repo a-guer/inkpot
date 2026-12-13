@@ -1,0 +1,390 @@
+import Foundation
+
+// MARK: Öğeler
+
+public enum KasabaOgesiTuru: Equatable, Sendable { case ev, vitrin, kose, tekne, tezgah }
+
+/// Sahnede çizilecek bir öğe. Ölçüler görünüm noktasıdır; çerçeve sol-üst köşeden verilir.
+public struct KasabaOgesi: Identifiable, Equatable, Sendable {
+    public let id: KelimeAnahtari
+    public let kelime: KasabaKelimesi
+    public let tur: KasabaOgesiTuru
+    public let x: Double
+    public let y: Double
+    public let genislik: Double
+    public let yukseklik: Double
+    public let resimMerkezX: Double
+    public let resimMerkezY: Double
+    public let resimCapi: Double
+    /// Perspektif ölçeği `0,72^d`.
+    public let k: Double
+    /// Çizim sırası: büyük olan önde (yakın). İsabet testinde en büyük `z` kazanır.
+    public let z: Int
+    public let saydamlik: Double
+    /// `k ≥ 0,3`: etiket hep görünür; uzaktakinde yalnız fareyle üstüne gelince.
+    public let etiketHepGorunur: Bool
+    /// Çatı biçimi (0…3, kelimeye kararlı).
+    public let cati: Int
+    /// Cephe rengi (tuvaldeki 9 renkten biri).
+    public let renk: Int
+    /// Sağ sıradaki öğe (vitrin; ev geometrisinin aynası).
+    public let sagSira: Bool
+    /// Teknenin iskelesi: phrasal verb'ün parçacığı (direkteki bayrak); diğer öğelerde ve iskelesiz teknede nil.
+    public let iskele: String?
+    /// Düzensiz fiilin teknesi: yelken mor.
+    public let morYelken: Bool
+
+    /// Nokta çerçevenin ya da resim dairesinin içinde mi.
+    public func icerir(x px: Double, y py: Double) -> Bool {
+        if px >= x, px <= x + genislik, py >= y, py <= y + yukseklik { return true }
+        let dx = px - resimMerkezX, dy = py - resimMerkezY, r = resimCapi / 2
+        return dx * dx + dy * dy <= r * r
+    }
+}
+
+public struct KasabaSayilari: Equatable, Sendable {
+    public let sayilabilir: Int
+    public let sayilamaz: Int
+    public let kose: Int
+    public let tekne: Int
+    public let tezgah: Int
+
+    public init(sayilabilir: Int, sayilamaz: Int, kose: Int, tekne: Int, tezgah: Int) {
+        self.sayilabilir = sayilabilir; self.sayilamaz = sayilamaz; self.kose = kose
+        self.tekne = tekne; self.tezgah = tezgah
+    }
+}
+
+// MARK: Yerleşim (K9, R2-15, §5.5)
+
+/// Perspektifte uzaklaşan kasaba caddesi, sonunda liman, en sonda pazar. En yeni kelime en yakındır;
+/// ölçek `k = 0,72^d`, derinlik `d = konum − yürüyüş`.
+///
+/// - **Cadde**: derinlik adımı 1. Her adım ya bir sıra adımıdır (sol sıra sayılabilir isim evi, sağ sıra
+///   sayılamaz isim vitrini, aynı derinlikte) ya da bir köşe başıdır (iki türlü isim, iki sıranın
+///   arasında, `x` ortada). Sıralar sürerken köşeler 6, 12, 18… derinliklerdeki cadde kesişimlerine
+///   girer (o derinlikte sıra evi yoktur); sıralar bitince kalan köşeler ardışık derinliklere dizilir.
+///   Köşe yoksa kesişim de yoktur, sıra boşluk bırakmaz. 0. derinlik köşeye verilmez (alt kart ortada).
+/// - **Liman**: ilk tekne caddenin son derinliğinden bir tekne adımı (1,4) sonra. Aynı parçacıklı
+///   fiiller aynı iskelede ardışık (1,4 arayla); iskeleler en yeni teknelerinin sırasıyla, aralarında
+///   yarım adım (0,7) boşluk. İskelesiz fiiller (`nil`) de bir iskele gibi sıralanır.
+/// - **Pazar**: caddenin ve limanın bitiminden 1,5 sonra, dörder tezgâhlık sıralar.
+///
+/// Yalnız görünür penceredeki öğeler hesaplanır: binlerce evde de iş, görünen öğe sayısıyla orantılıdır.
+public struct KasabaDuzeni: Sendable {
+    /// Bir derinlik adımının kaydırma karşılığı (pt).
+    public static let adimYuksekligi = 140.0
+
+    static let perspektif = 0.72
+    static let pencereOn = -0.7
+    static let pencereArka = 9.8
+    static let tezgahPencereArka = 6.0
+    static let tekneAdimi = 1.4
+    static let iskeleAraligi = 0.7
+    static let koseAraligi = 6
+    static let pazarAraligi = 1.5
+    static let siraBasinaTezgah = 4
+    static let etiketEsigi = 0.3
+    static let sahneGenisligi = 1190.0
+    static let sahneYuksekligi = 900.0
+
+    private let sayilabilir: [KasabaKelimesi]
+    private let sayilamaz: [KasabaKelimesi]
+    private let koseler: [KasabaKelimesi]
+    /// İskele sırasıyla (iskele içinde en yeni önce).
+    private let tekneler: [KasabaKelimesi]
+    private let tezgahlar: [KasabaKelimesi]
+
+    /// Sıra adımı `r`'nin derinliği (sol `sayilabilir[r]` ve sağ `sayilamaz[r]` birlikte); artan.
+    private let siraDerinlikleri: [Double]
+    private let koseDerinlikleri: [Double]
+    private let tekneDerinlikleri: [Double]
+    /// Teknenin iskele ekseninden yanı: −1 sol, +1 sağ.
+    private let tekneYanlari: [Double]
+    /// Caddenin derinlik adımı sayısı (sıra adımları + köşeler + yalnız köşelerde boş 0. adım).
+    private let caddeUzunlugu: Int
+
+    /// Her dizi `eklenme` azalan (en yeni önce), eşitlikte `description` artan.
+    public init(kelimeler: [KasabaKelimesi]) {
+        let sirali = kelimeler.sorted(by: kasabaKelimesiSirasi)
+        sayilabilir = sirali.filter { $0.yer == .sayilabilirSira }
+        sayilamaz = sirali.filter { $0.yer == .sayilamazSira }
+        koseler = sirali.filter { $0.yer == .koseBasi }
+        tezgahlar = sirali.filter { $0.yer == .pazar }
+
+        // Cadde: sıra adımları ve köşeler.
+        let siraSayisi = max(sayilabilir.count, sayilamaz.count)
+        var siralar: [Double] = [], koseD: [Double] = []
+        siralar.reserveCapacity(siraSayisi); koseD.reserveCapacity(koseler.count)
+        var s = 0
+        while siralar.count < siraSayisi || koseD.count < koseler.count {
+            let siraKaldi = siralar.count < siraSayisi
+            if koseD.count < koseler.count, s > 0, !siraKaldi || s.isMultiple(of: Self.koseAraligi) {
+                koseD.append(Double(s))
+            } else if siraKaldi {
+                siralar.append(Double(s))
+            }
+            s += 1
+        }
+        siraDerinlikleri = siralar
+        koseDerinlikleri = koseD
+        caddeUzunlugu = s
+
+        // Liman: iskeleler en yeni teknelerinin sırasıyla.
+        var iskeleler: [(parcacik: String?, tekneler: [KasabaKelimesi])] = []
+        var iskeleSirasi: [String?: Int] = [:]
+        for t in sirali where t.yer == .liman {
+            if let i = iskeleSirasi[t.parcacik] {
+                iskeleler[i].tekneler.append(t)
+            } else {
+                iskeleSirasi[t.parcacik] = iskeleler.count
+                iskeleler.append((t.parcacik, [t]))
+            }
+        }
+        var tek: [KasabaKelimesi] = [], tekD: [Double] = [], yan: [Double] = []
+        for (p, iskele) in iskeleler.enumerated() {
+            for (j, t) in iskele.tekneler.enumerated() {
+                tekD.append(Double(s) + Self.tekneAdimi * Double(tek.count + 1) + Self.iskeleAraligi * Double(p))
+                // Yan, iskelede en eskiden sayılan sıradan: yeni fiil (j = 0'a girer) var olan teknelerin
+                // yanını değiştirmez.
+                let eskidenSira = iskele.tekneler.count - 1 - j
+                yan.append(eskidenSira.isMultiple(of: 2) ? -1 : 1)
+                tek.append(t)
+            }
+        }
+        tekneler = tek
+        tekneDerinlikleri = tekD
+        tekneYanlari = yan
+    }
+
+    public var sayilar: KasabaSayilari {
+        KasabaSayilari(sayilabilir: sayilabilir.count, sayilamaz: sayilamaz.count, kose: koseler.count,
+                       tekne: tekneler.count, tezgah: tezgahlar.count)
+    }
+
+    /// Son teknenin derinliği; tekne yoksa 0.
+    private var limanSonu: Double { tekneDerinlikleri.last ?? 0 }
+
+    /// Pazarın başlangıç derinliği `p0`: caddenin ve limanın bitiminden sonra.
+    var pazarBaslangici: Double {
+        max(Double(caddeUzunlugu), limanSonu) + Self.pazarAraligi
+    }
+
+    private var tezgahSiraSayisi: Int {
+        (tezgahlar.count + Self.siraBasinaTezgah - 1) / Self.siraBasinaTezgah
+    }
+
+    /// Yürünebilecek en büyük derinlik: son öğe en öne gelince durulur.
+    public var yuruyusSiniri: Double {
+        if !tezgahlar.isEmpty { return pazarBaslangici + Double(tezgahSiraSayisi - 1) }
+        return max(0, Double(caddeUzunlugu - 1), limanSonu)
+    }
+
+    /// Görünür penceredeki öğeler, çizim sırasıyla (uzaktan yakına, `z` artan).
+    public func gorunenler(yuruyus: Double, genislik W: Double, yukseklik H: Double) -> [KasabaOgesi] {
+        guard yuruyus.isFinite, W.isFinite, H.isFinite, W > 0, H > 0 else { return [] }
+        let o = Olcek(W: W, H: H)
+        var sonuc: [KasabaOgesi] = []
+
+        for r in Self.gorunurAralik(siraDerinlikleri, yuruyus: yuruyus, arka: Self.pencereArka) {
+            let d = siraDerinlikleri[r] - yuruyus
+            if r < sayilabilir.count { sonuc.append(ev(sayilabilir[r], .ev, d: d, sag: false, o)) }
+            if r < sayilamaz.count { sonuc.append(ev(sayilamaz[r], .vitrin, d: d, sag: true, o)) }
+        }
+        for i in Self.gorunurAralik(koseDerinlikleri, yuruyus: yuruyus, arka: Self.pencereArka) {
+            sonuc.append(kose(koseler[i], d: koseDerinlikleri[i] - yuruyus, o))
+        }
+        for j in Self.gorunurAralik(tekneDerinlikleri, yuruyus: yuruyus, arka: Self.pencereArka) {
+            sonuc.append(tekne(tekneler[j], yan: tekneYanlari[j], d: tekneDerinlikleri[j] - yuruyus, o))
+        }
+        let p0 = pazarBaslangici
+        for r in Self.gorunurSiralar(sayi: tezgahSiraSayisi, adim: 1, baslangic: p0, yuruyus: yuruyus,
+                                     arka: Self.tezgahPencereArka) {
+            let ilk = r * Self.siraBasinaTezgah
+            let son = min(tezgahlar.count, ilk + Self.siraBasinaTezgah)
+            for i in ilk..<son {
+                sonuc.append(tezgah(tezgahlar[i], sutun: i - ilk, n: son - ilk, d: p0 + Double(r) - yuruyus, o))
+            }
+        }
+        return sonuc.sorted { $0.z < $1.z }
+    }
+
+    /// Çerçevesi ya da resim dairesi noktayı içeren en öndeki öğe.
+    public func oge(x: Double, y: Double, yuruyus: Double, genislik: Double, yukseklik: Double) -> KasabaOgesi? {
+        gorunenler(yuruyus: yuruyus, genislik: genislik, yukseklik: yukseklik)
+            .filter { $0.icerir(x: x, y: y) }
+            .max { $0.z < $1.z }
+    }
+
+    // MARK: Pencere
+
+    /// `d = baslangic + adim·i − yuruyus` için `pencereOn ≤ d ≤ arka` olan sıralar. Aralık önce
+    /// kapalı biçimde bulunur (binlerce öğe taranmaz), sonra kesin koşulla süzülür.
+    static func gorunurSiralar(sayi: Int, adim: Double, baslangic: Double, yuruyus: Double,
+                               arka: Double) -> [Int] {
+        guard sayi > 0 else { return [] }
+        let enAz = ((pencereOn + yuruyus - baslangic) / adim).rounded(.down) - 1
+        let enCok = ((arka + yuruyus - baslangic) / adim).rounded(.up) + 1
+        let alt = Int(max(0, min(Double(sayi), enAz)))
+        let ust = Int(max(-1, min(Double(sayi - 1), enCok)))
+        guard alt <= ust else { return [] }
+        return (alt...ust).filter { i in
+            let d = baslangic + adim * Double(i) - yuruyus
+            return d >= pencereOn && d <= arka
+        }
+    }
+
+    /// Artan `derinlikler` dizisinde `pencereOn ≤ d − yuruyus ≤ arka` olanlar: başlangıç ikili aramayla
+    /// bulunur, yalnız penceredekiler gezilir.
+    static func gorunurAralik(_ derinlikler: [Double], yuruyus: Double, arka: Double) -> [Int] {
+        var alt = 0, ust = derinlikler.count
+        while alt < ust {
+            let orta = (alt + ust) / 2
+            if derinlikler[orta] - yuruyus < pencereOn { alt = orta + 1 } else { ust = orta }
+        }
+        var sonuc: [Int] = []
+        var i = alt
+        while i < derinlikler.count, derinlikler[i] - yuruyus <= arka {
+            sonuc.append(i)
+            i += 1
+        }
+        return sonuc
+    }
+
+    // MARK: Geometri
+
+    private struct Olcek {
+        let W: Double
+        let H: Double
+        var sx: Double { W / KasabaDuzeni.sahneGenisligi }
+        var sy: Double { H / KasabaDuzeni.sahneYuksekligi }
+
+        func taban(_ k: Double) -> Double { sy * (470 + 380 * k) }
+    }
+
+    /// Sıra binası: solda ev, sağda (aynalı) vitrin.
+    private func ev(_ kelime: KasabaKelimesi, _ tur: KasabaOgesiTuru, d: Double, sag: Bool, _ o: Olcek) -> KasabaOgesi {
+        let k = pow(Self.perspektif, d)
+        let h = o.sy * 280 * k
+        let g = 0.58 * h
+        let kenar = o.sx * (14 + 581 * (1 - k))
+        let x = sag ? o.W - kenar - g : kenar
+        let y = o.taban(k) - h
+        let c = 0.5 * g
+        return oge(kelime, tur, d: d, k: k, x: x, y: y, g: g, h: h,
+                   resim: (x + g / 2, y + 0.22 * h + c / 2, c), sag: sag)
+    }
+
+    /// Köşe binası: sıra eviyle aynı yükseklikte, iki cepheli (0,8·h geniş), `x` ortada; resmi evinki kadar
+    /// ve aynı yükseklikte.
+    private func kose(_ kelime: KasabaKelimesi, d: Double, _ o: Olcek) -> KasabaOgesi {
+        let k = pow(Self.perspektif, d)
+        let h = o.sy * 280 * k
+        let g = 0.8 * h
+        let cx = o.W / 2
+        let y = o.taban(k) - h
+        let c = 0.29 * h
+        return oge(kelime, .kose, d: d, k: k, x: cx - g / 2, y: y, g: g, h: h,
+                   resim: (cx, y + 0.22 * h + c / 2, c), sag: false)
+    }
+
+    private func tekne(_ kelime: KasabaKelimesi, yan s: Double, d: Double, _ o: Olcek) -> KasabaOgesi {
+        let k = pow(Self.perspektif, d)
+        let taban = o.taban(k)
+        let c = 0.114 * o.H * k
+        let cx = o.W / 2 + s * 0.05 * o.W * k
+        let govdeG = 1.5 * c
+        let govdeH = 0.31 * c
+        let cy = taban - govdeH - c / 2
+        // Çerçeve = resim dairesi ∪ gövde; gövde daireden geniştir.
+        let y = cy - c / 2
+        return oge(kelime, .tekne, d: d, k: k, x: cx - govdeG / 2, y: y, g: govdeG, h: taban - y,
+                   resim: (cx, cy, c), sag: false)
+    }
+
+    private func tezgah(_ kelime: KasabaKelimesi, sutun: Int, n: Int, d: Double, _ o: Olcek) -> KasabaOgesi {
+        let k = pow(Self.perspektif, d)
+        let taban = o.taban(k)
+        let g = 0.12 * o.W * k
+        let h = 0.9 * g
+        let cx = o.W / 2 + (Double(sutun) - Double(n - 1) / 2) * 1.3 * g
+        return oge(kelime, .tezgah, d: d, k: k, x: cx - g / 2, y: taban - h, g: g, h: h,
+                   resim: (cx, taban - 0.55 * h, 0.5 * g), sag: false)
+    }
+
+    private func oge(_ kelime: KasabaKelimesi, _ tur: KasabaOgesiTuru, d: Double, k: Double, x: Double, y: Double,
+                     g: Double, h: Double, resim: (x: Double, y: Double, cap: Double), sag: Bool) -> KasabaOgesi {
+        let ozet = kararliOzet(kelime.anahtar.description)
+        let teknede = tur == .tekne
+        return KasabaOgesi(
+            id: kelime.anahtar, kelime: kelime, tur: tur, x: x, y: y, genislik: g, yukseklik: h,
+            resimMerkezX: resim.x, resimMerkezY: resim.y, resimCapi: resim.cap, k: k,
+            z: Self.z(d: d, tur: tur),
+            saydamlik: d < 0 ? max(0, 1 + d / -Self.pencereOn) : 1,
+            etiketHepGorunur: k >= Self.etiketEsigi,
+            cati: Int(ozet % 4), renk: Int((ozet >> 8) % 9), sagSira: sag,
+            iskele: teknede ? kelime.parcacik : nil, morYelken: teknede && kelime.duzensiz)
+    }
+
+    /// Yakın olan önde; aynı derinlikte tekne tezgâhın, tezgâh binanın önünde.
+    static func z(d: Double, tur: KasabaOgesiTuru) -> Int {
+        let sira = switch tur {
+        case .ev, .vitrin, .kose: 0
+        case .tezgah: 1
+        case .tekne: 2
+        }
+        return Int(((pencereArka - d) * 1000).rounded()) * 3 + sira
+    }
+}
+
+// MARK: Kasaba metinleri (R2-16)
+
+public enum KasabaAltDugmesi: Equatable, Sendable { case yuruyus, okumayaGit }
+
+public struct KasabaAltKarti: Equatable, Sendable {
+    public let baslik: String
+    public let aciklama: String
+    public let dugme: KasabaAltDugmesi?
+
+    public init(baslik: String, aciklama: String, dugme: KasabaAltDugmesi?) {
+        self.baslik = baslik; self.aciklama = aciklama; self.dugme = dugme
+    }
+}
+
+/// Kasabanın altındaki cam kart: boş kasaba, bu akşamın sönük lambaları ya da hepsi yanık.
+public func kasabaAltKarti(sonuk: Int, evSayisi: Int) -> KasabaAltKarti {
+    if evSayisi == 0 {
+        return KasabaAltKarti(baslik: "Kasaban seni bekliyor.",
+                              aciklama: "Bir metinde bir kelimeye tıkladığında ilk ev buraya yerleşir.",
+                              dugme: .okumayaGit)
+    }
+    if sonuk > 0 {
+        return KasabaAltKarti(baslik: "Bu akşam \(sonuk) evin ışığı söndü.",
+                              aciklama: "Kısa bir yürüyüşle yakarsın. \(yuruyusSuresiMetni(sonuk)).",
+                              dugme: .yuruyus)
+    }
+    return KasabaAltKarti(baslik: "Bu akşam bütün ışıklar yanıyor.",
+                          aciklama: "Cadde boyunca yürümek için kaydır.", dugme: nil)
+}
+
+/// Üstteki sayı çipleri: sol sıra, liman, sağ sıra; köşe başı ve pazar yalnız doluyken (ortada).
+public func kasabaCipleri(_ s: KasabaSayilari) -> [String] {
+    var c = ["a/an sırası · \(s.sayilabilir) ev", "limanda \(s.tekne) tekne · fiiller",
+             "some sırası · \(s.sayilamaz) vitrin"]
+    if s.kose > 0 { c.append("köşe başında \(s.kose) bina") }
+    if s.tezgah > 0 { c.append("pazarda \(s.tezgah) tezgâh") }
+    return c
+}
+
+/// VoiceOver etiketi.
+public func ogeErisimMetni(_ o: KasabaOgesi) -> String {
+    let yer = switch o.tur {
+    case .ev: "a/an sırasında ev"
+    case .vitrin: "some sırasında vitrin"
+    case .kose: "köşe başında bina"
+    case .tekne:
+        "limanda" + (o.iskele.map { " \($0) iskelesinde" } ?? "") + (o.morYelken ? " mor yelkenli" : "") + " tekne"
+    case .tezgah: "pazarda tezgâh"
+    }
+    return "\(o.kelime.lemma), \(yer), \(o.kelime.sonuk ? "ışığı sönük" : "ışığı yanıyor")"
+}

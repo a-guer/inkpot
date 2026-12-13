@@ -19,6 +19,9 @@ public struct KelimeAnahtari: Hashable, Codable, Sendable, CustomStringConvertib
 
     /// Phrasal verb gibi çok sözcüklü lemma (`pick up`).
     public var phrasalMi: Bool { lemma.contains(" ") }
+
+    /// Phrasal lemmanın parçacığı (son sözcük: `pick up` → `up`); tek sözcüklü lemmada nil.
+    public var parcacik: String? { phrasalMi ? lemma.split(separator: " ").last.map(String.init) : nil }
 }
 
 /// İsmin sayılabilirliği: c sayılabilir, u sayılamaz, cu ikisi de.

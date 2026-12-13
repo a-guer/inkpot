@@ -72,20 +72,20 @@ public enum Sehir {
     }
 }
 
-// MARK: Köy karanlığı (K6, R2-14)
+// MARK: Kasaba karanlığı (K6, R2-14)
 
-/// Köy kelimelerinden FSRS kaydı olup sırası gelmiş olanların oranı; boş köyde 0.
-public func sirasiGecmisOrani(anlik: OgrenmeAnligi, koy: [KoyKelimesi], simdi: Date, takvim: Calendar) -> Double {
-    guard !koy.isEmpty else { return 0 }
-    let gecmis = koy.count(where: { k in
+/// Kasaba kelimelerinden FSRS kaydı olup sırası gelmiş olanların oranı; boş kasabada 0.
+public func sirasiGecmisOrani(anlik: OgrenmeAnligi, kasaba: [KasabaKelimesi], simdi: Date, takvim: Calendar) -> Double {
+    guard !kasaba.isEmpty else { return 0 }
+    let gecmis = kasaba.count(where: { k in
         guard let fsrs = anlik.kayitlar[k.anahtar]?.fsrs else { return false }
         return Zamanlayici.siradaMi(fsrs, simdi: simdi, takvim: takvim)
     })
-    return Double(gecmis) / Double(koy.count)
+    return Double(gecmis) / Double(kasaba.count)
 }
 
-/// Köyün üstündeki gece örtüsünün koyuluğu: en çok %25. Sayı olarak hiçbir yerde gösterilmez.
-public func koyKaranligi(sirasiGecmisOrani: Double) -> Double {
+/// Kasabanın üstündeki akşam örtüsünün koyuluğu: en çok %25. Sayı olarak hiçbir yerde gösterilmez.
+public func kasabaKaranligi(sirasiGecmisOrani: Double) -> Double {
     min(0.25, 0.25 * max(0, sirasiGecmisOrani))
 }
 
@@ -93,27 +93,27 @@ public func koyKaranligi(sirasiGecmisOrani: Double) -> Double {
 
 /// Uzak şehirdeki kelime sayısı: tarama tahmini, artı tahminin dışında kalan bilinenler (okumada
 /// bakılmadan bilinen; taramada işaretlenip eşiğin üstünde ya da listede olmayan), eksi tahminde
-/// zaten sayılmış köy kelimeleri (sırası ≤ eşik). Köydeki kelime iki kez sayılmaz. En az 0.
-public func sehirSayisi(anlik: OgrenmeAnligi, siklik: SiklikListesi?, koy: [KoyKelimesi]) -> Int {
+/// zaten sayılmış kasaba kelimeleri (sırası ≤ eşik). Kasabadaki kelime iki kez sayılmaz. En az 0.
+public func sehirSayisi(anlik: OgrenmeAnligi, siklik: SiklikListesi?, kasaba: [KasabaKelimesi]) -> Int {
     let esik = anlik.tarama?.esik ?? 0
     func esikAltinda(_ a: KelimeAnahtari) -> Bool {
         guard let sira = siklik?.sira(a.lemma) else { return false }
         return sira <= esik
     }
-    let koydekiler = Set(koy.map(\.anahtar))
+    let kasabadakiler = Set(kasaba.map(\.anahtar))
     let ekBilinen = anlik.kayitlar.values.count(where: { kayit in
-        guard !koydekiler.contains(kayit.anahtar) else { return false }
+        guard !kasabadakiler.contains(kayit.anahtar) else { return false }
         switch kayit.bilinen {
         case .okuma?: return true
         case .tarama?: return !esikAltinda(kayit.anahtar)
         case nil: return false
         }
     })
-    let tahmindekiKoy = koy.count(where: { esikAltinda($0.anahtar) })
-    return max(0, (anlik.tarama?.tahmin ?? 0) + ekBilinen - tahmindekiKoy)
+    let tahmindekiKasaba = kasaba.count(where: { esikAltinda($0.anahtar) })
+    return max(0, (anlik.tarama?.tahmin ?? 0) + ekBilinen - tahmindekiKasaba)
 }
 
-/// Kenar çubuğundaki "kelime köyünde yaşıyor" toplamı.
-public func koyToplami(koy: [KoyKelimesi], sehir: Int) -> Int {
-    koy.count + sehir
+/// Kenar çubuğundaki "kelime kasabanda yaşıyor" toplamı.
+public func kasabaToplami(kasaba: [KasabaKelimesi], sehir: Int) -> Int {
+    kasaba.count + sehir
 }

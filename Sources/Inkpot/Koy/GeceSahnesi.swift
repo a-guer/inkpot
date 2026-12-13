@@ -39,7 +39,7 @@ enum GeceRenkleri {
     static let ayDis = renk(0xF6E7B8)
     static let ayIsiltisi = renk(0xFFECBE, 0.28)
 
-    /// Cephe paleti (tuvaldeki dokuz renk); `KoyOgesi.renk` buna sıradır.
+    /// Cephe paleti (tuvaldeki dokuz renk); `KasabaOgesi.renk` buna sıradır.
     static let cepheler: [Color] = ([0x9C4A33, 0xE4D5BA, 0x3E5A55, 0x5B3A33, 0xB8743E, 0x2F3E57, 0x7A2F2A, 0xC9A27A,
                                      0x8C5A3C] as [UInt32]).map { renk($0) }
 
@@ -79,7 +79,7 @@ enum GeceRenkleri {
     static let yazi = renk(0xF3EEE4)
     static let soluk = renk(0xE8E2D6)
 
-    /// Köy karanlığının örtüsü (`#0A0F1E`, saydamlığı `koyKaranligi`).
+    /// Köy karanlığının örtüsü (`#0A0F1E`, saydamlığı `kasabaKaranligi`).
     static let ortu = renk(0x0A0F1E)
 
     /// Köyün gök degradesi (tuval): gök durakları ve ufkun altındaki toprak.
@@ -162,7 +162,7 @@ struct KoySahnesi: View {
     let icerikSolu: CGFloat
     /// Uzak şehrin yanan pencere sayısı (`Sehir.yananSayi`).
     let yananPencere: Int
-    /// Köy karanlığı (`koyKaranligi`, en çok 0,25).
+    /// Köy karanlığı (`kasabaKaranligi`, en çok 0,25).
     let karanlik: Double
 
     var body: some View {

@@ -74,11 +74,11 @@ public struct YuruyusKarti: Equatable, Sendable, Identifiable {
     public let sayilabilirlik: Sayilabilirlik?
     public let anlam: String
     public let resim: String
-    public let yer: KoyYeri
+    public let yer: KasabaYeri
     public let yon: YuruyusYonu
 
     public init(id: KelimeAnahtari, lemma: String, sayilabilirlik: Sayilabilirlik?, anlam: String, resim: String,
-                yer: KoyYeri, yon: YuruyusYonu) {
+                yer: KasabaYeri, yon: YuruyusYonu) {
         self.id = id; self.lemma = lemma; self.sayilabilirlik = sayilabilirlik; self.anlam = anlam
         self.resim = resim; self.yer = yer; self.yon = yon
     }
@@ -89,7 +89,7 @@ public func yuruyusKartlari(_ anahtarlar: [KelimeAnahtari], kelimeler: [KelimeAn
                             gun: String) -> [YuruyusKarti] {
     anahtarlar.compactMap { a in
         guard let k = kelimeler[a], k.turBiliniyor, let kart = k.kart, let cizim = k.guncelCizim,
-              let yer = koyYeri(tur: k.tur, sayilabilirlik: kart.sayilabilirlik) else { return nil }
+              let yer = kasabaYeri(tur: k.tur, sayilabilirlik: kart.sayilabilirlik) else { return nil }
         return YuruyusKarti(id: a, lemma: k.id.lemma, sayilabilirlik: kart.sayilabilirlik, anlam: kart.anlam,
                             resim: cizim.dosya, yer: yer, yon: YuruyusYonu.yon(a, gun: gun))
     }
@@ -211,19 +211,24 @@ public struct YuruyusSorusu: Equatable, Sendable {
     public let ipucu: String
 }
 
-public func yuruyusSorusu(yer: KoyYeri, sayilabilirlik: Sayilabilirlik?, yon: YuruyusYonu) -> YuruyusSorusu {
+public func yuruyusSorusu(yer: KasabaYeri, sayilabilirlik: Sayilabilirlik?, yon: YuruyusYonu) -> YuruyusSorusu {
     let satir: String, simge: String, vurgu: Sayilabilirlik?
     let resimdenSoru: String, kelimedenSoru: String
     switch yer {
-    case .deYakasi, .hetYakasi:
-        let a: Sayilabilirlik = yer == .hetYakasi ? .u : .c
-        satir = "\(a == .u ? "het" : "de") yakasında bir ev"; simge = "house.fill"; vurgu = a
+    case .sayilabilirSira:
+        satir = "a/an sırasında bir ev"; simge = "house.fill"; vurgu = .c
         resimdenSoru = "Bu evde kim oturuyor?"; kelimedenSoru = "Evini gözünün önüne getir."
-    case .kanal:
-        satir = "kanalda bir tekne"; simge = "sailboat.fill"; vurgu = nil
+    case .sayilamazSira:
+        satir = "some sırasında bir vitrin"; simge = "storefront.fill"; vurgu = .u
+        resimdenSoru = "Bu vitrinde ne var?"; kelimedenSoru = "Vitrinini gözünün önüne getir."
+    case .koseBasi:
+        satir = "köşe başında bir bina"; simge = "building.2.fill"; vurgu = .cu
+        resimdenSoru = "Bu binada kim oturuyor?"; kelimedenSoru = "Binasını gözünün önüne getir."
+    case .liman:
+        satir = "limanda bir tekne"; simge = "sailboat.fill"; vurgu = nil
         resimdenSoru = "Bu teknede kim var?"; kelimedenSoru = "Teknesini gözünün önüne getir."
     case .pazar:
-        satir = "pazarda bir tezgâh"; simge = "storefront.fill"; vurgu = nil
+        satir = "pazarda bir tezgâh"; simge = "basket.fill"; vurgu = nil
         resimdenSoru = "Bu tezgâhın sahibi kim?"; kelimedenSoru = "Tezgâhını gözünün önüne getir."
     }
     switch yon {

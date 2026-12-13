@@ -6,18 +6,18 @@ import SwiftUI
 /// Köy (tuvaldeki `Koy.dc.html`): akşam ışığında perspektif kanal. de sol yakada, het sağ yakada
 /// evler; fiiller kanalda tekne; sıfat ve zarflar pazarda tezgâh. Gök, uzak şehir ve kanal
 /// `KoySahnesi` olarak pencerenin zemininde (`AnaGorunum`) bir kez çizilir; burada yalnız görünen
-/// öğeler (`KoyDuzeni.gorunenler`) kurulur ve çekirdeğin verdiği sırayla (uzaktan yakına) çizilir.
+/// öğeler (`KasabaDuzeni.gorunenler`) kurulur ve çekirdeğin verdiği sırayla (uzaktan yakına) çizilir.
 ///
 /// Yürüme (K9): görünmez yükseklikte bir `ScrollView` sistemin kaydırma ivmesini verir;
 /// `contentOffset.y / 140` yürüyüştür. ↑ ileri, ↓ geri bir adım. Fare konumu çekirdeğin isabet
 /// testiyle üstündeki öğeyi bulur (evler tıklanmaz, yalnız adları görünür).
 struct KoyGorunumu: View {
     /// Köydeki kelimeler (`durum.koy`, en yeni önce).
-    let koy: [KoyKelimesi]
+    let koy: [KasabaKelimesi]
 
     @Environment(UygulamaDurumu.self) private var durum
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
-    @State private var duzen: KoyDuzeni
+    @State private var duzen: KasabaDuzeni
     @State private var yuruyus: Double
     @State private var konum: ScrollPosition
     @State private var fare: CGPoint? = nil
@@ -32,15 +32,15 @@ struct KoyGorunumu: View {
     /// Son ziyaretin tarihi (`UserDefaults`): sonra eklenen evler köy açılınca yerleşir.
     static let sonZiyaretAnahtari = "koySonZiyaret"
 
-    init(koy: [KoyKelimesi]) {
+    init(koy: [KasabaKelimesi]) {
         self.koy = koy
         let b = Baslatma.simdiki
-        let duzen = KoyDuzeni(kelimeler: koy)
+        let duzen = KasabaDuzeni(kelimeler: koy)
         // Ekran görüntüsü: `--yuruyus <adım>` kanal boyunca o kadar ilerlemiş açılır.
         let y = b.ekranModu ? min(b.koyYuruyus ?? 0, duzen.yuruyusSiniri) : 0
         _duzen = State(initialValue: duzen)
         _yuruyus = State(initialValue: y)
-        _konum = State(initialValue: ScrollPosition(idType: Int.self, y: CGFloat(y * KoyDuzeni.adimYuksekligi)))
+        _konum = State(initialValue: ScrollPosition(idType: Int.self, y: CGFloat(y * KasabaDuzeni.adimYuksekligi)))
     }
 
     var body: some View {
@@ -51,7 +51,7 @@ struct KoyGorunumu: View {
             ZStack(alignment: .topLeading) {
                 ogeKatmani(ogeler, ustteki: ustteki)
                 Fenerler(boyut: g.size)
-                // Köy karanlığı (`koyKaranligi`, en çok %25): evlerin de üstünde. Kenar çubuğunun
+                // Köy karanlığı (`kasabaKaranligi`, en çok %25): evlerin de üstünde. Kenar çubuğunun
                 // arkasındaki şeridi `KoySahnesi` örter.
                 GeceRenkleri.ortu.opacity(durum.koyKaranlik)
                     .allowsHitTesting(false)
@@ -66,7 +66,7 @@ struct KoyGorunumu: View {
         .focused($odakta)
         .onKeyPress(.upArrow) { adim(1) }
         .onKeyPress(.downArrow) { adim(-1) }
-        .onChange(of: koy) { duzen = KoyDuzeni(kelimeler: koy) }
+        .onChange(of: koy) { duzen = KasabaDuzeni(kelimeler: koy) }
         .onAppear {
             odakta = true
             yeniEvleriYerlestir()
@@ -82,7 +82,7 @@ struct KoyGorunumu: View {
 
     // MARK: Öğeler
 
-    private func ogeKatmani(_ ogeler: [KoyOgesi], ustteki: KelimeAnahtari?) -> some View {
+    private func ogeKatmani(_ ogeler: [KasabaOgesi], ustteki: KelimeAnahtari?) -> some View {
         ZStack(alignment: .topLeading) {
             // Dizi sırası çizim sırasıdır: çekirdek uzaktan yakına verir, sonraki öndedir.
             ForEach(ogeler) { o in
@@ -133,14 +133,14 @@ struct KoyGorunumu: View {
         ScrollView(.vertical) {
             Color.clear
                 .frame(maxWidth: .infinity)
-                .frame(height: boyut.height + CGFloat(duzen.yuruyusSiniri * KoyDuzeni.adimYuksekligi))
+                .frame(height: boyut.height + CGFloat(duzen.yuruyusSiniri * KasabaDuzeni.adimYuksekligi))
                 .contentShape(Rectangle())
         }
         .scrollIndicators(.never)
         .scrollPosition($konum)
         .ignoresSafeArea()
         .onScrollGeometryChange(for: Double.self) { g in
-            Double(g.contentOffset.y + g.contentInsets.top) / KoyDuzeni.adimYuksekligi
+            Double(g.contentOffset.y + g.contentInsets.top) / KasabaDuzeni.adimYuksekligi
         } action: { _, yeni in
             yuruyus = yeni
         }
@@ -157,7 +157,7 @@ struct KoyGorunumu: View {
     private func adim(_ yon: Double) -> KeyPress.Result {
         let hedef = min(max(0, yuruyus.rounded() + yon), duzen.yuruyusSiniri)
         withAnimation(Tema.Hareket.uygun(hareketiAzalt)) {
-            konum.scrollTo(y: CGFloat(hedef * KoyDuzeni.adimYuksekligi))
+            konum.scrollTo(y: CGFloat(hedef * KasabaDuzeni.adimYuksekligi))
         }
         return .handled
     }
@@ -167,14 +167,14 @@ struct KoyGorunumu: View {
     private var arayuz: some View {
         VStack(spacing: 0) {
             if !koy.isEmpty {
-                KoyCipleri(cipler: koyCipleri(duzen.sayilar))
+                KoyCipleri(cipler: kasabaCipleri(duzen.sayilar))
                     .padding(.top, 22)
                     .padding(.horizontal, 22)
                     .transition(.opacity)
             }
             Spacer(minLength: 0)
             KoyAltKartiGorunumu(
-                kart: koyAltKarti(sonuk: durum.anlik.sonukler.count, evSayisi: koy.count),
+                kart: kasabaAltKarti(sonuk: durum.anlik.sonukler.count, evSayisi: koy.count),
                 yuruyus: yuruyuseCik,
                 okumayaGit: { withAnimation(Tema.Hareket.uygun(hareketiAzalt)) { durum.okuyaGit() } })
                 .padding(.horizontal, 24)
@@ -200,7 +200,7 @@ struct KoyGorunumu: View {
     private func yeniEvleriYerlestir() {
         guard !durum.ekranModu else { return }
         let son = UserDefaults.standard.object(forKey: Self.sonZiyaretAnahtari) as? Date
-        let yeniler = koyYeniEvleri(koy, sonZiyaret: son).map(\.anahtar)
+        let yeniler = kasabaYeniEvleri(koy, sonZiyaret: son).map(\.anahtar)
         guard !yeniler.isEmpty else { return }
         bekleyenler = Set(yeniler)
         let hareket = Tema.Hareket.uygun(hareketiAzalt)
@@ -380,7 +380,7 @@ private struct KoyCipi: View {
 /// mürekkep kapsül düğme ("Akşam yürüyüşü" ya da "Okumaya git"). Gece sahnesinde açık görünümle
 /// çizilir; "Saydamlığı azalt"ta opak kâğıt.
 private struct KoyAltKartiGorunumu: View {
-    let kart: KoyAltKarti
+    let kart: KasabaAltKarti
     let yuruyus: () -> Void
     let okumayaGit: () -> Void
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt

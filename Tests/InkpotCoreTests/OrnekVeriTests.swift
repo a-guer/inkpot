@@ -244,7 +244,7 @@ private let natteMaandag1 = elle("""
 
         let sonuk: Set<KelimeAnahtari> = Set(["raam", "tafel", "potlood", "kat", "brood", "bord"].map(a))
         #expect(Set(OrnekVeri.sonukler.map(a)) == sonuk)
-        let koy = koyKelimeleri(kelimeler, sonukler: [])
+        let koy = kasabaKelimeleri(kelimeler, sonukler: [])
         let lambalar = try await defter.aksamLambalari(koydekiler: Set(koy.map(\.anahtar)))
         #expect(Set(lambalar) == sonuk)
         #expect(Set(anlik.sonukler) == sonuk)
@@ -340,19 +340,19 @@ private let natteMaandag1 = elle("""
             .deletingLastPathComponent().appendingPathComponent("veri/siklik/en-siklik.txt"))
         let simdi = Date(timeIntervalSince1970: 1_765_000_000)
 
-        func kur() async throws -> (ornek: [KoyKelimesi], koy: [KoyKelimesi], depo: Depo, kok: URL) {
+        func kur() async throws -> (ornek: [KasabaKelimesi], koy: [KasabaKelimesi], depo: Depo, kok: URL) {
             let kok = geciciKok()
             let depo = try Depo(kok: kok)
             try await OrnekVeri.kur(depo: depo, svgKlasoru: svgKlasoru, simdi: simdi)
-            let ornek = koyKelimeleri(await depo.kelimeler(), sonukler: [])
+            let ornek = kasabaKelimeleri(await depo.kelimeler(), sonukler: [])
             try await OrnekVeri.kalabalikKur(depo: depo, siklik: siklik, sayi: 320, simdi: simdi)
-            return (ornek, koyKelimeleri(await depo.kelimeler(), sonukler: []), depo, kok)
+            return (ornek, kasabaKelimeleri(await depo.kelimeler(), sonukler: []), depo, kok)
         }
         let bir = try await kur(); defer { try? FileManager.default.removeItem(at: bir.kok) }
         let iki = try await kur(); defer { try? FileManager.default.removeItem(at: iki.kok) }
 
         #expect(bir.koy.count == bir.ornek.count + 320)
-        for yer in [KoyYeri.deYakasi, .hetYakasi, .kanal, .pazar] {
+        for yer in [KasabaYeri.sayilabilirSira, .sayilamazSira, .liman, .pazar] {
             #expect(bir.koy.count(where: { $0.yer == yer }) >= 80, "\(yer)")
         }
         #expect(Set(bir.koy.map(\.lemma)) == Set(iki.koy.map(\.lemma)))

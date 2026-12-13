@@ -86,9 +86,9 @@ struct KelimeKarti: View {
         let cizimVar: Bool
         var artikel: Sayilabilirlik? { kart?.sayilabilirlik }
         /// Kelimenin köydeki yeri; türü belli değilse ya da köye girmeyen türse nil (satır yok).
-        var koyYeri: KoyYeri? {
+        var koyYeri: KasabaYeri? {
             guard turBelli, let tur = tur else { return nil }
-            return InkpotCore.koyYeri(tur: tur, sayilabilirlik: artikel)
+            return InkpotCore.kasabaYeri(tur: tur, sayilabilirlik: artikel)
         }
         var yukleniyor: Bool { kart == nil && hata == nil }
     }
@@ -299,8 +299,10 @@ struct KelimeKarti: View {
                         .padding(.top, 6)
                         .transition(.opacity)
                 }
-                if let satir = kartYeriSatiri(h.koyYeri, cizimVar: h.cizimVar) {
-                    KoySatiri(satir: satir, artikel: kart.sayilabilirlik, yaka: h.koyYeri == .deYakasi || h.koyYeri == .hetYakasi)
+                if let satir = kartYeriSatiri(h.koyYeri, cizimVar: h.cizimVar, parcacik: anahtar.parcacik,
+                                              duzensiz: kart.duzensiz) {
+                    KoySatiri(satir: satir, artikel: kart.sayilabilirlik,
+                              yaka: h.koyYeri == .sayilabilirSira || h.koyYeri == .sayilamazSira || h.koyYeri == .koseBasi)
                         .padding(.top, 6)
                         .transition(.opacity)
                 }

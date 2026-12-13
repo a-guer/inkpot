@@ -138,7 +138,7 @@ private final class AksamSaati: @unchecked Sendable {
         let a = secim[0]
         func karti(_ x: KelimeAnahtari) -> YuruyusKarti {
             YuruyusKarti(id: x, lemma: x.lemma, sayilabilirlik: nil, anlam: "-", resim: "r.svg",
-                         yer: .deYakasi, yon: .resimden)
+                         yer: .sayilabilirSira, yon: .resimden)
         }
         var y = AksamYuruyusu(kartlar: secim.prefix(3).map(karti))
         y.goster()
@@ -186,7 +186,7 @@ private final class AksamSaati: @unchecked Sendable {
         (0..<n).map { i in
             let a = Self.k("c\(i)")
             return YuruyusKarti(id: a, lemma: a.lemma, sayilabilirlik: nil, anlam: "-", resim: "r.svg",
-                                yer: .kanal, yon: .resimden)
+                                yer: .liman, yon: .resimden)
         }
     }
 
@@ -274,17 +274,29 @@ private final class AksamSaati: @unchecked Sendable {
     }
 
     @Test func sorular() {
-        let s = yuruyusSorusu(yer: .hetYakasi, sayilabilirlik: .u, yon: .resimden)
-        #expect(s.yerSatiri == "het yakasında bir ev")
+        let s = yuruyusSorusu(yer: .sayilabilirSira, sayilabilirlik: .c, yon: .resimden)
+        #expect(s.yerSatiri == "a/an sırasında bir ev")
         #expect(s.yerSimgesi == "house.fill")
-        #expect(s.yerVurgusu == .u)
+        #expect(s.yerVurgusu == .c)
         #expect(s.soru == "Bu evde kim oturuyor?")
         #expect(s.ipucu == "Kelimeyi içinden söyle, sonra bak.")
-        let t = yuruyusSorusu(yer: .kanal, sayilabilirlik: nil, yon: .kelimeden)
-        #expect(t.yerSatiri == "kanalda bir tekne")
+        let v = yuruyusSorusu(yer: .sayilamazSira, sayilabilirlik: .u, yon: .resimden)
+        #expect(v.yerSatiri == "some sırasında bir vitrin")
+        #expect(v.yerSimgesi == "storefront.fill")
+        #expect(v.yerVurgusu == .u)
+        #expect(v.soru == "Bu vitrinde ne var?")
+        let k = yuruyusSorusu(yer: .koseBasi, sayilabilirlik: .cu, yon: .kelimeden)
+        #expect(k.yerSatiri == "köşe başında bir bina")
+        #expect(k.yerSimgesi == "building.2.fill")
+        #expect(k.yerVurgusu == .cu)
+        #expect(k.soru == "Binasını gözünün önüne getir.")
+        let t = yuruyusSorusu(yer: .liman, sayilabilirlik: nil, yon: .kelimeden)
+        #expect(t.yerSatiri == "limanda bir tekne")
         #expect(t.soru == "Teknesini gözünün önüne getir.")
         #expect(t.ipucu == "Resmi düşün, sonra bak.")
-        #expect(yuruyusSorusu(yer: .pazar, sayilabilirlik: nil, yon: .resimden).soru == "Bu tezgâhın sahibi kim?")
+        let p = yuruyusSorusu(yer: .pazar, sayilabilirlik: nil, yon: .resimden)
+        #expect(p.soru == "Bu tezgâhın sahibi kim?")
+        #expect(p.yerSimgesi == "basket.fill")
         #expect(lambaErisimMetni(yanan: 2, toplam: 6) == "Yanan lamba: 2 / 6")
     }
 
@@ -300,7 +312,7 @@ private final class AksamSaati: @unchecked Sendable {
         let sonuc = yuruyusKartlari([iyi.id, cizimsiz.id, turSiz.id, islev.id, Self.k("yok")],
                                     kelimeler: kelimeler, gun: "2026-12-11")
         #expect(sonuc.map(\.id) == [iyi.id])
-        #expect(sonuc[0].yer == .deYakasi)
+        #expect(sonuc[0].yer == .sayilabilirSira)
         #expect(sonuc[0].resim == "f.svg")
         #expect(sonuc[0].anlam == "bisiklet")
     }

@@ -34,7 +34,7 @@ private func sec(_ adaylar: [(String, Date)], ekKelimeler: [KelimeKaydi] = [], e
     for k in ekKelimeler { kelimeler[k.id] = k }
     for k in ekKayitlar { kayitlar[k.anahtar] = k }
     let anlik = OgrenmeAnligi(kayitlar: kayitlar, tarama: nil, bugun: "2026-12-11", sonukler: [])
-    return hikayeKelimeleri(koy: koyKelimeleri(kelimeler, sonukler: []), kelimeler: kelimeler, anlik: anlik,
+    return hikayeKelimeleri(koy: kasabaKelimeleri(kelimeler, sonukler: []), kelimeler: kelimeler, anlik: anlik,
                             oncekiler: oncekiler, simdi: hikayeSimdi, takvim: hikayeTakvimi)
 }
 
@@ -105,7 +105,7 @@ private func lemmalar(_ s: HikayeSecimi?) -> [String] { s?.kelimeler.map(\.anaht
     }
 
     @Test func ilkBakisYoksaEklenme() throws {
-        // `.ilkBakis` tekrarı geçmişten düşmüşse `KoyKelimesi.eklenme` kullanılır.
+        // `.ilkBakis` tekrarı geçmişten düşmüşse `KasabaKelimesi.eklenme` kullanılır.
         var k = OgrenmeKaydi(anahtar: a("krijt"),
                              fsrs: Zamanlayici.ilk(.unuttu, simdi: once(gun: 1), takvim: hikayeTakvimi))
         k.tekrarEkle(Tekrar(tarih: once(gun: 1), not: .zor, kaynak: .bakti))

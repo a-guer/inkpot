@@ -31,7 +31,7 @@ public struct HikayeSecimi: Equatable, Sendable {
 /// Önce son 7 gün, 4'ten az aday varsa son 30 gün; yine azsa `nil`. Sıra: önceki hikâyelerde
 /// kullanılmamışlar önce, sonra ilk bakışı en yeni olan, eşitlikte `description` artan.
 /// `tur` ve `anlam` `kelimeler`'den gelir; kaydı ya da kartı olmayan kelime atlanır.
-public func hikayeKelimeleri(koy: [KoyKelimesi], kelimeler: [KelimeAnahtari: KelimeKaydi], anlik: OgrenmeAnligi,
+public func hikayeKelimeleri(koy: [KasabaKelimesi], kelimeler: [KelimeAnahtari: KelimeKaydi], anlik: OgrenmeAnligi,
                              oncekiler: Set<KelimeAnahtari>, simdi: Date, takvim: Calendar) -> HikayeSecimi? {
     let adaylar = koy.compactMap { k -> HikayeKelimesi? in
         guard let kayit = anlik.kayitlar[k.anahtar], kayit.fsrs != nil, kayit.durum != .bilinen,

@@ -46,7 +46,7 @@ struct KenarCubugu: View {
             Spacer(minLength: 12)
 
             if gece {
-                KoyToplamKarti(toplam: koyToplami(koy: durum.koy, sehir: durum.koySehir))
+                KoyToplamKarti(toplam: kasabaToplami(kasaba: durum.koy, sehir: durum.koySehir))
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             } else if !durum.oturumKelimeleri.isEmpty {
                 OturumKutusu(anahtarlar: durum.oturumKelimeleri, kelimeler: durum.kelimeler)
