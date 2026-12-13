@@ -363,40 +363,49 @@ struct KasabaSahnesi: View {
             rihtimlar.addPath(p)
         }
 
-        // Taş döşeme: derinlik adımlarında enine derzler; her sırada kaçış noktasına koşan taş derzleri,
-        // sıralar şaşırtmalı (yarım taş kayar). Bazı taşlar hafif açık ya da koyu (kararlı). Sıra yüksekliği
-        // 3 pt'nin altına inince (ufka yakın) yalnız enine derz.
+        // Taş döşeme: rıhtım kenarından sıra evlerinin cephe çizgisine (`(581·sx − 162,4·sy)·k`; ötesi
+        // binaların arkası, çizilmez). Derinlik adımlarında enine derzler; her sırada kaçış noktasına koşan
+        // taş derzleri, sıralar şaşırtmalı (yarım taş kayar). Bazı taşlar hafif açık ya da koyu (kararlı).
+        // Sıra yüksekliği 3 pt'nin altına inince (ufka yakın) yalnız enine derz. Taşlar ve derzler doğrudan
+        // üç ortak yola eklenir.
         var derz = Path(), acik = Path(), koyu = Path()
         let tasEni = 0.34
+        let sxSahne = Double(r.width) / 1190
+        let cephe = max(0, (581 * sxSahne - 162.4 * Double(sy)) / L.yariGenislik - 1)
+        func tasKosesi(_ yon: CGFloat, _ k: Double, _ u: Double) -> CGPoint {
+            CGPoint(x: x(yon, k, ek: L.yariGenislik * u), y: y(k))
+        }
+        /// Bir taşın dörtgeni ortak yola doğrudan eklenir (taş başına geçici yol yok).
+        func tasEkle(_ yol: inout Path, _ yon: CGFloat, _ yakin: Double, _ uzak: Double, _ u0: Double, _ u1: Double) {
+            yol.move(to: tasKosesi(yon, yakin, u0))
+            yol.addLine(to: tasKosesi(yon, yakin, u1))
+            yol.addLine(to: tasKosesi(yon, uzak, u1))
+            yol.addLine(to: tasKosesi(yon, uzak, u0))
+            yol.closeSubpath()
+        }
         var k = kAlt
         var sira = 0
         while k > kAgiz {
             let kUzak = max(kAgiz, k * 0.84)
             for yon in [-1, 1] as [CGFloat] {
-                derz.move(to: CGPoint(x: x(yon, k), y: y(k)))
-                derz.addLine(to: CGPoint(x: yon < 0 ? r.minX : r.maxX, y: y(k)))
+                derz.move(to: tasKosesi(yon, k, 0))
+                derz.addLine(to: tasKosesi(yon, k, cephe))
                 guard y(k) - y(kUzak) >= 3 else { continue }
-                // Taşlar rıhtım kenarından içerik kenarını geçene dek (yarı genişlik birimiyle).
-                let enUzak = Double(r.width) / (2 * L.yariGenislik * kUzak)
                 var u = sira.isMultiple(of: 2) ? 0 : -tasEni / 2
                 var j = 0
-                while u < enUzak {
-                    let u0 = max(0, u), u1 = u + tasEni
+                while u < cephe {
+                    let u0 = max(0, u), u1 = min(cephe, u + tasEni)
                     if u > 0 {
-                        derz.move(to: CGPoint(x: x(yon, k, ek: L.yariGenislik * u), y: y(k)))
-                        derz.addLine(to: CGPoint(x: x(yon, kUzak, ek: L.yariGenislik * u), y: y(kUzak)))
+                        derz.move(to: tasKosesi(yon, k, u))
+                        derz.addLine(to: tasKosesi(yon, kUzak, u))
                     }
                     let ton = (sira * 31 + j * 17 + (yon < 0 ? 0 : 7)) % 9
-                    if ton == 0 || ton == 4 {
-                        var tas = Path()
-                        tas.addLines([CGPoint(x: x(yon, k, ek: L.yariGenislik * u0), y: y(k)),
-                                      CGPoint(x: x(yon, k, ek: L.yariGenislik * u1), y: y(k)),
-                                      CGPoint(x: x(yon, kUzak, ek: L.yariGenislik * u1), y: y(kUzak)),
-                                      CGPoint(x: x(yon, kUzak, ek: L.yariGenislik * u0), y: y(kUzak))])
-                        tas.closeSubpath()
-                        if ton == 0 { acik.addPath(tas) } else { koyu.addPath(tas) }
+                    if ton == 0 {
+                        tasEkle(&acik, yon, k, kUzak, u0, u1)
+                    } else if ton == 4 {
+                        tasEkle(&koyu, yon, k, kUzak, u0, u1)
                     }
-                    u = u1
+                    u += tasEni
                     j += 1
                 }
             }
