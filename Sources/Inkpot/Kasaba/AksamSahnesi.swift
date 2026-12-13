@@ -24,7 +24,10 @@ enum AksamRenkleri {
     static let ufukCizgisi = renk(0xFFE2B0, 0.75)
     static let rihtimUst = renk(0x5E4E52)
     static let rihtimAlt = renk(0x2B2530)
-    static let rihtimDerzi = renk(0x000000, 0.10)
+    static let rihtimDerzi = renk(0x000000, 0.20)
+    /// Rıhtım taşlarının ton farkı: bazı taşlar hafif açık, bazıları hafif koyu.
+    static let rihtimTasiAcik = renk(0xFFF4D6, 0.045)
+    static let rihtimTasiKoyu = renk(0x000000, 0.08)
     static let rihtimKenari = renk(0xB39C87)
     static let rihtimDuvari = renk(0x241F2E)
     static let babaRengi = renk(0x1C1820)
@@ -252,6 +255,7 @@ struct KasabaSahnesi: View {
         ZStack(alignment: .topLeading) {
             YildizliGok(duraklar: AksamRenkleri.kasabaGokDuraklari, ay: .hilal, yildizlar: YildizliGok.aksamYildizlari)
             Canvas { ctx, boyut in
+                let t0 = ContinuousClock.now
                 Self.sehir(&ctx, boyut, yanan: yananPencere)
                 let icerik = CGRect(x: icerikSolu, y: 0, width: max(0, boyut.width - icerikSolu), height: boyut.height)
                 Self.deniz(&ctx, boyut, icerik: icerik)
@@ -259,6 +263,11 @@ struct KasabaSahnesi: View {
                 if karanlik > 0 {
                     ctx.fill(Path(CGRect(x: 0, y: 0, width: icerikSolu, height: boyut.height)),
                              with: .color(AksamRenkleri.ortu.opacity(karanlik)))
+                }
+                // Taş döşeme ve fener haleleri eklendi (12b): sahnenin çizim süresi ekran günlüğünde.
+                if Baslatma.simdiki.ekranModu {
+                    FileHandle.standardError.write(Data(("ekran: kasaba sahnesi çizim "
+                        + "\(CizimOlcumu.ms(ContinuousClock.now - t0)) ms \(Int(boyut.width))×\(Int(boyut.height))\n").utf8))
                 }
             }
         }
@@ -343,6 +352,7 @@ struct KasabaSahnesi: View {
         let rihtim = GraphicsContext.Shading.linearGradient(
             Gradient(colors: [AksamRenkleri.rihtimUst, AksamRenkleri.rihtimAlt]),
             startPoint: CGPoint(x: 0, y: ufuk), endPoint: CGPoint(x: 0, y: r.maxY))
+        var rihtimlar = Path()
         for yon in [-1, 1] as [CGFloat] {
             let dis = yon < 0 ? r.minX : r.maxX
             var p = Path()
@@ -350,25 +360,67 @@ struct KasabaSahnesi: View {
                         CGPoint(x: x(yon, kAlt), y: y(kAlt)), CGPoint(x: dis, y: y(kAlt))])
             p.closeSubpath()
             ctx.fill(p, with: rihtim)
+            rihtimlar.addPath(p)
         }
 
-        // Taş derzleri: kaçış noktasına koşan çizgiler ve derinlik adımlarında enine çizgiler (soluk).
-        var derz = Path()
-        for oran in [1.25, 1.6, 2.1, 2.8, 3.8] {
-            for yon in [-1, 1] as [CGFloat] {
-                derz.move(to: CGPoint(x: x(yon, kAgiz, ek: L.yariGenislik * (oran - 1)), y: y(kAgiz)))
-                derz.addLine(to: CGPoint(x: x(yon, kAlt, ek: L.yariGenislik * (oran - 1)), y: y(kAlt)))
-            }
-        }
-        var k = 1.0
+        // Taş döşeme: derinlik adımlarında enine derzler; her sırada kaçış noktasına koşan taş derzleri,
+        // sıralar şaşırtmalı (yarım taş kayar). Bazı taşlar hafif açık ya da koyu (kararlı). Sıra yüksekliği
+        // 3 pt'nin altına inince (ufka yakın) yalnız enine derz.
+        var derz = Path(), acik = Path(), koyu = Path()
+        let tasEni = 0.34
+        var k = kAlt
+        var sira = 0
         while k > kAgiz {
+            let kUzak = max(kAgiz, k * 0.84)
             for yon in [-1, 1] as [CGFloat] {
                 derz.move(to: CGPoint(x: x(yon, k), y: y(k)))
                 derz.addLine(to: CGPoint(x: yon < 0 ? r.minX : r.maxX, y: y(k)))
+                guard y(k) - y(kUzak) >= 3 else { continue }
+                // Taşlar rıhtım kenarından içerik kenarını geçene dek (yarı genişlik birimiyle).
+                let enUzak = Double(r.width) / (2 * L.yariGenislik * kUzak)
+                var u = sira.isMultiple(of: 2) ? 0 : -tasEni / 2
+                var j = 0
+                while u < enUzak {
+                    let u0 = max(0, u), u1 = u + tasEni
+                    if u > 0 {
+                        derz.move(to: CGPoint(x: x(yon, k, ek: L.yariGenislik * u), y: y(k)))
+                        derz.addLine(to: CGPoint(x: x(yon, kUzak, ek: L.yariGenislik * u), y: y(kUzak)))
+                    }
+                    let ton = (sira * 31 + j * 17 + (yon < 0 ? 0 : 7)) % 9
+                    if ton == 0 || ton == 4 {
+                        var tas = Path()
+                        tas.addLines([CGPoint(x: x(yon, k, ek: L.yariGenislik * u0), y: y(k)),
+                                      CGPoint(x: x(yon, k, ek: L.yariGenislik * u1), y: y(k)),
+                                      CGPoint(x: x(yon, kUzak, ek: L.yariGenislik * u1), y: y(kUzak)),
+                                      CGPoint(x: x(yon, kUzak, ek: L.yariGenislik * u0), y: y(kUzak))])
+                        tas.closeSubpath()
+                        if ton == 0 { acik.addPath(tas) } else { koyu.addPath(tas) }
+                    }
+                    u = u1
+                    j += 1
+                }
             }
-            k *= 0.72
+            k = kUzak
+            sira += 1
+            if kUzak <= kAgiz { break }
         }
-        ctx.stroke(derz, with: .color(AksamRenkleri.rihtimDerzi), lineWidth: max(0.5, 1.2 * olcek))
+        ctx.fill(acik, with: .color(AksamRenkleri.rihtimTasiAcik))
+        ctx.fill(koyu, with: .color(AksamRenkleri.rihtimTasiKoyu))
+        ctx.stroke(derz, with: .color(AksamRenkleri.rihtimDerzi), lineWidth: max(0.5, 1.1 * olcek))
+
+        // Fenerlerin dibinde taşa düşen sıcak ışık (fenerler `KasabaGorunumu`'nde, aynı yerlerde): basık
+        // radyal hale, yalnız rıhtımın üstünde.
+        var havuz = ctx
+        havuz.clip(to: rihtimlar)
+        for f in RihtimFenerleri.yerler(L) {
+            let R = 78 * sy * f.s
+            var c = havuz
+            c.translateBy(x: r.minX + f.x, y: r.minY + f.taban)
+            c.scaleBy(x: 1, y: 0.3)
+            c.fill(Path(ellipseIn: CGRect(x: -R, y: -R, width: 2 * R, height: 2 * R)),
+                   with: .radialGradient(Gradient(colors: [AksamRenkleri.amberIsilti(0.34), AksamRenkleri.amberIsilti(0)]),
+                                         center: .zero, startRadius: 0, endRadius: R))
+        }
 
         // Su: iki duvarın su çizgileri arasında.
         var su = Path()
