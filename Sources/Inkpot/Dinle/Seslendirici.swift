@@ -146,6 +146,21 @@ final class SahteKonusmaMotoru: KonusmaMotoru {
     func durdur() {}
 }
 
+// MARK: - Ölçün kutusu
+
+/// Geçerli ölçünün tek kaynağı: `Seslendirici` yazar, `KelimeServisi` (kartın IPA'sı) okur. Örnek ve ekran
+/// modunda kutu yalnız bellekte kalır (`UserDefaults`'a bakılmaz), gerçek modda `Seslendirici` kayıtlı
+/// ölçünle doldurur.
+final class OlcunKutusu: @unchecked Sendable {
+    private let kilit = NSLock()
+    private var _deger: Olcun
+    init(_ deger: Olcun = .gb) { _deger = deger }
+    var deger: Olcun {
+        get { kilit.lock(); defer { kilit.unlock() }; return _deger }
+        set { kilit.lock(); defer { kilit.unlock() }; _deger = newValue }
+    }
+}
+
 // MARK: - Seslendirici
 
 /// Okuyucunun ve kartın tek ses sahibi. Sayfa okuması `Dinleme` durum makinesindedir; kartın tek
@@ -162,6 +177,7 @@ final class Seslendirici {
     @ObservationIgnored private let motor: any KonusmaMotoru
     @ObservationIgnored private let kalici: Bool
     @ObservationIgnored private let ayarlar: UserDefaults
+    @ObservationIgnored private let olcunKutusu: OlcunKutusu
 
     private(set) var dinleme = Dinleme()
     private(set) var sesler: [SesBilgisi]
@@ -176,7 +192,10 @@ final class Seslendirici {
     }
     /// Seçili İngilizce ölçün (İngiliz / Amerikan): ses sıralamasını, rehberi ve yedek sesin dilini belirler.
     var olcun: Olcun {
-        didSet { if kalici { ayarlar.set(olcun.rawValue, forKey: Self.olcunAnahtari) } }
+        didSet {
+            olcunKutusu.deger = olcun
+            if kalici { ayarlar.set(olcun.rawValue, forKey: Self.olcunAnahtari) }
+        }
     }
 
     /// Süren tek atımlık konuşmanın oturumu.
@@ -189,7 +208,9 @@ final class Seslendirici {
     var seciliSes: SesBilgisi? { SesSecimi.sec(sesler, tercih: sesTercihi, olcun: olcun) }
 
     /// `kalici: false` (örnek ve ekran modu): ses ve hız varsayılanla başlar, yalnız bellekte değişir.
-    init(motor: any KonusmaMotoru, kalici: Bool = true, ayarlar: UserDefaults = .standard) {
+    init(motor: any KonusmaMotoru, kalici: Bool = true, ayarlar: UserDefaults = .standard,
+         olcunKutusu: OlcunKutusu = OlcunKutusu()) {
+        self.olcunKutusu = olcunKutusu
         self.motor = motor
         self.kalici = kalici
         self.ayarlar = ayarlar
@@ -198,6 +219,7 @@ final class Seslendirici {
         hiz = kalici ? (ayarlar.string(forKey: Self.hizAnahtari).flatMap(KonusmaHizi.init(rawValue:)) ?? .varsayilan)
             : .varsayilan
         olcun = kalici ? (ayarlar.string(forKey: Self.olcunAnahtari).flatMap(Olcun.init(rawValue:)) ?? .gb) : .gb
+        olcunKutusu.deger = olcun
         motor.aralikGeldi = { [weak self] oturum, konum, uzunluk in
             self?.aralikGeldi(oturum, konum, uzunluk)
         }

@@ -210,6 +210,25 @@ private final class KayitMotoru: KonusmaMotoru {
         #expect(m.konusmalar.last?.dil == "en-US")
     }
 
+    /// Kart ve ses tek ölçün kutusunu paylaşır; örnek/ekran modunda kayıtlı ayara bakılmaz.
+    @Test func olcunKutusuTekKaynak() {
+        let d = gecici()
+        d.set("us", forKey: Seslendirici.olcunAnahtari)
+        let ornekKutu = OlcunKutusu()
+        let ornek = Seslendirici(motor: KayitMotoru(sesler: [basit]), kalici: false, ayarlar: d, olcunKutusu: ornekKutu)
+        #expect(ornek.olcun == .gb)
+        #expect(ornekKutu.deger == .gb)
+        ornek.olcun = .us
+        #expect(ornekKutu.deger == .us)
+        #expect(d.string(forKey: Seslendirici.olcunAnahtari) == "us")
+
+        let gercekKutu = OlcunKutusu()
+        d.set("us", forKey: Seslendirici.olcunAnahtari)
+        let gercek = Seslendirici(motor: KayitMotoru(sesler: [basit]), kalici: true, ayarlar: d, olcunKutusu: gercekKutu)
+        #expect(gercek.olcun == .us)
+        #expect(gercekKutu.deger == .us)
+    }
+
     /// Ekran görüntüsünün sessiz motoru: sesleri bayraktan gelir, ilk sözcüğün aralığını bir kez bildirir.
     @Test func sahteMotor() {
         #expect(SahteKonusmaMotoru.sesler(.yok).isEmpty)

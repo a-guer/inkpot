@@ -47,7 +47,7 @@ func yedekTestYedegi(_ agac: [String: Data], ayarlar: YedekAyarlari = YedekAyarl
 
 let yedekTestAyarlari = YedekAyarlari(
     adres: "http://127.0.0.1:8317", eszamanli: 2, gunlukSinir: 30, taramaDurumu: .atlandi,
-    okumaYaziBoyutu: 20, sesKimligi: "com.apple.voice.premium.nl-NL.Xander", konusmaHizi: .yavas)
+    okumaYaziBoyutu: 20, sesKimligi: "com.apple.voice.premium.nl-NL.Xander", konusmaHizi: .yavas, olcun: .us)
 
 func yedekTestUTC() -> Calendar {
     var t = Calendar(identifier: .gregorian)

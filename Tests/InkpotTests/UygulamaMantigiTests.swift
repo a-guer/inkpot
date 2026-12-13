@@ -194,11 +194,12 @@ import InkpotCore
 
         let tam = YedekAyarlari(adres: "http://127.0.0.1:8317", eszamanli: 3, gunlukSinir: 90,
                                 taramaDurumu: .tamamlandi, okumaYaziBoyutu: 21,
-                                sesKimligi: "com.apple.voice.premium.nl-NL.Xander", konusmaHizi: .normal)
+                                sesKimligi: "com.apple.voice.premium.nl-NL.Xander", konusmaHizi: .normal, olcun: .us)
         Ayarlar.uygula(tam, d)
         #expect(Ayarlar.yedekAyarlari(d) == tam)
         #expect(Ayarlar.oku(d).adres == "http://127.0.0.1:8317")
         #expect(d.string(forKey: Ayarlar.sesAnahtari) == "com.apple.voice.premium.nl-NL.Xander")
+        #expect(Ayarlar.olcun(d) == .us)
 
         Ayarlar.uygula(YedekAyarlari(adres: "  ", eszamanli: 99, gunlukSinir: 1, okumaYaziBoyutu: 40), d)
         let kirpilmis = Ayarlar.yedekAyarlari(d)
@@ -206,8 +207,10 @@ import InkpotCore
         #expect(kirpilmis.eszamanli == Ayarlar.eszamanliAraligi.upperBound)
         #expect(kirpilmis.gunlukSinir == Ayarlar.sinirAraligi.lowerBound)
         #expect(kirpilmis.okumaYaziBoyutu == 26)
+        #expect(Ayarlar.olcun(d) == .gb)
         // Yedekte olmayan ayarlar silinir: tarama durumu `tarama.json`'dan türetilir, ses ve hız varsayılan.
-        for anahtar in [Ayarlar.adresAnahtari, Ayarlar.taramaAnahtari, Ayarlar.sesAnahtari, Ayarlar.hizAnahtari] {
+        for anahtar in [Ayarlar.adresAnahtari, Ayarlar.taramaAnahtari, Ayarlar.sesAnahtari, Ayarlar.hizAnahtari,
+                        Ayarlar.olcunAnahtari] {
             #expect(d.object(forKey: anahtar) == nil, "\(anahtar)")
         }
     }

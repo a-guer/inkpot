@@ -49,8 +49,8 @@ struct Ayarlar: Equatable, Sendable {
     static let olcunAnahtari = "olcun"
 
     /// Kayıtlı ölçün; yoksa ya da tanınmıyorsa `.gb` (ana aktörsüz okunur).
-    static var olcun: Olcun {
-        UserDefaults.standard.string(forKey: olcunAnahtari).flatMap(Olcun.init(rawValue:)) ?? .gb
+    static func olcun(_ d: UserDefaults = .standard) -> Olcun {
+        d.string(forKey: olcunAnahtari).flatMap(Olcun.init(rawValue:)) ?? .gb
     }
 
     // MARK: Yedek (R3-26)
@@ -70,12 +70,13 @@ struct Ayarlar: Equatable, Sendable {
             okumaYaziBoyutu: d.object(forKey: yaziBoyutuAnahtari) != nil
                 ? Double(yaziBoyutu(d.double(forKey: yaziBoyutuAnahtari)) ?? OkumaOlculeri.varsayilan) : nil,
             sesKimligi: d.string(forKey: sesAnahtari).flatMap { $0.isEmpty ? nil : $0 },
-            konusmaHizi: d.string(forKey: hizAnahtari).flatMap(KonusmaHizi.init(rawValue:)))
+            konusmaHizi: d.string(forKey: hizAnahtari).flatMap(KonusmaHizi.init(rawValue:)),
+            olcun: d.string(forKey: olcunAnahtari).flatMap(Olcun.init(rawValue:)))
     }
 
     /// Geri yüklenen yedeğin ayarları (açılışta, Depo ve `UygulamaDurumu` kurulmadan önce). `nil` olan her
     /// alanın anahtarı **silinir**: yedekte olmayan tarama durumu, geri yüklenen `tarama.json`'dan türetilir;
-    /// ses ve hız varsayılana döner. Aralık dışı değerler sınırlara kırpılır. Anahtar Zinciri'ne dokunulmaz.
+    /// ses, hız ve ölçün varsayılana döner. Aralık dışı değerler sınırlara kırpılır. Anahtar Zinciri'ne dokunulmaz.
     static func uygula(_ y: YedekAyarlari, _ d: UserDefaults = .standard) {
         func yaz(_ deger: Any?, _ anahtar: String) {
             if let deger { d.set(deger, forKey: anahtar) } else { d.removeObject(forKey: anahtar) }
@@ -89,6 +90,7 @@ struct Ayarlar: Equatable, Sendable {
         yaz(y.okumaYaziBoyutu.flatMap { yaziBoyutu($0) }.map { Double($0) }, yaziBoyutuAnahtari)
         yaz(y.sesKimligi.flatMap { $0.isEmpty ? nil : $0 }, sesAnahtari)
         yaz(y.konusmaHizi?.rawValue, hizAnahtari)
+        yaz(y.olcun?.rawValue, olcunAnahtari)
     }
 
     /// Okuyucunun boyutlarından en yakını (19/21/23/26); sonlu olmayan değer `nil`.

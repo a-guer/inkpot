@@ -100,11 +100,12 @@ private func doluKok(_ kok: URL) async throws {
         let json = try #require(try JSONSerialization.jsonObject(with: veri) as? [String: Any])
         let ayarlar = try #require(json["ayarlar"] as? [String: Any])
         let izinli: Set<String> = ["adres", "eszamanli", "gunlukSinir", "taramaDurumu", "okumaYaziBoyutu",
-                                   "sesKimligi", "konusmaHizi"]
+                                   "sesKimligi", "konusmaHizi", "olcun"]
         #expect(Set(ayarlar.keys).isSubset(of: izinli))
         #expect(Set(ayarlar.keys) == izinli)
         #expect(ayarlar["taramaDurumu"] as? String == "atlandi")
         #expect(ayarlar["konusmaHizi"] as? String == "yavas")
+        #expect(ayarlar["olcun"] as? String == "us")
         let metin = String(decoding: veri, as: UTF8.self)
         #expect(!metin.contains("\"anahtar\""))
         #expect(!metin.lowercased().contains("anahtar"))
@@ -114,6 +115,17 @@ private func doluKok(_ kok: URL) async throws {
         let bosJSON = try #require(try JSONSerialization.jsonObject(with: bos) as? [String: Any])
         #expect((bosJSON["ayarlar"] as? [String: Any])?.isEmpty == true)
         #expect(try YedekBicimi.coz(bos).ayarlar == YedekAyarlari())
+    }
+
+    @Test func olcunYedekteGidipGelir() throws {
+        let y = yedekTestYedegi(["a.json": Data("{}".utf8)], ayarlar: yedekTestAyarlari)
+        #expect(try YedekBicimi.coz(YedekBicimi.kodla(y)).ayarlar.olcun == .us)
+        // Eski yedek: alan hiç yok, nil çözülür.
+        let eski = try JSONDecoder().decode(YedekAyarlari.self, from: Data(#"{"adres":"http://x:1"}"#.utf8))
+        #expect(eski.olcun == nil)
+        #expect(eski.adres == "http://x:1")
+        let bos = try YedekBicimi.coz(YedekBicimi.kodla(yedekTestYedegi([:])))
+        #expect(bos.ayarlar.olcun == nil)
     }
 
     @Test func guvensizYolReddedilir() throws {

@@ -247,10 +247,12 @@ final class UygulamaDurumu {
                              eszamanli: ayar.eszamanli, gunlukSinir: ayar.gunlukSinir)
         depo = d
         kuyruk = k
+        // Ölçünün tek kaynağı: kart (IPA) ve ses aynı değeri okur; örnek/ekran modunda yalnız bellekte (.gb).
+        let olcunKutusu = OlcunKutusu()
         let onbellek = AnlayisOnbellegi(depo: d)
         anlayisOnbellegi = onbellek
         let kelimeServisi = KelimeServisi(depo: d, gonderici: { kutu.al() }, kuyruk: k, anlayis: onbellek,
-                                          olcun: { Ayarlar.olcun })
+                                          olcun: { olcunKutusu.deger })
         servis = kelimeServisi
         kolayServisi = KolayServisi(depo: d, gonderici: { kutu.al() }, kelimeServisi: kelimeServisi,
                                     anlayis: onbellek)
@@ -264,7 +266,7 @@ final class UygulamaDurumu {
         self.ornek = ornek
         let motor: any KonusmaMotoru = ekranModu
             ? SahteKonusmaMotoru(ornek: Baslatma.simdiki.sesler ?? .premium) : AVKonusmaMotoru()
-        seslendirici = Seslendirici(motor: motor, kalici: !ekranModu && ornek == nil)
+        seslendirici = Seslendirici(motor: motor, kalici: !ekranModu && ornek == nil, olcunKutusu: olcunKutusu)
         SVGRasterlestirici.ortak.baglan(depo: d, veriKoku: kok)
         dinle()
         agIzleyici.pathUpdateHandler = Self.agIsleyicisi(k) { [weak self] in self?.baglantiDondu() }
