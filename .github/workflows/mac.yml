@@ -49,7 +49,7 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || inputs.sinama
         timeout-minutes: 15
         # Sırayla: paralel koşuda ağır CPU testleri (ZIP/DEFLATE, tarayıcı) ortak iş parçacıklarını ~45 sn tutuyor,
-        # süre sınırlı testler (SureSiniri, kuyruk) o arada uyanamıyordu .
+        # süre sınırlı testler (SureSiniri, kuyruk) o arada uyanamıyordu.
         run: swift test --no-parallel
 
       - name: Sürüm
