@@ -512,6 +512,10 @@ private func butunCozumler() throws -> [(String, SayfaCozumu)] {
             let cizim = try #require(k.guncelCizim, "\(k.id)")
             #expect(await bir.depo.svgOku(cizim.dosya) != nil, "\(cizim.dosya)")
         }
+        // Gerçek listeler örnek kelimelerden ayrık; sınır en kısa listeye göre (her tür sırada bir kez).
+        #expect(Set(OrnekVeri.kalabalikDuzensizler + OrnekVeri.kalabalikPhrasallar)
+            .isDisjoint(with: OrnekVeri.kelimeler.map(\.lemma)))
+        #expect(OrnekVeri.kalabalikEnCok == 8 * 48 && OrnekVeri.kalabalikEnCok >= 320)
         // Dakika arayla, hepsi örnek kelimelerden eski: örnek köy önde kalır.
         let tarihler = Set(yeniler.map(\.eklenme))
         #expect(tarihler.count == 320)

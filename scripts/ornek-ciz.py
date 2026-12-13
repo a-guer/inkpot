@@ -171,17 +171,25 @@ def iste(ayar, model, sistem, ileti):
     govde = {"model": model, "max_tokens": 16000, "system": sistem,
              "messages": [{"role": "user", "content": ileti}],
              "output_config": {"effort": "medium"}}  # CizimIstemi: düşünme yok, efor medium
-    istek = urllib.request.Request(
-        ayar["adres"].rstrip("/") + "/v1/messages", data=json.dumps(govde).encode(), method="POST",
-        headers={"x-api-key": ayar["anahtar"], "Authorization": "Bearer " + ayar["anahtar"],
-                 "anthropic-version": "2023-06-01", "content-type": "application/json"})
+    # İletiler adresi ya da anahtarı alıntılayabilir (geçersiz URL, başlık değeri): hiçbir istisnanın metni
+    # basılmaz, yalnız türü ya da HTTP durum kodu.
     try:
+        istek = urllib.request.Request(
+            ayar["adres"].rstrip("/") + "/v1/messages", data=json.dumps(govde).encode(), method="POST",
+            headers={"x-api-key": ayar["anahtar"], "Authorization": "Bearer " + ayar["anahtar"],
+                     "anthropic-version": "2023-06-01", "content-type": "application/json"})
         with urllib.request.urlopen(istek, timeout=300) as y:
             d = json.load(y)
     except urllib.error.HTTPError as h:
         raise KotuCizim(f"HTTP {h.code}") from None
+    except json.JSONDecodeError:
+        raise KotuCizim("yanıt JSON değil") from None
     except (urllib.error.URLError, TimeoutError, OSError) as h:
         raise KotuCizim(f"bağlantı yok ({h.__class__.__name__})") from None
+    except Exception as h:  # ValueError, http.client.InvalidURL …: metin adres/anahtar içerebilir
+        raise KotuCizim(type(h).__name__) from None
+    if not isinstance(d, dict):
+        raise KotuCizim("yanıt biçimi beklenmedik")
     metin = "".join(b.get("text", "") for b in d.get("content", []) if b.get("type") == "text")
     if d.get("stop_reason") == "max_tokens":
         raise KotuCizim("yanıt kesildi")
@@ -201,8 +209,9 @@ def ciz(ad, tur, ileti, ayar, model, sistemler, cikti):
             with open(os.path.join(cikti, ad + ".svg"), "w", encoding="utf-8") as f:
                 f.write(svg)
             return ad, True, meta
-        except KotuCizim as h:
-            print(f"  {ad}: {h} (deneme {deneme})", flush=True)
+        except Exception as h:  # KotuCizim kendi (gizsiz) iletisini taşır; ötekilerde yalnız tür adı
+            neden = str(h) if isinstance(h, KotuCizim) else type(h).__name__
+            print(f"  {ad}: {neden} (deneme {deneme})", flush=True)
             if deneme == 1:
                 time.sleep(3)
     return ad, False, {}
@@ -238,9 +247,13 @@ def main():
     try:
         with open(a.ayar, encoding="utf-8") as f:
             ham = json.load(f)
-        ayar = {"adres": str(ham["adres"]), "anahtar": str(ham["anahtar"])}
-    except (OSError, ValueError, KeyError):
+        ayar = {"adres": str(ham["adres"]).strip(), "anahtar": str(ham["anahtar"]).strip()}
+    except (OSError, ValueError, KeyError, TypeError):
         sys.exit("ayar dosyası okunamadı (adres ve anahtar gerekli)")
+    # Değerler hiçbir iletide geçmez; yalnız biçim denetlenir.
+    if not re.fullmatch(r"https?://[^\s/]+(/\S*)?", ayar["adres"]) or not ayar["anahtar"] \
+            or any(c in ayar["anahtar"] for c in "\r\n\t "):
+        sys.exit("ayar dosyası geçersiz: adres http:// ya da https:// ile başlamalı, anahtar boş olmamalı")
     os.makedirs(a.cikti, exist_ok=True)
     print(f"{len(secilen)} çizim, model {model}, en çok 2 istek aynı anda", flush=True)
     basarisiz = []
@@ -259,4 +272,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit("durduruldu")
+    except Exception as h:  # iz dökümü adres ya da anahtar içerebilir: yalnız tür adı
+        sys.exit(f"beklenmedik hata: {type(h).__name__}")

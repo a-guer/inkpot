@@ -298,7 +298,9 @@ public enum OrnekVeri {
     /// Kalabalık tek sözcüklü kelimelerin sıklık listesindeki başlangıç sırası.
     static let kalabalikBaslangici = 3001
 
-    /// Kalabalık kasabanın sırayla yerleştirdiği türler: kasabanın bütün yerleri ve tekne çeşitleri.
+    /// Kalabalık kasabanın sırayla yerleştirdiği türler: kasabanın bütün yerleri ve tekne çeşitleri. Yalnız ekran
+    /// görüntüsü içindir: sıklık listesinden gelen sözcüklerin türü ve sayılabilirliği bu sırayla DÖNDÜRÜLÜR,
+    /// dil bilgisi gerçeği değildir (kart anlamı da "örnek"); yalnız düzensiz fiiller ve phrasal verb'ler gerçek.
     private enum KalabalikTuru: CaseIterable {
         case sayilabilir, sayilamaz, fiil, sifat, ikiTurlu, duzensiz, phrasal, zarf
     }
@@ -322,11 +324,17 @@ public enum OrnekVeri {
         "open up", "hang out", "tell off",
     ]
 
+    /// Kalabalık kasabanın en çok kelimesi: her tür sırada bir kez geldiğinden düzensiz ve phrasal listelerin
+    /// kısası bitince durulur (8 × 48 = 384; ekran görüntüsü 320 kullanır).
+    public static let kalabalikEnCok = KalabalikTuru.allCases.count
+        * min(kalabalikDuzensizler.count, kalabalikPhrasallar.count)
+
     /// `--ornek-kalabalik <n>` (yalnız ekran görüntüsü): `kur`'dan sonra `sayi` kelimeyi kasabanın bütün türleriyle
     /// sırayla ekler: sayılabilir, sayılamaz ve iki türlü isim, düzenli fiil, sıfat, zarf listenin 3001.
     /// sırasından; düzensiz fiiller (mor yelken) ve phrasal verb'ler (up/out/off iskeleleri) gerçek listelerden.
     /// Kart anlamı "örnek", türü belli. Çizimler depodaki örnek çizimlerden sırayla paylaşılır; `eklenme`
-    /// dakika arayla geriye gider (örnek kasaba önde kalır). Depoda zaten olan lemma atlanır.
+    /// dakika arayla geriye gider (örnek kasaba önde kalır). Depoda zaten olan lemma atlanır. `sayi`
+    /// `kalabalikEnCok`'la sınırlanır.
     public static func kalabalikKur(depo: Depo, siklik: SiklikListesi, sayi: Int, simdi: Date = Date()) async throws {
         let olan = await depo.kelimeler()
         let cizimler = Array(Set(olan.values.compactMap { $0.guncelCizim?.dosya })).sorted()
@@ -349,7 +357,7 @@ public enum OrnekVeri {
             }
             return nil
         }
-        for n in 0..<sayi {
+        for n in 0..<min(sayi, kalabalikEnCok) {
             let tur = turler[n % turler.count]
             let lemma: String?
             switch tur {
@@ -357,6 +365,8 @@ public enum OrnekVeri {
             case .phrasal: lemma = siradaki(&phrasallar)
             default: lemma = siklikta()
             }
+            // Sınır içinde boş kalmaz: iki liste örnek kelimelerden ayrıktır (sınanır) ve sıklık listesi 3001'den
+            // sonra 17.000 kelime taşır. Depoda başka kayıtlar varsa liste erken bitebilir: o zaman durulur.
             guard let lemma else { break }
             eklenen.insert(lemma)
             let (sozcukTuru, sayilabilirlik): (SozcukTuru, Sayilabilirlik?) = switch tur {
