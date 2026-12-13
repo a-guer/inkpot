@@ -55,7 +55,7 @@ public enum KolayIstemi {
     public static let zamanAsimi: Duration = .seconds(90)
 
     static let sistem = """
-    Sen Hollandaca öğrenen bir okur için metinleri sadeleştiren bir editörsün. Kullanıcı bir okuma sayfasını, okurun bu sayfada bilmediği kelimeleri, bildiği kelimelerden bir örneği ve varsa okurun bildiği en sık kelime sayısını verir.
+    Sen İngilizce öğrenen bir okur için metinleri sadeleştiren bir editörsün. Kullanıcı bir okuma sayfasını, okurun bu sayfada bilmediği kelimeleri, bildiği kelimelerden bir örneği ve varsa okurun bildiği en sık kelime sayısını verir.
 
     Kurallar:
     - Sayfayı, sözcüklerin en az %95'i okurun bildiği kelimeler olacak biçimde yeniden yaz.
@@ -65,7 +65,7 @@ public enum KolayIstemi {
     - Bilinmeyen bir kelimenin basit karşılığı yoksa ve anlam için şartsa kelimeyi bırak.
     - Önceki deneme verilmişse onu düzelt: içinde hâlâ bilinmeyen kelimeleri de değiştir.
     - Paragrafları boş bir satırla ayır.
-    - Yalnızca Hollandaca yaz; çeviri, açıklama ya da not ekleme.
+    - Yalnızca İngilizce yaz; çeviri, açıklama ya da not ekleme.
     Yalnızca şemaya uyan JSON döndür.
     """
 
@@ -86,7 +86,7 @@ public enum KolayIstemi {
             satirlar.append("Okurun bildiği kelimelerden bazıları: " + hazirlik.bilinenler.joined(separator: ", "))
         }
         if let esik = hazirlik.esik, esik > 0 {
-            satirlar.append("Okur Hollandacanın en sık yaklaşık \(esik) kelimesini biliyor.")
+            satirlar.append("Okur İngilizcenin en sık yaklaşık \(esik) kelimesini biliyor.")
         }
         if let onceki {
             satirlar.append("Önceki deneme (içindeki bilinmeyen kelimeleri de değiştir):\n\(onceki)")

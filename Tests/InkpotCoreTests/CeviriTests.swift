@@ -36,7 +36,7 @@ private func oku(_ kok: URL) throws -> DosyaGorunumu {
         }
         #expect(gerekli == [.yazi("ceviri")])
         for cumle in [
-            "Sen Hollandacadan Türkçeye çeviri yapan bir çevirmensin.",
+            "Sen İngilizceden Türkçeye çeviri yapan bir çevirmensin.",
             "Yalnızca verilen cümleyi doğal ve sade Türkçeye çevir; paragrafı yalnız anlamı netleştirmek için kullan.",
             "Açıklama, not ya da tırnak ekleme.",
             "Yalnızca şemaya uyan JSON döndür.",

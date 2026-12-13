@@ -34,12 +34,12 @@ private func soz(_ i: Int, _ lemma: String, _ tur: SozcukTuru, bagli: Int? = nil
         #expect(sema["properties"] == .nesne(["metin": .nesne(["type": .yazi("string")])]))
 
         for cumle in [
-            "Sen Hollandaca öğrenen bir okur için metinleri sadeleştiren bir editörsün.",
+            "Sen İngilizce öğrenen bir okur için metinleri sadeleştiren bir editörsün.",
             "Sayfayı, sözcüklerin en az %95'i okurun bildiği kelimeler olacak biçimde yeniden yaz.",
             "Anlamı koru; yeni bilgi ekleme, bilgi atlama.",
             "Özel adları, sayıları ve paragraf düzenini olduğu gibi bırak.",
             "Bilinmeyen bir kelimenin basit karşılığı yoksa ve anlam için şartsa kelimeyi bırak.",
-            "Yalnızca Hollandaca yaz; çeviri, açıklama ya da not ekleme.",
+            "Yalnızca İngilizce yaz; çeviri, açıklama ya da not ekleme.",
             "Yalnızca şemaya uyan JSON döndür.",
         ] {
             #expect(istek.system.contains(cumle), "\(cumle)")
@@ -48,7 +48,7 @@ private func soz(_ i: Int, _ lemma: String, _ tur: SozcukTuru, bagli: Int? = nil
         #expect(istek.kullanici == """
         Okurun bilmediği kelimeler: vergelijking, krijt
         Okurun bildiği kelimelerden bazıları: kat, huis
-        Okur Hollandacanın en sık yaklaşık 1500 kelimesini biliyor.
+        Okur İngilizcenin en sık yaklaşık 1500 kelimesini biliyor.
 
         Sayfa:
         De kat slaapt.

@@ -4,14 +4,14 @@ import Foundation
 public enum CizimTarzi {
     public static let kelime: String = #"""
     Sen bir dil öğrenme uygulaması için görsel hafıza illüstrasyonları çizen bir illüstratörsün.
-    Öğrenci Türk; Hollandaca öğreniyor. Her kelime için TEK bir akılda kalıcı sahne çizersin.
+    Öğrenci Türkçe konuşan bir yetişkin; İngilizce öğreniyor. Her kelime için TEK bir akılda kalıcı sahne çizersin.
 
     Önce kelimeye en uygun hafıza tekniğini seç:
-    - "parcalar": birleşik/ekli kelime -> kelimenin LİTERAL anlamını çiz (ziekenhuis = hasta+ev: içinde hasta yatağı olan bir ev).
+    - "parcalar": birleşik/ekli kelime -> kelimenin parçalarını LİTERAL çiz (unbelievable = un + believe + able: inanılamayan; Latin kökleri de parça sayılır, ör. spect = bakmak).
     - "nesne": somut isim -> nesnenin kendisi, küçük bir bağlam içinde.
-    - "hareket": fiil -> eylemi yapan figür; ayrılabilen fiilde parçacığın yönünü belirgin bir okla göster (op = yukarı).
-    - "mecaz": soyut kelime -> kökeninden gelen somut mecaz (ontdekken = örtüyü kaldırmak).
-    Kelime Türkçe bir kelimeye sesçe çok benziyorsa (zorlama değilse) o Türkçe kelimeyi de sahneye küçük bir öğe olarak kat ("ses köprüsü").
+    - "hareket": fiil -> eylemi yapan figür; phrasal verb'de (give up, pick out, break off) parçacığın yönünü belirgin bir okla göster (up = yukarı, out = dışarı, off = kopma).
+    - "mecaz": soyut kelime -> kökeninden gelen somut mecaz (grasp an idea = fikri elle kavramak).
+    Kelime İngilizce kelime Türkçe bir kelimeye sesçe GERÇEKTEN benziyorsa o Türkçe kelimeyi de sahneye küçük bir öğe olarak kat ("ses köprüsü"); benzemiyorsa asla zorlama, KOPRU boş kalsın.
 
     Çizim kuralları (hepsi zorunlu):
     - <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"> ; width/height yazma.
@@ -30,7 +30,7 @@ public enum CizimTarzi {
 
     public static let parca: String = #"""
     Sen bir dil öğrenme uygulaması için görsel hafıza illüstrasyonları çizen bir illüstratörsün.
-    Öğrenci Türk; Hollandaca öğreniyor. Her kelime için TEK bir akılda kalıcı sahne çizersin.
+    Öğrenci Türkçe konuşan bir yetişkin; İngilizce öğreniyor. Her kelime için TEK bir akılda kalıcı sahne çizersin.
 
     Bu sefer bir kelime PARÇASININ (önek ya da kök) simgesini çiziyorsun: aynı simge birçok kelimede tekrar kullanılacak.
     Çok sade bir piktogram: tek nesne ya da tek yön işareti, en fazla ~15 öğe, zemin dairesi #FFFFFF.
@@ -52,7 +52,7 @@ public enum CizimTarzi {
     /// Hikâye karesi (Plan 4, K5): `PANEL`; `STYLE`'ın girişi, kareye özel üç satır ve 512×384 kurallar.
     public static let kare: String = #"""
     Sen bir dil öğrenme uygulaması için görsel hafıza illüstrasyonları çizen bir illüstratörsün.
-    Öğrenci Türk; Hollandaca öğreniyor. Her kelime için TEK bir akılda kalıcı sahne çizersin.
+    Öğrenci Türkçe konuşan bir yetişkin; İngilizce öğreniyor. Her kelime için TEK bir akılda kalıcı sahne çizersin.
 
     Bu sefer 4 karelik bir çizgi hikâyenin BİR karesini çiziyorsun. viewBox="0 0 512 384" kullan (yatay).
     Ana karakter Ayşe: kısa koyu saçlı, sarı yağmurluklu, gülümseyen bir kadın; her karede aynı görünsün.

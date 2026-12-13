@@ -296,7 +296,7 @@ private func metniAl(_ s: WebSonucu) -> (baslik: String?, metin: String, adres: 
         #expect(ozellikler["baslik"] == nil)
         #expect(ozellikler["bloklar"] == .nesne(["type": .yazi("array"), "items": .nesne(["type": .yazi("integer")])]))
         for cumle in [
-            "Sen bir web sayfasından ana metni seçen bir yardımcısın.",
+            "Sen İngilizce bir web sayfasından (haber, blog, makale) ana metni seçen bir yardımcısın.",
             "Menü, çerez uyarısı, reklam, paylaşım düğmeleri, yorumlar ve ilgili haber bağlantıları ana metin değildir.",
             "Metni değiştirme; yalnız ana metne ait blokların numaralarını sırayla döndür.",
             "Yalnızca şemaya uyan JSON döndür.",

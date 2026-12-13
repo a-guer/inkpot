@@ -53,6 +53,11 @@ import Testing
         #expect(CizimTarzi.parca.contains("Çizim kuralları (hepsi zorunlu):"))
     }
 
+    private func kurallar(_ s: String) -> String {
+        guard let r = s.range(of: "Çizim kuralları") else { return "" }
+        return String(s[r.lowerBound...])
+    }
+
     private func fnv1a(_ s: String) -> UInt64 {
         var h: UInt64 = 0xcbf29ce484222325
         for b in s.utf8 { h = (h ^ UInt64(b)) &* 0x100000001b3 }
@@ -60,28 +65,29 @@ import Testing
     }
 
     @Test func tarzMetniParmakIzi() {
-        // ciz-deneme.py'deki STYLE/PARCA'dan hesaplanan UTF-8 bayt sayısı ve FNV-1a 64.
-        #expect(CizimTarzi.kelime.utf8.count == 1722)
-        #expect(fnv1a(CizimTarzi.kelime) == 0xda2726aafce5a75b)
-        #expect(CizimTarzi.parca.utf8.count == 1318)
-        #expect(fnv1a(CizimTarzi.parca) == 0xc421718ae570667f)
+        // Öğrenci/teknik/örnek satırları İngilizceye uyarlandı; "Çizim kuralları" bloğu (palet, viewBox,
+        // yanıt biçimi) Plaatje'nin STYLE'ıyla bayt bayt aynı kalmalı: bayt sayısı ve FNV-1a 64.
+        #expect(kurallar(CizimTarzi.kelime).utf8.count == 884)
+        #expect(fnv1a(kurallar(CizimTarzi.kelime)) == 0x210c1dd1a0e7a555)
+        #expect(kurallar(CizimTarzi.parca).utf8.count == 884)
+        #expect(fnv1a(kurallar(CizimTarzi.parca)) == 0x210c1dd1a0e7a555)
     }
 
     @Test func kelimeIstegi() {
-        let i = CizimIstemi.kelimeIstegi(anahtar: KelimeAnahtari(lemma: "ziekenhuis", anlamNo: 0), anlam: "hastane")
+        let i = CizimIstemi.kelimeIstegi(anahtar: KelimeAnahtari(lemma: "hospital", anlamNo: 0), anlam: "hastane")
         #expect(i.model == "claude-opus-5-5")
         #expect(i.maxTokens == 16000)
         #expect(i.efor == "medium")
         #expect(i.dusunme == false)
         #expect(i.jsonSema == nil)
         #expect(i.system == CizimTarzi.kelime)
-        #expect(i.kullanici == #"Kelime: "ziekenhuis" (anlamı: hastane)"#)
+        #expect(i.kullanici == #"Kelime: "hospital" (anlamı: hastane)"#)
     }
 
     @Test func kareTarziParmakIzi() {
-        // ciz-deneme.py'deki PANEL (STYLE'dan ast ile okunup betiğin iki replace'i uygulanarak).
-        #expect(CizimTarzi.kare.utf8.count == 1310)
-        #expect(fnv1a(CizimTarzi.kare) == 0xe8b3c5ee42c9bc2e)
+        // PANEL'in "Çizim kuralları" bloğu Plaatje'den aynen.
+        #expect(kurallar(CizimTarzi.kare).utf8.count == 793)
+        #expect(fnv1a(kurallar(CizimTarzi.kare)) == 0x942cefd059c7e84e)
         #expect(CizimTarzi.kare.contains(#"viewBox="0 0 512 384""#))
         #expect(!CizimTarzi.kare.contains(#"viewBox="0 0 512 512""#))
         #expect(!CizimTarzi.kare.contains("Zeminde yumuşak"))
@@ -135,5 +141,41 @@ import Testing
         #expect(i.model == "claude-opus-5-5")
         #expect(i.system == CizimTarzi.parca)
         #expect(i.kullanici == #"Parça: "ziek" (anlamı: hasta)"#)
+    }
+
+    @Test func cizimIstemiPhrasalParcacik() {
+        let i = CizimIstemi.kelimeIstegi(anahtar: KelimeAnahtari(lemma: "pick up", anlamNo: 0), anlam: "kaldırmak")
+        #expect(i.kullanici == "Kelime: \"pick up\" (anlamı: kaldırmak)\nParçacık: up")
+        let t = CizimIstemi.kelimeIstegi(anahtar: KelimeAnahtari(lemma: "hospital", anlamNo: 0), anlam: "hastane")
+        #expect(!t.kullanici.contains("Parçacık"))
+    }
+
+    @Test func tarzOrnekleriIngilizce() {
+        for t in [CizimTarzi.kelime, CizimTarzi.parca, CizimTarzi.kare] {
+            #expect(t.contains("İngilizce öğreniyor"))
+        }
+        #expect(CizimTarzi.kelime.contains("unbelievable"))
+        #expect(CizimTarzi.kelime.contains("give up"))
+        #expect(CizimTarzi.kelime.contains("up = yukarı, out = dışarı, off = kopma"))
+        #expect(!CizimTarzi.kelime.contains("ziekenhuis"))
+    }
+
+    /// Hikâye istemi (`HikayeIstemi`) Görev 10'da İngilizceye çevrilir; o zamana dek bu döngüde yok.
+    @Test func istemlerdeHollandacaYok() {
+        let istekler: [MesajIstegi] = [
+            CizimIstemi.kelimeIstegi(anahtar: KelimeAnahtari(lemma: "give up", anlamNo: 0), anlam: "vazgeçmek"),
+            CizimIstemi.parcaIstegi(anahtar: "un", anlam: "değil"),
+            CizimIstemi.kareIstegi(sahneler: ["a", "b", "c", "d"], no: 1),
+            CeviriIstemi.istek(cumle: "It rains.", baglam: "It rains."),
+            KolayIstemi.istek(govde: "x", hazirlik: KolayHazirlik(bilinmeyenler: [], bilinenler: [], esik: 1500)),
+            WebTemizlemeIstemi.istek(bloklar: []),
+            Cozumleme.istek(belirtecler: []),
+            KartIstemi.istek(anahtar: KelimeAnahtari(lemma: "cat", anlamNo: 0), tur: .isim, cumle: "A cat.", olcun: .gb),
+        ]
+        for i in istekler {
+            #expect(!i.system.contains("Hollandaca"), "\(i.system.prefix(60))")
+            #expect(!i.system.contains("Dutch"))
+            #expect(i.system.contains("İngilizce"), "\(i.system.prefix(60))")
+        }
     }
 }

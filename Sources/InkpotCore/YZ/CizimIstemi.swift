@@ -23,7 +23,11 @@ public enum CizimIstemi {
     }
 
     public static func kelimeIstegi(anahtar: KelimeAnahtari, anlam: String) -> MesajIstegi {
-        istek(sistem: CizimTarzi.kelime, kullanici: "Kelime: \"\(anahtar.lemma)\" (anlamı: \(anlam))")
+        var kullanici = "Kelime: \"\(anahtar.lemma)\" (anlamı: \(anlam))"
+        if anahtar.phrasalMi, let parcacik = anahtar.lemma.split(separator: " ").last {
+            kullanici += "\nParçacık: \(parcacik)"
+        }
+        return istek(sistem: CizimTarzi.kelime, kullanici: kullanici)
     }
 
     public static func parcaIstegi(anahtar: String, anlam: String) -> MesajIstegi {

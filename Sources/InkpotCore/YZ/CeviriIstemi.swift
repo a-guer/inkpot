@@ -7,7 +7,7 @@ public enum CeviriIstemi {
     static let enFazlaKarakter = 600
 
     static let sistem = """
-    Sen Hollandacadan Türkçeye çeviri yapan bir çevirmensin. Kullanıcı bir cümleyi ve cümlenin geçtiği paragrafı verir.
+    Sen İngilizceden Türkçeye çeviri yapan bir çevirmensin. Kullanıcı bir cümleyi ve cümlenin geçtiği paragrafı verir.
     Yalnızca verilen cümleyi doğal ve sade Türkçeye çevir; paragrafı yalnız anlamı netleştirmek için kullan.
     Açıklama, not ya da tırnak ekleme.
     Yalnızca şemaya uyan JSON döndür.
@@ -28,7 +28,7 @@ public enum CeviriIstemi {
     }
 
     /// Bütün çeviriyi sarabilecek tırnak çiftleri (açılış, kapanış). Tek tırnak (`'`) yok: Türkçede kesme
-    /// işaretidir (`'s-Hertogenbosch'a`).
+    /// işaretidir (`London'a`).
     private static let tirnakCiftleri: [(Character, Character)] = [
         ("\"", "\""), ("“", "”"), ("„", "”"), ("„", "“"), ("”", "”"), ("«", "»"), ("»", "«"),
     ]
