@@ -27,3 +27,16 @@ public enum Olcun: String, Codable, Sendable {
         }
     }
 }
+
+public extension Olcun {
+    /// Kartın ölçün çipindeki kısa ad.
+    var kisaAd: String {
+        switch self {
+        case .gb: "GB"
+        case .us: "US"
+        }
+    }
+
+    /// Öbür ölçün: kartın `okunus2`'si bunundur.
+    var diger: Olcun { self == .gb ? .us : .gb }
+}
