@@ -93,28 +93,34 @@ import Testing
 
     @Test func tekneOlculeri() throws {
         let d = KasabaDuzeni(kelimeler: Self.kelimeler("f", .liman, 2))
-        // Liman bir tekne adımı geriden başlar: bir adım yürüyünce en yeni tekne en önde (d = 0).
-        let l = gorunenler(d, 1.4)
+        // Liman bir tekne adımı geriden başlar: yürümeden en yeni tekne 1,4'te, en önde (tekne yakına
+        // gelince solup kaybolur, `tekneOn`; ölçüler bu yüzden d = 1,4'te: k = 0,72^1,4).
+        let l = gorunenler(d)
+        let k = pow(0.72, 1.4)
         // En yeni tekne (j = 0) iki teknenin eskiden 1. sırasında: sağda (s = +1).
         let ilk = try #require(oge(l, "f0"))
         #expect(ilk.tur == .tekne)
-        #expect(yakin(ilk.resimCapi, 102.6))
-        #expect(yakin(ilk.resimMerkezX, 654.5))
-        #expect(yakin(ilk.resimMerkezY, 766.894))
-        // Çerçeve = resim dairesi ∪ gövde (1,5c × 0,31c, tabanı 850'de).
-        #expect(yakin(ilk.genislik, 153.9))
-        #expect(yakin(ilk.x, 654.5 - 76.95))
-        #expect(yakin(ilk.y + ilk.yukseklik, 850))
-        #expect(yakin(ilk.y, 766.894 - 51.3))
+        #expect(yakin(ilk.k, k, 0.0001))
+        let c = 0.114 * 900 * k
+        let taban = 470 + 380 * k
+        let cy = taban - 0.31 * c - c / 2
+        #expect(yakin(ilk.resimCapi, c))
+        #expect(yakin(ilk.resimMerkezX, 595 + 0.05 * 1190 * k))
+        #expect(yakin(ilk.resimMerkezY, cy))
+        // Çerçeve = resim dairesi ∪ gövde (1,5c × 0,31c, tabanı liman tabanında).
+        #expect(yakin(ilk.genislik, 1.5 * c))
+        #expect(yakin(ilk.x, 595 + 0.05 * 1190 * k - 0.75 * c))
+        #expect(yakin(ilk.y + ilk.yukseklik, taban))
+        #expect(yakin(ilk.y, cy - c / 2))
 
-        // En eski tekne (j = 1, eskiden 0. sıra): solda.
+        // En eski tekne (j = 1, eskiden 0. sıra): solda, bir tekne adımı geride.
         let ikinci = try #require(oge(l, "f1"))
-        #expect(yakin(ikinci.k, pow(0.72, 1.4), 0.0001))
+        #expect(yakin(ikinci.k, pow(0.72, 2.8), 0.0001))
         #expect(ikinci.resimMerkezX < 595)
 
-        // Tek tekne en eskidir: solda (595 − 0,05·1190).
-        let tek = try #require(oge(gorunenler(KasabaDuzeni(kelimeler: Self.kelimeler("f", .liman, 1)), 1.4), "f0"))
-        #expect(yakin(tek.resimMerkezX, 535.5))
+        // Tek tekne en eskidir: solda (595 − 0,05·1190·k).
+        let tek = try #require(oge(gorunenler(KasabaDuzeni(kelimeler: Self.kelimeler("f", .liman, 1))), "f0"))
+        #expect(yakin(tek.resimMerkezX, 595 - 0.05 * 1190 * k))
     }
 
     /// Kasabanın alt kartı (yürüyüş çağrısı) ekranın altında ortadadır: yürümeden en yakın tekne bile
@@ -125,6 +131,28 @@ import Testing
         #expect(yakin(ilk.k, pow(0.72, 1.4), 0.0001))
         // 900 yüksek sahnede kart üstü ≈ 900 − 24 − 92 = 784; taban + etiket (~24) bunun üstünde.
         #expect(ilk.y + ilk.yukseklik + 24 < 784)
+    }
+
+    /// Yürürken de görünen en yakın tekne alt kartın üstünde kalır (12b, kasaba-kalabalik): tekne, durağan
+    /// liman başından (`tekneAdimi`, 1,4) yakına gelince solar ve 1,0'da görünmez olur; tam görünen her
+    /// teknenin tabanı ve etiketi kartın üstündedir.
+    @Test func yuruyusteYakinTekneAltKartaInmez() {
+        let d = KasabaDuzeni(kelimeler: Self.kelimeler("f", .liman, 12))
+        var solan = 0
+        for yuruyus in stride(from: 0.0, through: 16, by: 0.1) {
+            for o in gorunenler(d, yuruyus) where o.tur == .tekne {
+                let dd = derinlik(o)
+                #expect(dd >= KasabaDuzeni.tekneOn - 1e-9, "\(o.kelime.lemma) \(yuruyus)")
+                if dd >= KasabaDuzeni.tekneAdimi - 1e-9 {
+                    #expect(o.saydamlik > 1 - 1e-6)
+                    #expect(o.y + o.yukseklik + 24 < 784)
+                } else {
+                    #expect(o.saydamlik < 1)
+                    solan += 1
+                }
+            }
+        }
+        #expect(solan > 0)
     }
 
     @Test func tekneYeniFiilGelinceYakaDegistirmez() {

@@ -81,6 +81,9 @@ public struct KasabaDuzeni: Sendable {
     static let pencereArka = 9.8
     static let tezgahPencereArka = 6.0
     static let tekneAdimi = 1.4
+    /// Yürürken tekne durağan liman başından (`tekneAdimi`) yakına gelince solar, bu derinlikte görünmez
+    /// olur: tekne ve etiketi alttaki cam kartın altına inmez (12b).
+    static let tekneOn = 1.0
     static let iskeleAraligi = 0.7
     static let koseAraligi = 6
     static let pazarAraligi = 1.5
@@ -217,7 +220,7 @@ public struct KasabaDuzeni: Sendable {
                                     : ev(b.kelime, sagda ? .vitrin : .ev, d: d, sag: sagda, o))
             }
         }
-        for j in Self.gorunurAralik(tekneDerinlikleri, yuruyus: yuruyus, arka: Self.pencereArka) {
+        for j in Self.gorunurAralik(tekneDerinlikleri, yuruyus: yuruyus, on: Self.tekneOn, arka: Self.pencereArka) {
             sonuc.append(tekne(tekneler[j], yan: tekneYanlari[j], d: tekneDerinlikleri[j] - yuruyus, o))
         }
         let p0 = pazarBaslangici
@@ -257,13 +260,14 @@ public struct KasabaDuzeni: Sendable {
         }
     }
 
-    /// Artan `derinlikler` dizisinde `pencereOn ≤ d − yuruyus ≤ arka` olanlar: başlangıç ikili aramayla
-    /// bulunur, yalnız penceredekiler gezilir.
-    static func gorunurAralik(_ derinlikler: [Double], yuruyus: Double, arka: Double) -> [Int] {
+    /// Artan `derinlikler` dizisinde `on ≤ d − yuruyus ≤ arka` olanlar (`on` öntanımlı `pencereOn`;
+    /// teknelerde `tekneOn`): başlangıç ikili aramayla bulunur, yalnız penceredekiler gezilir.
+    static func gorunurAralik(_ derinlikler: [Double], yuruyus: Double, on: Double = pencereOn,
+                              arka: Double) -> [Int] {
         var alt = 0, ust = derinlikler.count
         while alt < ust {
             let orta = (alt + ust) / 2
-            if derinlikler[orta] - yuruyus < pencereOn { alt = orta + 1 } else { ust = orta }
+            if derinlikler[orta] - yuruyus < on { alt = orta + 1 } else { ust = orta }
         }
         var sonuc: [Int] = []
         var i = alt
@@ -344,10 +348,16 @@ public struct KasabaDuzeni: Sendable {
             id: kelime.anahtar, kelime: kelime, tur: tur, x: x, y: y, genislik: g, yukseklik: h,
             resimMerkezX: resim.x, resimMerkezY: resim.y, resimCapi: resim.cap, k: k,
             z: Self.z(d: d, tur: tur),
-            saydamlik: d < 0 ? max(0, 1 + d / -Self.pencereOn) : 1,
+            saydamlik: teknede ? Self.tekneSaydamligi(d) : (d < 0 ? max(0, 1 + d / -Self.pencereOn) : 1),
             etiketHepGorunur: k >= Self.etiketEsigi,
             cati: Int(ozet % 4), renk: Int((ozet >> 8) % 9), sagSira: sag,
             iskele: teknede ? kelime.parcacik : nil, morYelken: teknede && kelime.duzensiz)
+    }
+
+    /// Tekne `tekneAdimi`'nda ve gerisinde tam görünür; `tekneOn`'a doğru doğrusal solar.
+    static func tekneSaydamligi(_ d: Double) -> Double {
+        guard d < tekneAdimi else { return 1 }
+        return min(1, max(0, (d - tekneOn) / (tekneAdimi - tekneOn)))
     }
 
     /// Yakın olan önde; aynı derinlikte tekne tezgâhın, tezgâh binanın önünde.
