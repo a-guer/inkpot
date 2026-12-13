@@ -115,10 +115,10 @@ struct SozcukGorunumu: View {
     }
 
     static func vurguRengi(_ parca: OkumaParcasi) -> Color {
-        switch parca.artikel {
-        case .de: Tema.Renk.de
-        case .het: Tema.Renk.het
-        case nil: Tema.Renk.murekkep
+        switch parca.sayilabilirlik {
+        case .c: Tema.Renk.de
+        case .u: Tema.Renk.het
+        case .cu, nil: Tema.Renk.murekkep
         }
     }
 }
@@ -218,10 +218,10 @@ struct BaloncukGorunumu: View {
     static let tahminiYukseklik: CGFloat = 256
 
     private var halka: Color {
-        switch parca.artikel {
-        case .de: Tema.Renk.de
-        case .het: Tema.Renk.het
-        case nil: Tema.Renk.notr
+        switch parca.sayilabilirlik {
+        case .c: Tema.Renk.de
+        case .u: Tema.Renk.het
+        case .cu, nil: Tema.Renk.notr
         }
     }
 
@@ -258,8 +258,8 @@ struct BaloncukGorunumu: View {
     @ViewBuilder
     private var baslik: some View {
         let lemma = parca.anahtar?.lemma ?? parca.metin
-        if let artikel = parca.artikel {
-            Text("\(Text(artikel.rawValue).font(Tema.Yazi.baslik(19, agirlik: 500, italik: true)).foregroundStyle(halka)) \(Text(lemma).font(Tema.Yazi.baslik(19, agirlik: 600)).foregroundStyle(Tema.Renk.murekkep))")
+        if let sayilabilirlik = parca.sayilabilirlik {
+            Text("\(Text(sayilabilirlik.rawValue).font(Tema.Yazi.baslik(19, agirlik: 500, italik: true)).foregroundStyle(halka)) \(Text(lemma).font(Tema.Yazi.baslik(19, agirlik: 600)).foregroundStyle(Tema.Renk.murekkep))")
         } else {
             Text(lemma)
                 .font(Tema.Yazi.baslik(19, agirlik: 600))

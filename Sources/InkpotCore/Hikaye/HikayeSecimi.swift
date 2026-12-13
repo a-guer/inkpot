@@ -6,13 +6,13 @@ import Foundation
 public struct HikayeKelimesi: Equatable, Sendable {
     public let anahtar: KelimeAnahtari
     public let tur: SozcukTuru
-    public let artikel: Artikel?
+    public let sayilabilirlik: Sayilabilirlik?
     public let anlam: String
     /// Kelimeye ilk bakılan an: kaydın ilk `.ilkBakis` tekrarı, yoksa köye girdiği an.
     public let ilkBakis: Date
 
-    public init(anahtar: KelimeAnahtari, tur: SozcukTuru, artikel: Artikel?, anlam: String, ilkBakis: Date) {
-        self.anahtar = anahtar; self.tur = tur; self.artikel = artikel; self.anlam = anlam
+    public init(anahtar: KelimeAnahtari, tur: SozcukTuru, sayilabilirlik: Sayilabilirlik?, anlam: String, ilkBakis: Date) {
+        self.anahtar = anahtar; self.tur = tur; self.sayilabilirlik = sayilabilirlik; self.anlam = anlam
         self.ilkBakis = ilkBakis
     }
 }
@@ -37,7 +37,7 @@ public func hikayeKelimeleri(koy: [KoyKelimesi], kelimeler: [KelimeAnahtari: Kel
         guard let kayit = anlik.kayitlar[k.anahtar], kayit.fsrs != nil, kayit.durum != .bilinen,
               let kelime = kelimeler[k.anahtar], let kart = kelime.kart else { return nil }
         let ilkBakis = kayit.gecmis.first { $0.kaynak == .ilkBakis }?.tarih ?? k.eklenme
-        return HikayeKelimesi(anahtar: k.anahtar, tur: kelime.tur, artikel: k.artikel, anlam: kart.anlam,
+        return HikayeKelimesi(anahtar: k.anahtar, tur: kelime.tur, sayilabilirlik: k.sayilabilirlik, anlam: kart.anlam,
                               ilkBakis: ilkBakis)
     }
     func penceredekiler(_ gun: Int) -> [HikayeKelimesi] {

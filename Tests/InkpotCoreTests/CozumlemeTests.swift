@@ -21,11 +21,11 @@ private let belirtecler = belirtecle("Ayşe belt moeder op")
     let c = try Cozumleme.ayristir(j, kelimeSayisi: 10)
     let s = c.sozcukler
     #expect(s.map(\.i) == Array(0..<10))
-    #expect(s[0] == SozcukCozumu(i: 0, lemma: "huis", tur: .isim, artikel: .het, anlamNo: 1, bagli: nil))
-    #expect(s[1] == SozcukCozumu(i: 1, lemma: "bank", tur: .isim, artikel: .de, anlamNo: 2, bagli: nil))
+    #expect(s[0] == SozcukCozumu(i: 0, lemma: "huis", tur: .isim, sayilabilirlik: .c, anlamNo: 1, bagli: nil))
+    #expect(s[1] == SozcukCozumu(i: 1, lemma: "bank", tur: .isim, sayilabilirlik: .c, anlamNo: 2, bagli: nil))
     #expect(s[2...8].map(\.tur) == [.fiil, .sifat, .zarf, .islev, .ozelAd, .sayi, .diger])
-    #expect(s[2...8].allSatisfy { $0.artikel == nil })
-    #expect(s[9].tur == .isim && s[9].artikel == nil)
+    #expect(s[2...8].allSatisfy { $0.sayilabilirlik == nil })
+    #expect(s[9].tur == .isim && s[9].sayilabilirlik == nil)
 }
 
 @Test func siraNumarayaGoreDuzelir() throws {
@@ -113,17 +113,17 @@ private func ornekCozum() -> [SozcukCozumu] {
     var sonuc: [SozcukCozumu] = []
     for (i, k) in (kelimeler + ["en", "dan"]).prefix(264).enumerated() {
         let tur: SozcukTuru
-        let artikel: Artikel?
+        let sayilabilirlik: Sayilabilirlik?
         switch i % 5 {
-        case _ where islev.contains(k): tur = .islev; artikel = nil
-        case 0: tur = .isim; artikel = i % 3 == 0 ? .het : .de
-        case 1: tur = .fiil; artikel = nil
-        case 2: tur = .sifat; artikel = nil
-        default: tur = .zarf; artikel = nil
+        case _ where islev.contains(k): tur = .islev; sayilabilirlik = nil
+        case 0: tur = .isim; sayilabilirlik = .c
+        case 1: tur = .fiil; sayilabilirlik = nil
+        case 2: tur = .sifat; sayilabilirlik = nil
+        default: tur = .zarf; sayilabilirlik = nil
         }
         // Birkaç ayrılabilen fiil bağı ve ikinci anlam.
         let bagli = tur == .fiil && i + 5 < 264 && i % 7 == 1 ? i + 5 : nil
-        sonuc.append(SozcukCozumu(i: i, lemma: k + (tur == .fiil ? "en" : ""), tur: tur, artikel: artikel,
+        sonuc.append(SozcukCozumu(i: i, lemma: k + (tur == .fiil ? "en" : ""), tur: tur, sayilabilirlik: sayilabilirlik,
                                   anlamNo: i % 23 == 0 ? 2 : 1, bagli: bagli))
     }
     return sonuc
@@ -136,8 +136,8 @@ private func ornekCozum() -> [SozcukCozumu] {
     let yeni = Cozumleme.yanitMetni(cozum)
     let eskiKelimeBasina = Double(tokenTahmini(eski)) / 264
     let yeniKelimeBasina = Double(tokenTahmini(yeni)) / 264
-    // Tahmin edici ayarı: eski biçim ~25–30 token/kelime.
-    #expect(eskiKelimeBasina > 22 && eskiKelimeBasina < 40, "eski \(eskiKelimeBasina)")
+    // Tahmin edici ayarı: eski biçim ~25–30 token/kelime; `sayilabilirlik` + `duzensiz` alanları ~45'e çıkarır.
+    #expect(eskiKelimeBasina > 22 && eskiKelimeBasina < 50, "eski \(eskiKelimeBasina)")
     // Hedef: ≤ 12 token/kelime; 264 × 12 ≈ 3200 token, 16000 sınırının beşte biri.
     #expect(yeniKelimeBasina <= 12, "yeni \(yeniKelimeBasina)")
     // Bayt olarak da en az üçte bire iner.

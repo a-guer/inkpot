@@ -11,10 +11,9 @@ private func ornekKelime(_ lemma: String = "ziekenhuis") -> KelimeKaydi {
         id: KelimeAnahtari(lemma: lemma, anlamNo: 1),
         tur: .isim,
         kart: KartIcerigi(
-            anlam: "hastane", aha: "ziek + huis", artikel: .het, cogul: "ziekenhuizen",
+            anlam: "hastane", aha: "ziek + huis", okunus: "", sayilabilirlik: .u, cogul: "ziekenhuizen",
             parcalar: [Parca(anahtar: "ziek", metin: "ziek", anlam: "hasta")],
-            aile: ["huis"], ornek: Ornek(nl: "Ik ga naar het ziekenhuis.", tr: "Hastaneye gidiyorum."),
-            ayrilabilir: []),
+            aile: ["huis"], ornek: Ornek(en: "Ik ga naar het ziekenhuis.", tr: "Hastaneye gidiyorum.")),
         cizimler: [CizimKaydi(dosya: "resimler/a.svg", teknik: "t", sahne: "s", kopru: nil,
                               tarih: Date(timeIntervalSince1970: 1_700_000_000))],
         eklenme: Date(timeIntervalSince1970: 1_700_000_000))

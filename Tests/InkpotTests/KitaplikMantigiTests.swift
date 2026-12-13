@@ -14,7 +14,7 @@ import InkpotCore
     }
 
     private func s(_ i: Int, _ lemma: String, _ tur: SozcukTuru = .isim) -> SozcukCozumu {
-        SozcukCozumu(i: i, lemma: lemma, tur: tur, artikel: nil, anlamNo: 1, bagli: nil)
+        SozcukCozumu(i: i, lemma: lemma, tur: tur, sayilabilirlik: nil, anlamNo: 1, bagli: nil)
     }
 
     // Sözcük sırası: Het0 regent1 Tim2 pakt3 zijn4 fiets5 en6 zijn7 regenjas8 bij9 het10 raam11 en12 de13 fiets14 bel15

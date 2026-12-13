@@ -8,23 +8,18 @@ import InkpotCore
 /// Lego tuğlaları, aile çiplerinin simgesi, "Daha fazla" başlığı, aha vurguları ve kart hataları.
 @Suite struct KartMantigiTests {
     private let kart = KartIcerigi(
-        anlam: "hastane", aha: "Düz Türkçeyle \"hastalar evi\" der.", artikel: .het, cogul: "ziekenhuizen",
+        anlam: "hastane", aha: "Düz Türkçeyle \"hastalar evi\" der.", okunus: "", sayilabilirlik: .u, cogul: "ziekenhuizen",
         parcalar: [Parca(anahtar: "ziek", metin: "zieken", anlam: "hastalar"),
                    Parca(anahtar: "huis", metin: "huis", anlam: "ev")],
         aile: ["huiswerk", "ziekenwagen", "fiets"],
-        ornek: Ornek(nl: "Oma ligt in het ziekenhuis.", tr: "Büyükanne hastanede yatıyor."))
+        ornek: Ornek(en: "Oma ligt in het ziekenhuis.", tr: "Büyükanne hastanede yatıyor."))
 
     // MARK: Resim alanı
 
-    /// Kartın ses düğmesi isimde artikeliyle okur ("het ziekenhuis"), diğerlerinde yalnız lemmayı.
+    /// Kartın ses düğmesi İngilizcede artikel okumaz: her türde yalnız lemma.
     @Test func sesliMetin() {
-        #expect(KartMantigi.sesliMetin(lemma: "ziekenhuis", tur: .isim, artikel: .het) == "het ziekenhuis")
-        #expect(KartMantigi.sesliMetin(lemma: "fiets", tur: .isim, artikel: .de) == "de fiets")
-        // İçerik gelmeden (artikel yok) ya da isim değilse yalnız lemma.
-        #expect(KartMantigi.sesliMetin(lemma: "fiets", tur: .isim, artikel: nil) == "fiets")
-        #expect(KartMantigi.sesliMetin(lemma: "opbellen", tur: .fiil, artikel: nil) == "opbellen")
-        #expect(KartMantigi.sesliMetin(lemma: "nieuw", tur: .sifat, artikel: .het) == "nieuw")
-        #expect(KartMantigi.sesliMetin(lemma: "fiets", tur: nil, artikel: .de) == "fiets")
+        #expect(KartMantigi.sesliMetin(lemma: "hospital") == "hospital")
+        #expect(KartMantigi.sesliMetin(lemma: "pick up") == "pick up")
     }
 
     @Test func hazirDurumuResmiGosterir() {
@@ -196,10 +191,10 @@ import InkpotCore
     @Test func dahaFazlaBasligiVarOlanlardan() {
         #expect(KartMantigi.dahaFazla(kart) == "Daha fazla: çoğulu, örnek cümle")
         var k = kart
-        k.ayrilabilir = ["belt op", "opgebeld"]
-        #expect(KartMantigi.dahaFazla(k) == "Daha fazla: çoğulu, örnek cümle, ayrılabilir biçimler")
-        #expect(KartMantigi.dahaFazla(KartIcerigi(anlam: "x", aha: "y")) == nil)
-        #expect(KartMantigi.dahaFazla(KartIcerigi(anlam: "x", aha: "y", cogul: "  ")) == nil)
+        k.phrasal = PhrasalBilgisi(ayrilabilir: true, kaliplar: ["belt op", "opgebeld"])
+        #expect(KartMantigi.dahaFazla(k) == "Daha fazla: çoğulu, örnek cümle, phrasal kalıplar")
+        #expect(KartMantigi.dahaFazla(KartIcerigi(anlam: "x", aha: "y", okunus: "")) == nil)
+        #expect(KartMantigi.dahaFazla(KartIcerigi(anlam: "x", aha: "y", okunus: "", cogul: "  ")) == nil)
     }
 
     // MARK: Aha

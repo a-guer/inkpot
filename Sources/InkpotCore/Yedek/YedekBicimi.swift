@@ -80,7 +80,7 @@ public func yedekNotu(_ h: YedekHatasi) -> String {
 
 public enum YedekBicimi {
     public static let bicimAdi = "inkpot-yedek"
-    public static let surum = 1
+    public static let surum = 2
     public static let uzanti = "inkpot"
     /// Yedek dosyasının üst sınırı (R3-19).
     public static let enBuyukBayt = 512 * 1024 * 1024
@@ -114,7 +114,8 @@ public enum YedekBicimi {
         else { throw .bozuk }
         // 3. Sürüm: daha yeni yedek hiç çözülmez (yapısı değişmiş olabilir).
         if baslik.surum > surum { throw .yeniSurum(baslik.surum) }
-        guard baslik.surum >= 1 else { throw .bozuk }
+        // Sürüm 1 (Plaatje alan adları) reddedilir: alanlar değişti, Plaatje yedeği Inkpot'a yüklenmez.
+        guard baslik.surum == surum else { throw .bozuk }
         // 4. Bütün dosya.
         guard let y = try? cozucu().decode(Yedek.self, from: veri) else { throw .bozuk }
         // 5–7.

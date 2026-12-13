@@ -10,7 +10,7 @@ private func once(gun: Int = 0, saat: Int = 0) -> Date {
 
 /// Kartlı, çizimli, türü belli bir isim (köyde evi olur).
 private func kelime(_ lemma: String, eklenme: Date) -> KelimeKaydi {
-    KelimeKaydi(id: a(lemma), tur: .isim, kart: KartIcerigi(anlam: "anlam-\(lemma)", aha: "", artikel: .de),
+    KelimeKaydi(id: a(lemma), tur: .isim, kart: KartIcerigi(anlam: "anlam-\(lemma)", aha: "", okunus: "", sayilabilirlik: .c),
                 cizimler: [CizimKaydi(dosya: "resimler/\(lemma)-1-1.svg", teknik: "", sahne: "", tarih: eklenme)],
                 eklenme: eklenme, turBelli: true)
 }
@@ -49,7 +49,7 @@ private func lemmalar(_ s: HikayeSecimi?) -> [String] { s?.kelimeler.map(\.anaht
         #expect(s.pencere == 7)
         #expect(lemmalar(s) == ["fiets", "regenjas", "bord", "krijt"])
         let ilk = s.kelimeler[0]
-        #expect(ilk.tur == .isim && ilk.artikel == .de && ilk.anlam == "anlam-fiets")
+        #expect(ilk.tur == .isim && ilk.sayilabilirlik == .c && ilk.anlam == "anlam-fiets")
         #expect(ilk.ilkBakis == once(gun: 2))
     }
 

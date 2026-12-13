@@ -15,11 +15,11 @@ extension EnvironmentValues {
     @Entry var kartAcik: Bool = false
 }
 
-private func artikelRengi(_ a: Artikel?) -> Color {
+private func artikelRengi(_ a: Sayilabilirlik?) -> Color {
     switch a {
-    case .de: Tema.Renk.de
-    case .het: Tema.Renk.het
-    case nil: Tema.Renk.notr
+    case .c: Tema.Renk.de
+    case .u: Tema.Renk.het
+    case .cu, nil: Tema.Renk.notr
     }
 }
 
@@ -84,11 +84,11 @@ struct KelimeKarti: View {
         let resim: KartResmi
         /// Diskte bir çizimi var (köy satırı: "yerleşti" ya da "yerleşecek").
         let cizimVar: Bool
-        var artikel: Artikel? { kart?.artikel }
+        var artikel: Sayilabilirlik? { kart?.sayilabilirlik }
         /// Kelimenin köydeki yeri; türü belli değilse ya da köye girmeyen türse nil (satır yok).
         var koyYeri: KoyYeri? {
             guard turBelli, let tur = tur else { return nil }
-            return InkpotCore.koyYeri(tur: tur, artikel: artikel)
+            return InkpotCore.koyYeri(tur: tur, sayilabilirlik: artikel)
         }
         var yukleniyor: Bool { kart == nil && hata == nil }
     }
@@ -300,7 +300,7 @@ struct KelimeKarti: View {
                         .transition(.opacity)
                 }
                 if let satir = kartYeriSatiri(h.koyYeri, cizimVar: h.cizimVar) {
-                    KoySatiri(satir: satir, artikel: kart.artikel, yaka: h.koyYeri == .deYakasi || h.koyYeri == .hetYakasi)
+                    KoySatiri(satir: satir, artikel: kart.sayilabilirlik, yaka: h.koyYeri == .deYakasi || h.koyYeri == .hetYakasi)
                         .padding(.top, 6)
                         .transition(.opacity)
                 }
@@ -354,7 +354,7 @@ struct KelimeKarti: View {
     private func sesDugmesi(_ h: Hal) -> some View {
         let okunuyor = durum.seslendirici.kelimeOkunuyor
         return Button {
-            let metin = KartMantigi.sesliMetin(lemma: h.lemma, tur: h.tur, artikel: h.artikel)
+            let metin = KartMantigi.sesliMetin(lemma: h.lemma)
             if durum.seslendirici.kelimeyiOku(metin) == .sesYok { durum.sesRehberiYeri = .kart }
         } label: {
             Image(systemName: "speaker.wave.2")
@@ -490,7 +490,7 @@ struct KelimeKarti: View {
 /// hâlde aynı boyuttadır: hâl değişince hiçbir şey kaymaz.
 private struct KartResimAlani: View {
     let lemma: String
-    let artikel: Artikel?
+    let artikel: Sayilabilirlik?
     let resim: KartResmi
     let iskelet: Bool
     /// İçerik yokken (yükleniyor ya da hata) halka artikel rengi yerine soluk.
@@ -780,7 +780,7 @@ private struct KurulusPaneli: View {
 
     var body: some View {
         let tuglalar = KartMantigi.tuglalar(kart.parcalar)
-        let renk = kart.artikel == nil ? Tema.Renk.ikincil : artikelRengi(kart.artikel)
+        let renk = kart.sayilabilirlik == nil ? Tema.Renk.ikincil : artikelRengi(kart.sayilabilirlik)
         let sonuc = KartMantigi.sonucSatiri(kart)
         VStack(alignment: .leading, spacing: olcu.panelAraligi) {
             Text("Nasıl kurulmuş?")
@@ -985,7 +985,7 @@ private struct DahaFazlaBolumu: View {
             if let ornek = kart.ornek {
                 satir("Örnek cümle") {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(ornek.nl)
+                        Text(ornek.en)
                             .font(Tema.Yazi.okuma(18))
                             .foregroundStyle(Tema.Renk.murekkep)
                             .environment(\.locale, Locale(identifier: "nl_NL"))
@@ -996,10 +996,10 @@ private struct DahaFazlaBolumu: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if !kart.ayrilabilir.isEmpty {
-                satir("Ayrılabilir") {
+            if let kaliplar = kart.phrasal?.kaliplar, !kaliplar.isEmpty {
+                satir("Kalıplar") {
                     SarmaDuzeni(yatay: 8, dikey: 8) {
-                        ForEach(Array(kart.ayrilabilir.enumerated()), id: \.offset) { _, b in
+                        ForEach(Array(kaliplar.enumerated()), id: \.offset) { _, b in
                             Text(b)
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(Tema.Renk.murekkep)
@@ -1039,7 +1039,7 @@ private struct DahaFazlaBolumu: View {
 /// yazı, artikel Fraunces italik ve de/het renginde; simge SF Symbol, yakadaki evde artikel renginde.
 private struct KoySatiri: View {
     let satir: KartYeriSatiri
-    let artikel: Artikel?
+    let artikel: Sayilabilirlik?
     /// İsim: simge ve vurgu artikel renginde.
     let yaka: Bool
 

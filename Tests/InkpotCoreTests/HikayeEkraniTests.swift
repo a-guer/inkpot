@@ -238,14 +238,14 @@ private func a(_ l: String) -> KelimeAnahtari { KelimeAnahtari(lemma: l, anlamNo
 
     @Test func altyaziResimleri() {
         let cozum = SayfaCozumu(sozcukler: [
-            SozcukCozumu(i: 0, lemma: "de", tur: .islev, artikel: nil, anlamNo: 1, bagli: nil),
-            SozcukCozumu(i: 1, lemma: "kat", tur: .isim, artikel: .de, anlamNo: 1, bagli: nil),
-            SozcukCozumu(i: 2, lemma: "slapen", tur: .fiil, artikel: nil, anlamNo: 1, bagli: nil),
+            SozcukCozumu(i: 0, lemma: "de", tur: .islev, sayilabilirlik: nil, anlamNo: 1, bagli: nil),
+            SozcukCozumu(i: 1, lemma: "kat", tur: .isim, sayilabilirlik: .c, anlamNo: 1, bagli: nil),
+            SozcukCozumu(i: 2, lemma: "slapen", tur: .fiil, sayilabilirlik: nil, anlamNo: 1, bagli: nil),
         ])
         let h = testHikayesi(kareler: ["De kat slaapt.", "Ayşe lacht.", "Het regent.", "Klaar!"], cozum: cozum)
         let t = hikayeSimdi
         let kelimeler = [a("kat"): KelimeKaydi(
-            id: a("kat"), tur: .isim, kart: KartIcerigi(anlam: "kedi", aha: "", artikel: .de),
+            id: a("kat"), tur: .isim, kart: KartIcerigi(anlam: "kedi", aha: "", okunus: "", sayilabilirlik: .c),
             cizimler: [CizimKaydi(dosya: "resimler/kat-1-1.svg", teknik: "", sahne: "", tarih: t)],
             eklenme: t, turBelli: true)]
 

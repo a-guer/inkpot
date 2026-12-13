@@ -4,15 +4,18 @@ public struct SozcukCozumu: Codable, Equatable, Sendable {
     public var i: Int
     public var lemma: String
     public var tur: SozcukTuru
-    public var artikel: Artikel?
+    public var sayilabilirlik: Sayilabilirlik?
+    public var duzensiz: Bool
     public var anlamNo: Int
     public var bagli: Int?
 
-    public init(i: Int, lemma: String, tur: SozcukTuru, artikel: Artikel?, anlamNo: Int, bagli: Int?) {
+    public init(i: Int, lemma: String, tur: SozcukTuru, sayilabilirlik: Sayilabilirlik?, duzensiz: Bool = false,
+                anlamNo: Int, bagli: Int?) {
         self.i = i
         self.lemma = lemma
         self.tur = tur
-        self.artikel = artikel
+        self.sayilabilirlik = sayilabilirlik
+        self.duzensiz = duzensiz
         self.anlamNo = anlamNo
         self.bagli = bagli
     }
@@ -69,14 +72,14 @@ public enum Cozumleme {
 
     // MARK: Sıkı biçim
 
-    private static let kodlar: [String: (SozcukTuru, Artikel?)] = [
-        "de": (.isim, .de), "het": (.isim, .het), "i": (.isim, nil), "f": (.fiil, nil), "s": (.sifat, nil),
+    private static let kodlar: [String: (SozcukTuru, Sayilabilirlik?)] = [
+        "de": (.isim, .c), "het": (.isim, .c), "i": (.isim, nil), "f": (.fiil, nil), "s": (.sifat, nil),
         "z": (.zarf, nil), "w": (.islev, nil), "o": (.ozelAd, nil), "n": (.sayi, nil), "x": (.diger, nil),
     ]
 
-    private static func kod(_ tur: SozcukTuru, _ artikel: Artikel?) -> String {
+    private static func kod(_ tur: SozcukTuru, _ sayilabilirlik: Sayilabilirlik?) -> String {
         switch tur {
-        case .isim: artikel?.rawValue ?? "i"
+        case .isim: sayilabilirlik != nil ? "de" : "i"
         case .fiil: "f"
         case .sifat: "s"
         case .zarf: "z"
@@ -90,7 +93,7 @@ public enum Cozumleme {
     /// Çözümün sıkı biçimdeki yanıt metni (sınamalar ve boy ölçümü için).
     static func yanitMetni(_ sozcukler: [SozcukCozumu]) -> String {
         let ogeler = sozcukler.map { s in
-            var d = "\(s.i):\(s.lemma)|\(kod(s.tur, s.artikel))"
+            var d = "\(s.i):\(s.lemma)|\(kod(s.tur, s.sayilabilirlik))"
             if s.anlamNo != 1 { d += "|#\(s.anlamNo)" }
             if let b = s.bagli { d += "|>\(b)" }
             return d
@@ -107,7 +110,7 @@ public enum Cozumleme {
               let i = Int(d[..<iki].trimmingCharacters(in: .whitespaces)) else { return nil }
         let alanlar = d[d.index(after: iki)...].split(separator: "|", omittingEmptySubsequences: false)
             .map { $0.trimmingCharacters(in: .whitespaces) }
-        guard alanlar.count >= 2, !alanlar[0].isEmpty, let (tur, artikel) = kodlar[alanlar[1]] else { return nil }
+        guard alanlar.count >= 2, !alanlar[0].isEmpty, let (tur, sayilabilirlik) = kodlar[alanlar[1]] else { return nil }
         var anlamNo = 1
         var bagli: Int?
         for ek in alanlar.dropFirst(2) {
@@ -119,7 +122,7 @@ public enum Cozumleme {
                 bagli = Int(ek.dropFirst())
             }
         }
-        return SozcukCozumu(i: i, lemma: alanlar[0].lowercased(), tur: tur, artikel: artikel,
+        return SozcukCozumu(i: i, lemma: alanlar[0].lowercased(), tur: tur, sayilabilirlik: sayilabilirlik,
                             anlamNo: anlamNo, bagli: bagli)
     }
 
@@ -161,7 +164,7 @@ public enum Cozumleme {
             let ikinci = try await tekParca(b, gonderici: gonderici)
             let kayma = a.filter(\.kelimeMi).count
             let kaydirilmis = ikinci.sozcukler.map { s in
-                SozcukCozumu(i: s.i + kayma, lemma: s.lemma, tur: s.tur, artikel: s.artikel,
+                SozcukCozumu(i: s.i + kayma, lemma: s.lemma, tur: s.tur, sayilabilirlik: s.sayilabilirlik, duzensiz: s.duzensiz,
                              anlamNo: s.anlamNo, bagli: s.bagli.map { $0 + kayma })
             }
             return SayfaCozumu(sozcukler: ilk.sozcukler + kaydirilmis)

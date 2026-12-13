@@ -2,16 +2,16 @@ import Foundation
 
 public enum KartIstemi {
     static let sistem = """
-    Sen bir Hollandaca öğretmenisin; Türkçe konuşan bir öğrenci için tek bir sözcüğün kart içeriğini hazırlarsın. Kullanıcı lemmayı, sözcük türünü ve sözcüğün geçtiği cümleyi verir.
+    Sen bir İngilizce öğretmenisin; Türkçe konuşan bir öğrenci için tek bir sözcüğün kart içeriğini hazırlarsın. Kullanıcı lemmayı, sözcük türünü ve sözcüğün geçtiği cümleyi verir.
 
     Kurallar:
     - anlam: en çok 40 karakter, tek satır Türkçe anlam; bu cümledeki anlam.
     - aha: en çok 40 karakter; sözcüğün literal anlamı ya da köken hikâyesi (örn. ziekenhuis: "hastalar evi"). Yoksa boş dize.
-    - artikel: yalnızca isimlerde "de" ya da "het"; diğer türlerde null. cogul: yalnızca isimlerde çoğul biçim; yoksa null.
+    - okunus: IPA okunuşu. sayilabilirlik: yalnızca isimlerde "c", "u" ya da "cu"; diğer türlerde null. cogul: yalnızca isimlerde çoğul biçim; yoksa null.
     - parcalar: sözcük birleşik ya da ekli değilse boş dizi. Her parçada anahtar (biçimbirimin küçük harfli kök biçimi, örn. zieken için ziek), metin (sözcükteki hâli) ve anlam (Türkçe).
-    - aile: en çok 4 yaygın Hollandaca kelime; her biri parçalardan birini taşır. Parça yoksa aynı kökten kelimeler.
-    - ornek: kısa, B1 düzeyinde bir Hollandaca cümle (nl) ve Türkçe çevirisi (tr); gereksizse null.
-    - ayrilabilir: yalnızca ayrılabilen fiillerde en çok 3 biçim (ik bel op, opgebeld, om op te bellen); diğerlerinde boş dizi.
+    - aile: en çok 4 yaygın İngilizce kelime; her biri parçalardan birini taşır. Parça yoksa aynı kökten kelimeler.
+    - ornek: kısa, B1 düzeyinde bir İngilizce cümle (en) ve Türkçe çevirisi (tr); gereksizse null.
+    - phrasal: yalnızca phrasal verb'lerde {ayrilabilir, kaliplar (en çok 3 kalıp)}; diğerlerinde null.
     Yalnızca şemaya uyan JSON döndür.
     """
 
@@ -28,8 +28,15 @@ public enum KartIstemi {
         ])
         let ornek = nesne([
             "type": .dizi([yazi("object"), yazi("null")]),
-            "properties": nesne(["nl": metin, "tr": metin]),
-            "required": gerekli(["nl", "tr"]),
+            "properties": nesne(["en": metin, "tr": metin]),
+            "required": gerekli(["en", "tr"]),
+            "additionalProperties": .mantik(false),
+        ])
+        let phrasal = nesne([
+            "type": .dizi([yazi("object"), yazi("null")]),
+            "properties": nesne(["ayrilabilir": nesne(["type": yazi("boolean")]),
+                                 "kaliplar": nesne(["type": yazi("array"), "items": metin])]),
+            "required": gerekli(["ayrilabilir", "kaliplar"]),
             "additionalProperties": .mantik(false),
         ])
         return nesne([
@@ -37,17 +44,18 @@ public enum KartIstemi {
             "properties": nesne([
                 "anlam": metin,
                 "aha": metin,
-                "artikel": nesne([
+                "sayilabilirlik": nesne([
                     "type": .dizi([yazi("string"), yazi("null")]),
-                    "enum": .dizi([yazi("de"), yazi("het"), .bos]),
+                    "enum": .dizi([yazi("c"), yazi("u"), yazi("cu"), .bos]),
                 ]),
+                "okunus": metin,
                 "cogul": nesne(["type": .dizi([yazi("string"), yazi("null")])]),
                 "parcalar": nesne(["type": yazi("array"), "items": parca]),
                 "aile": nesne(["type": yazi("array"), "items": metin]),
                 "ornek": ornek,
-                "ayrilabilir": nesne(["type": yazi("array"), "items": metin]),
+                "phrasal": phrasal,
             ]),
-            "required": gerekli(["anlam", "aha", "artikel", "cogul", "parcalar", "aile", "ornek", "ayrilabilir"]),
+            "required": gerekli(["anlam", "aha", "okunus", "sayilabilirlik", "cogul", "parcalar", "aile", "ornek", "phrasal"]),
             "additionalProperties": .mantik(false),
         ])
     }()
@@ -73,7 +81,7 @@ public enum KartIstemi {
         kart.anlam = kirp(kart.anlam)
         kart.aha = kirp(kart.aha)
         kart.aile = Array(kart.aile.prefix(4))
-        kart.ayrilabilir = Array(kart.ayrilabilir.prefix(3))
+        if var f = kart.phrasal { f.kaliplar = Array(f.kaliplar.prefix(3)); kart.phrasal = f }
         kart.parcalar = kart.parcalar.map {
             Parca(anahtar: $0.anahtar.lowercased(), metin: $0.metin, anlam: $0.anlam)
         }

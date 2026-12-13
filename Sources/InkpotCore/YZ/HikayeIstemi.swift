@@ -77,7 +77,7 @@ public enum HikayeIstemi {
 
     public static func istek(secim: HikayeSecimi) -> MesajIstegi {
         let satirlar = secim.kelimeler.enumerated().map { i, k in
-            "\(i + 1). \(k.anahtar.lemma) (\(turAdi(k.tur))\(k.artikel.map { ", \($0.rawValue)" } ?? "")): \(k.anlam)"
+            "\(i + 1). \(k.anahtar.lemma) (\(turAdi(k.tur))\(k.sayilabilirlik.map { ", \($0.rawValue)" } ?? "")): \(k.anlam)"
         }
         return MesajIstegi(
             model: "claude-sonnet-5-5", maxTokens: 8000, system: sistem,

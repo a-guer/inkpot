@@ -29,8 +29,8 @@ func hikayeYaniti(baslik: String = "Ayşe en de fiets", baslikTr: String = "Ayş
         HikayeSecimi(kelimeler: kelimeler, pencere: HikayeKurali.yakinGun)
     }
 
-    private func kelime(_ lemma: String, _ tur: SozcukTuru, _ artikel: Artikel?, _ anlam: String) -> HikayeKelimesi {
-        HikayeKelimesi(anahtar: KelimeAnahtari(lemma: lemma, anlamNo: 1), tur: tur, artikel: artikel, anlam: anlam,
+    private func kelime(_ lemma: String, _ tur: SozcukTuru, _ sayilabilirlik: Sayilabilirlik?, _ anlam: String) -> HikayeKelimesi {
+        HikayeKelimesi(anahtar: KelimeAnahtari(lemma: lemma, anlamNo: 1), tur: tur, sayilabilirlik: sayilabilirlik, anlam: anlam,
                        ilkBakis: hikayeSimdi)
     }
 
@@ -54,9 +54,9 @@ func hikayeYaniti(baslik: String = "Ayşe en de fiets", baslikTr: String = "Ayş
     @Test func kullaniciIletisi() {
         let i = HikayeIstemi.istek(secim: secim([
             kelime("fietsen", .fiil, nil, "bisiklete binmek"),
-            kelime("regenjas", .isim, .de, "yağmurluk"),
+            kelime("regenjas", .isim, .c, "yağmurluk"),
         ]))
-        #expect(i.kullanici == "Kelimeler:\n1. fietsen (fiil): bisiklete binmek\n2. regenjas (isim, de): yağmurluk")
+        #expect(i.kullanici == "Kelimeler:\n1. fietsen (fiil): bisiklete binmek\n2. regenjas (isim, c): yağmurluk")
     }
 
     @Test func turAdlari() {

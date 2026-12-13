@@ -15,7 +15,7 @@ import Testing
     /// `sira` 0 en yeni: eklenme `sira` saat geriye gider.
     private static func kelime(_ lemma: String, _ yer: KoyYeri, sira: Int, sonuk: Bool = false) -> KoyKelimesi {
         KoyKelimesi(anahtar: k(lemma), lemma: lemma,
-                    artikel: yer == .hetYakasi ? .het : (yer == .deYakasi ? .de : nil), yer: yer,
+                    sayilabilirlik: yer == .hetYakasi ? .u : (yer == .deYakasi ? .c : nil), yer: yer,
                     eklenme: t0.addingTimeInterval(-3600 * Double(sira)), resim: "\(lemma).svg", sonuk: sonuk)
     }
 
@@ -147,9 +147,9 @@ import Testing
     }
 
     @Test func esitEklenmedeAciklamaSirasi() {
-        let a = KoyKelimesi(anahtar: Self.k("b"), lemma: "b", artikel: .de, yer: .deYakasi, eklenme: Self.t0,
+        let a = KoyKelimesi(anahtar: Self.k("b"), lemma: "b", sayilabilirlik: .c, yer: .deYakasi, eklenme: Self.t0,
                             resim: "b.svg", sonuk: false)
-        let b = KoyKelimesi(anahtar: Self.k("a"), lemma: "a", artikel: .de, yer: .deYakasi, eklenme: Self.t0,
+        let b = KoyKelimesi(anahtar: Self.k("a"), lemma: "a", sayilabilirlik: .c, yer: .deYakasi, eklenme: Self.t0,
                             resim: "a.svg", sonuk: false)
         let l = gorunenler(KoyDuzeni(kelimeler: [a, b]))
         #expect(oge(l, "a")?.k == 1)

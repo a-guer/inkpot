@@ -84,7 +84,7 @@ private func bekle(_ kosul: () -> Bool) async throws {
 /// `testHikayesi()`'nin altyazısı için geçerli bir Haiku yanıtı (her sözcük kendi lemmasıyla).
 private func altyaziYaniti(_ h: Hikaye) -> String {
     let sozcukler = belirtecle(altyaziMetni(h)).filter(\.kelimeMi).enumerated().map { i, b in
-        SozcukCozumu(i: i, lemma: b.metin.lowercased(), tur: .diger, artikel: nil, anlamNo: 1, bagli: nil)
+        SozcukCozumu(i: i, lemma: b.metin.lowercased(), tur: .diger, sayilabilirlik: nil, anlamNo: 1, bagli: nil)
     }
     return Cozumleme.yanitMetni(sozcukler)
 }

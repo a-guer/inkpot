@@ -6,13 +6,13 @@ private let opbellen = KelimeAnahtari(lemma: "opbellen", anlamNo: 1)
 private let metni = belirtecle("Na school belt Ayşe haar moeder op.")
 
 private func soz(_ i: Int, _ lemma: String, _ tur: SozcukTuru, bagli: Int? = nil,
-                 artikel: Artikel? = nil) -> SozcukCozumu {
-    SozcukCozumu(i: i, lemma: lemma, tur: tur, artikel: artikel, anlamNo: 1, bagli: bagli)
+                 sayilabilirlik: Sayilabilirlik? = nil) -> SozcukCozumu {
+    SozcukCozumu(i: i, lemma: lemma, tur: tur, sayilabilirlik: sayilabilirlik, anlamNo: 1, bagli: bagli)
 }
 
 private let cozum = SayfaCozumu(sozcukler: [
-    soz(0, "na", .islev), soz(1, "school", .isim, artikel: .de), soz(2, "opbellen", .fiil, bagli: 6),
-    soz(3, "ayşe", .ozelAd), soz(4, "haar", .islev), soz(5, "moeder", .isim, artikel: .de),
+    soz(0, "na", .islev), soz(1, "school", .isim, sayilabilirlik: .c), soz(2, "opbellen", .fiil, bagli: 6),
+    soz(3, "ayşe", .ozelAd), soz(4, "haar", .islev), soz(5, "moeder", .isim, sayilabilirlik: .c),
     soz(6, "opbellen", .fiil),
 ])
 
@@ -37,7 +37,7 @@ private func kayit(_ a: KelimeAnahtari, tur: SozcukTuru = .fiil) -> KelimeKaydi 
     // Belirteç sırası id'dir; sözcük olmayanlar düz kalır.
     #expect(p.map(\.id) == Array(0..<metni.count))
     #expect(p.filter { !$0.kelimeMi }.allSatisfy { $0.anahtar == nil && !$0.ayrikParcacik })
-    #expect(p.first { $0.metin == "moeder" }!.artikel == .de)
+    #expect(p.first { $0.metin == "moeder" }!.sayilabilirlik == .c)
     #expect(p.first { $0.metin == "school" }!.tur == .isim)
 }
 
@@ -184,7 +184,7 @@ private func kayit(_ a: KelimeAnahtari, tur: SozcukTuru = .fiil) -> KelimeKaydi 
     let drie = KelimeAnahtari(lemma: "drie", anlamNo: 1)
     let kat = KelimeAnahtari(lemma: "kat", anlamNo: 1)
     let b = belirtecle("Drie katten.")
-    let c = SayfaCozumu(sozcukler: [soz(0, "drie", .sayi), soz(1, "kat", .isim, artikel: .de)])
+    let c = SayfaCozumu(sozcukler: [soz(0, "drie", .sayi), soz(1, "kat", .isim, sayilabilirlik: .c)])
     let p = resimliMetin(belirtecler: b, cozum: c,
                          kelimeler: [drie: kayit(drie, tur: .sayi), kat: kayit(kat, tur: .isim)])
     #expect(p.first { $0.metin == "Drie" }!.anahtar == drie)

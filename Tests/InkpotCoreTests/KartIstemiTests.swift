@@ -2,11 +2,11 @@ import Testing
 import Foundation
 @testable import InkpotCore
 
-private let ziekenhuis = #"{"anlam":"hastane","aha":"hastalar evi","artikel":"het","cogul":"ziekenhuizen","parcalar":[{"anahtar":"Ziek","metin":"zieken","anlam":"hastalar"},{"anahtar":"huis","metin":"huis","anlam":"ev"}],"aile":["ziek","ziekte"],"ornek":{"nl":"Hij ligt in het ziekenhuis.","tr":"Hastanede yatıyor."},"ayrilabilir":[]}"#
+private let ziekenhuis = #"{"anlam":"hastane","aha":"hastalar evi","okunus":"/ˈhɒspɪtl/","sayilabilirlik":"c","cogul":"ziekenhuizen","parcalar":[{"anahtar":"Ziek","metin":"zieken","anlam":"hastalar"},{"anahtar":"huis","metin":"huis","anlam":"ev"}],"aile":["ziek","ziekte"],"ornek":{"en":"Hij ligt in het ziekenhuis.","tr":"Hastanede yatıyor."},"phrasal":null}"#
 
-private func json(anlam: String = "hastane", aile: [String] = [], ayrilabilir: [String] = []) -> String {
+private func json(anlam: String = "hastane", aile: [String] = [], kaliplar: [String]? = nil) -> String {
     func dizi(_ a: [String]) -> String { "[" + a.map { "\"\($0)\"" }.joined(separator: ",") + "]" }
-    return #"{"anlam":"\#(anlam)","aha":"","artikel":null,"cogul":null,"parcalar":[],"aile":\#(dizi(aile)),"ornek":null,"ayrilabilir":\#(dizi(ayrilabilir))}"#
+    return #"{"anlam":"\#(anlam)","aha":"","okunus":"/x/","sayilabilirlik":null,"cogul":null,"parcalar":[],"aile":\#(dizi(aile)),"ornek":null,"phrasal":\#(kaliplar.map { #"{"ayrilabilir":true,"kaliplar":"# + dizi($0) + "}" } ?? "null")}"#
 }
 
 private let anahtar = KelimeAnahtari(lemma: "ziekenhuis", anlamNo: 1)
@@ -14,8 +14,8 @@ private let anahtar = KelimeAnahtari(lemma: "ziekenhuis", anlamNo: 1)
 @Test func ziekenhuisAyristirilir() throws {
     let k = try KartIstemi.ayristir(ziekenhuis)
     #expect(k.parcalar.map(\.anahtar) == ["ziek", "huis"])
-    #expect(k.artikel == .het)
-    #expect(k.ornek?.nl == "Hij ligt in het ziekenhuis.")
+    #expect(k.sayilabilirlik == .c)
+    #expect(k.ornek?.en == "Hij ligt in het ziekenhuis.")
 }
 
 @Test func anlamKirpilir() throws {
@@ -37,9 +37,11 @@ private let anahtar = KelimeAnahtari(lemma: "ziekenhuis", anlamNo: 1)
     #expect(k.aile == ["a", "b", "c", "d"])
 }
 
-@Test func ayrilabilirUceSinirli() throws {
-    let k = try KartIstemi.ayristir(json(ayrilabilir: ["1", "2", "3", "4"]))
-    #expect(k.ayrilabilir.count == 3)
+@Test func phrasalKaliplariUceSinirli() throws {
+    let k = try KartIstemi.ayristir(json(kaliplar: ["1", "2", "3", "4"]))
+    #expect(k.phrasal?.kaliplar.count == 3)
+    #expect(k.phrasal?.ayrilabilir == true)
+    #expect(try KartIstemi.ayristir(json()).phrasal == nil)
 }
 
 @Test func bozukJSONBicimHatasi() {
@@ -63,7 +65,7 @@ private let anahtar = KelimeAnahtari(lemma: "ziekenhuis", anlamNo: 1)
 @Test func kartBicimHatasindaBirKezYenidenDener() async throws {
     let g = SahteGonderici([.success("bozuk"), .success(ziekenhuis)])
     let k = try await KartIstemi.getir(anahtar: anahtar, tur: .isim, cumle: "x", gonderici: g)
-    #expect(k.artikel == .het)
+    #expect(k.sayilabilirlik == .c)
     #expect(g.cagri == 2)
     let h = SahteGonderici([.success("bozuk"), .success("bozuk"), .success(ziekenhuis)])
     await #expect(throws: YZHatasi.bicim) {

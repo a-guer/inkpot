@@ -20,7 +20,7 @@ public enum OrnekVeri {
     public struct Giris: Equatable, Sendable {
         public var lemma: String
         public var tur: SozcukTuru
-        public var artikel: Artikel?
+        public var sayilabilirlik: Sayilabilirlik?
         public var bagli: Int?
     }
 
@@ -69,7 +69,7 @@ public enum OrnekVeri {
             let p = geri.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
             guard p.count >= 2, let tur = SozcukTuru(rawValue: p[1]) else { continue }
             let yuzey = ok.count == 2 ? ok[0] : p[0]
-            s[yuzey] = Giris(lemma: p[0], tur: tur, artikel: p.count > 2 ? Artikel(rawValue: p[2]) : nil, bagli: nil)
+            s[yuzey] = Giris(lemma: p[0], tur: tur, sayilabilirlik: p.count > 2 ? Sayilabilirlik(rawValue: p[2]) ?? (["de", "het"].contains(p[2]) ? .c : nil) : nil, bagli: nil)
         }
         return s
     }
@@ -86,12 +86,12 @@ public enum OrnekVeri {
             guard let p = sozcukler.indices.first(where: { $0 > f && sozcukler[$0] == a.parcacik }) else {
                 throw Hata.ayrikYok(a.fiil)
             }
-            ozel[f] = Giris(lemma: a.lemma, tur: .fiil, artikel: nil, bagli: p)
-            ozel[p] = Giris(lemma: a.lemma, tur: .fiil, artikel: nil, bagli: nil)
+            ozel[f] = Giris(lemma: a.lemma, tur: .fiil, sayilabilirlik: nil, bagli: p)
+            ozel[p] = Giris(lemma: a.lemma, tur: .fiil, sayilabilirlik: nil, bagli: nil)
         }
         return SayfaCozumu(sozcukler: try sozcukler.enumerated().map { i, s in
             guard let g = ozel[i] ?? sozluk[s] else { throw Hata.cozumsuz(s) }
-            return SozcukCozumu(i: i, lemma: g.lemma, tur: g.tur, artikel: g.artikel, anlamNo: 1, bagli: g.bagli)
+            return SozcukCozumu(i: i, lemma: g.lemma, tur: g.tur, sayilabilirlik: g.sayilabilirlik, duzensiz: false, anlamNo: 1, bagli: g.bagli)
         })
     }
 
@@ -278,7 +278,7 @@ public enum OrnekVeri {
     /// Kalabalık kelimelerin sıklık listesindeki başlangıç sırası.
     static let kalabalikBaslangici = 3001
     /// Sırayla yerleştirilen türler: de yakası, het yakası, kanal, pazar.
-    private static let kalabalikTurleri: [(SozcukTuru, Artikel?)] = [(.isim, .de), (.isim, .het), (.fiil, nil), (.sifat, nil)]
+    private static let kalabalikTurleri: [(SozcukTuru, Sayilabilirlik?)] = [(.isim, .c), (.isim, .u), (.fiil, nil), (.sifat, nil)]
 
     /// `--ornek-kalabalik <n>` (yalnız ekran görüntüsü): `kur`'dan sonra listenin 3001. sırasından
     /// başlayan `sayi` kelimeyi sırayla de isim / het isim / fiil / sıfat olarak ekler (kart anlamı
@@ -294,10 +294,10 @@ public enum OrnekVeri {
             sira += 1
             let anahtar = KelimeAnahtari(lemma: lemma, anlamNo: 1)
             guard olan[anahtar] == nil else { continue }
-            let (tur, artikel) = kalabalikTurleri[n % kalabalikTurleri.count]
+            let (tur, sayilabilirlik) = kalabalikTurleri[n % kalabalikTurleri.count]
             let tarih = simdi.addingTimeInterval(-Double(n + 1) * 60)
             try await depo.kaydet(KelimeKaydi(
-                id: anahtar, tur: tur, kart: KartIcerigi(anlam: "örnek", aha: "", artikel: artikel),
+                id: anahtar, tur: tur, kart: KartIcerigi(anlam: "örnek", aha: "", okunus: "", sayilabilirlik: sayilabilirlik),
                 cizimler: [CizimKaydi(dosya: cizimler[n % cizimler.count], teknik: "ornek", sahne: "ornek",
                                       tarih: tarih)],
                 eklenme: tarih, turBelli: true))
@@ -443,50 +443,50 @@ public enum OrnekVeri {
         "ziek": "ziek", "huis": "huis", "op": "op", "bellen": "bellen", "ont": "ont", "bijt": "bijten",
     ]
 
-    private static func isim(_ lemma: String, _ artikel: Artikel, cogul: String?, svg: String? = nil,
+    private static func isim(_ lemma: String, _ sayilabilirlik: Sayilabilirlik, cogul: String?, svg: String? = nil,
                              _ anlam: String, aha: String, parcalar: [Parca] = [], aile: [String] = [],
                              ornek: (String, String)) -> OrnekKelime {
         OrnekKelime(lemma: lemma, tur: .isim, svg: svg ?? lemma, kart: KartIcerigi(
-            anlam: anlam, aha: aha, artikel: artikel, cogul: cogul, parcalar: parcalar, aile: aile,
-            ornek: Ornek(nl: ornek.0, tr: ornek.1)))
+            anlam: anlam, aha: aha, okunus: "", sayilabilirlik: sayilabilirlik, cogul: cogul, parcalar: parcalar, aile: aile,
+            ornek: Ornek(en: ornek.0, tr: ornek.1)))
     }
 
     private static func diger(_ lemma: String, _ tur: SozcukTuru, svg: String? = nil, _ anlam: String, aha: String,
                               parcalar: [Parca] = [], aile: [String] = [], ornek: (String, String),
                               ayrilabilir: [String] = []) -> OrnekKelime {
         OrnekKelime(lemma: lemma, tur: tur, svg: svg ?? lemma, kart: KartIcerigi(
-            anlam: anlam, aha: aha, parcalar: parcalar, aile: aile,
-            ornek: Ornek(nl: ornek.0, tr: ornek.1), ayrilabilir: ayrilabilir))
+            anlam: anlam, aha: aha, okunus: "", phrasal: ayrilabilir.isEmpty ? nil : PhrasalBilgisi(ayrilabilir: true, kaliplar: ayrilabilir),
+            parcalar: parcalar, aile: aile, ornek: Ornek(en: ornek.0, tr: ornek.1)))
     }
 
     /// Çizimli ve kartlı kelimeler. ziekenhuis, fiets ve opbellen ekran görüntüsü hedefleridir
     /// (Görev 12'deki kart içerikleriyle aynı).
     public static let kelimeler: [OrnekKelime] = [
-        isim("fiets", .de, cogul: "fietsen", "bisiklet",
+        isim("fiets", .c, cogul: "fietsen", "bisiklet",
              aha: "Hollanda'da herkesin bir \"fiets\"i var; resimdeki iki tekerleği hatırla.",
              ornek: ("Mijn fiets staat voor de deur.", "Bisikletim kapının önünde duruyor.")),
         diger("fietsen", .fiil, svg: "fiets", "bisiklete binmek",
               aha: "\"fiets\" bisiklet; sonuna -en gelince bisikletle gitmek olur.",
               ornek: ("Wij fietsen elke dag naar school.", "Her gün okula bisikletle gidiyoruz.")),
-        isim("regenjas", .de, cogul: "regenjassen", "yağmurluk",
+        isim("regenjas", .c, cogul: "regenjassen", "yağmurluk",
              aha: "Hollandaca yağmurluğa düz Türkçeyle \"yağmur ceketi\" der: regen + jas.",
              ornek: ("Neem je regenjas mee, het gaat regenen.", "Yağmurluğunu yanına al, yağmur yağacak.")),
-        isim("raam", .het, cogul: "ramen", "pencere",
+        isim("raam", .c, cogul: "ramen", "pencere",
              aha: "Resimdeki çerçeveli camı hatırla: raam, evin gözüdür.",
              ornek: ("Doe het raam even open.", "Pencereyi biraz aç.")),
-        isim("kat", .de, cogul: "katten", "kedi",
+        isim("kat", .c, cogul: "katten", "kedi",
              aha: "Kısa ve keskin, İngilizcedeki \"cat\" gibi: kat.",
              ornek: ("De kat slaapt op de bank.", "Kedi kanepede uyuyor.")),
-        isim("leraar", .de, cogul: "leraren", "öğretmen",
+        isim("leraar", .c, cogul: "leraren", "öğretmen",
              aha: "\"leren\" öğrenmek demek; leraar öğreten kişidir.",
              ornek: ("De leraar legt de les uit.", "Öğretmen dersi anlatıyor.")),
-        isim("bord", .het, cogul: "borden", "tahta",
+        isim("bord", .c, cogul: "borden", "tahta",
              aha: "Sınıftaki yeşil tahta: bord. Aynı kelime yemek tabağı için de kullanılır.",
              ornek: ("Schrijf je naam op het bord.", "Adını tahtaya yaz.")),
-        isim("krijt", .het, cogul: nil, "tebeşir",
+        isim("krijt", .c, cogul: nil, "tebeşir",
              aha: "Tahtada gıcırdayan tebeşiri düşün: krijt.",
              ornek: ("Het krijt is bijna op.", "Tebeşir neredeyse bitti.")),
-        isim("potlood", .het, cogul: "potloden", "kurşun kalem",
+        isim("potlood", .c, cogul: "potloden", "kurşun kalem",
              aha: "\"lood\" kurşun demek: potlood, içi kurşunlu kalemdir.",
              ornek: ("Mag ik je potlood even lenen?", "Kalemini biraz ödünç alabilir miyim?")),
         diger("ziek", .sifat, "hasta",
@@ -499,16 +499,16 @@ public enum OrnekVeri {
               aile: ["opstaan", "aanbellen"],
               ornek: ("Ik bel je morgen op.", "Seni yarın ararım."),
               ayrilabilir: ["ik bel op", "ik belde op"]),
-        isim("ziekenhuis", .het, cogul: "ziekenhuizen", "hastane",
+        isim("ziekenhuis", .c, cogul: "ziekenhuizen", "hastane",
              aha: "Hollandaca hastaneye düz Türkçeyle \"hastalar evi\" der. Resimdeki evi hatırla, kelime kendiliğinden gelir.",
              parcalar: [Parca(anahtar: "ziek", metin: "zieken", anlam: "hastalar"),
                         Parca(anahtar: "huis", metin: "huis", anlam: "ev")],
              aile: ["huiswerk", "warenhuis", "ziekenwagen"],
              ornek: ("Haar oma ligt al een week in het ziekenhuis.", "Büyükannesi bir haftadır hastanede yatıyor.")),
-        isim("brood", .het, cogul: "broden", "ekmek",
+        isim("brood", .c, cogul: "broden", "ekmek",
              aha: "İngilizcedeki \"bread\" ile akraba: brood.",
              ornek: ("Wij eten brood met kaas.", "Peynirli ekmek yiyoruz.")),
-        isim("vergelijking", .de, cogul: "vergelijkingen", "denklem",
+        isim("vergelijking", .c, cogul: "vergelijkingen", "denklem",
              aha: "\"gelijk\" eşit demek; vergelijking iki yanı eşitleyen şeydir.",
              ornek: ("Los de vergelijking op.", "Denklemi çöz.")),
         diger("durven", .fiil, "cesaret etmek",
@@ -518,19 +518,19 @@ public enum OrnekVeri {
               aha: "Düğümü yukarı (op) doğru gevşet (lossen): sorun çözülür.",
               ornek: ("Zij lost de som snel op.", "Problemi hızla çözüyor."),
               ayrilabilir: ["ik los op", "ik loste op"]),
-        isim("tafel", .de, cogul: "tafels", "masa",
+        isim("tafel", .c, cogul: "tafels", "masa",
              aha: "Türkçedeki \"tabla\" ile aynı kökten: tafel.",
              ornek: ("Het eten staat op tafel.", "Yemek masada.")),
-        isim("boek", .het, cogul: "boeken", "kitap",
+        isim("boek", .c, cogul: "boeken", "kitap",
              aha: "İngilizcedeki \"book\" ile aynı kök: boek.",
              ornek: ("Ik lees een boek over Nederland.", "Hollanda hakkında bir kitap okuyorum.")),
-        isim("brug", .de, cogul: "bruggen", "köprü",
+        isim("brug", .c, cogul: "bruggen", "köprü",
              aha: "İngilizcedeki \"bridge\" ile akraba: brug.",
              ornek: ("We fietsen over de brug.", "Köprünün üstünden bisikletle geçiyoruz.")),
-        isim("huis", .het, cogul: "huizen", "ev",
+        isim("huis", .c, cogul: "huizen", "ev",
              aha: "İngilizcedeki \"house\" gibi: huis.",
              ornek: ("Ons huis heeft een rode deur.", "Evimizin kırmızı bir kapısı var.")),
-        isim("ontbijt", .het, cogul: "ontbijten", "kahvaltı",
+        isim("ontbijt", .c, cogul: "ontbijten", "kahvaltı",
              aha: "Gecenin orucundan ilk ısırıkla ayrılırsın: \"ont + bijt\".",
              parcalar: [Parca(anahtar: "ont", metin: "ont", anlam: "ayrılma"),
                         Parca(anahtar: "bijt", metin: "bijt", anlam: "ısırık")],

@@ -5,9 +5,9 @@ public enum KoyYeri: String, Codable, Sendable { case deYakasi, hetYakasi, kanal
 
 /// İsim + `het` -> het yakası; diğer isimler -> de yakası; fiil -> kanal; sıfat, zarf, diğer ->
 /// pazar; işlev, özel ad, sayı -> yok. Türü belli olmayan kayıt buraya gelmeden süzülür (K14).
-public func koyYeri(tur: SozcukTuru, artikel: Artikel?) -> KoyYeri? {
+public func koyYeri(tur: SozcukTuru, sayilabilirlik: Sayilabilirlik?) -> KoyYeri? {
     switch tur {
-    case .isim: artikel == .het ? .hetYakasi : .deYakasi
+    case .isim: sayilabilirlik == .u ? .hetYakasi : .deYakasi
     case .fiil: .kanal
     case .sifat, .zarf, .diger: .pazar
     case .islev, .ozelAd, .sayi: nil
@@ -16,7 +16,7 @@ public func koyYeri(tur: SozcukTuru, artikel: Artikel?) -> KoyYeri? {
 
 // MARK: Kart satırı (R2-16)
 
-/// Kelime kartındaki "köyde nerede" satırı: `onEk`, vurgulu `vurgu` (artikel), `sonEk`; SF Symbol `simge`.
+/// Kelime kartındaki "köyde nerede" satırı: `onEk`, vurgulu `vurgu` (sayilabilirlik), `sonEk`; SF Symbol `simge`.
 public struct KartYeriSatiri: Equatable, Sendable {
     public let onEk: String
     public let vurgu: String?
@@ -52,7 +52,7 @@ public func kartYeriSatiri(_ yer: KoyYeri?, cizimVar: Bool) -> KartYeriSatiri? {
 public struct KoyKelimesi: Equatable, Sendable {
     public let anahtar: KelimeAnahtari
     public let lemma: String
-    public let artikel: Artikel?
+    public let sayilabilirlik: Sayilabilirlik?
     public let yer: KoyYeri
     public let eklenme: Date
     /// Güncel çizimin dosya adı.
@@ -60,9 +60,9 @@ public struct KoyKelimesi: Equatable, Sendable {
     /// Bu akşamın sönük lambalarından mı.
     public let sonuk: Bool
 
-    public init(anahtar: KelimeAnahtari, lemma: String, artikel: Artikel?, yer: KoyYeri, eklenme: Date,
+    public init(anahtar: KelimeAnahtari, lemma: String, sayilabilirlik: Sayilabilirlik?, yer: KoyYeri, eklenme: Date,
                 resim: String, sonuk: Bool) {
-        self.anahtar = anahtar; self.lemma = lemma; self.artikel = artikel; self.yer = yer
+        self.anahtar = anahtar; self.lemma = lemma; self.sayilabilirlik = sayilabilirlik; self.yer = yer
         self.eklenme = eklenme; self.resim = resim; self.sonuk = sonuk
     }
 }
@@ -73,8 +73,8 @@ public func koyKelimeleri(_ kelimeler: [KelimeAnahtari: KelimeKaydi],
                           sonukler: Set<KelimeAnahtari>) -> [KoyKelimesi] {
     kelimeler.values.compactMap { k -> KoyKelimesi? in
         guard let kart = k.kart, let cizim = k.guncelCizim, k.turBiliniyor,
-              let yer = koyYeri(tur: k.tur, artikel: kart.artikel) else { return nil }
-        return KoyKelimesi(anahtar: k.id, lemma: k.id.lemma, artikel: kart.artikel, yer: yer, eklenme: k.eklenme,
+              let yer = koyYeri(tur: k.tur, sayilabilirlik: kart.sayilabilirlik) else { return nil }
+        return KoyKelimesi(anahtar: k.id, lemma: k.id.lemma, sayilabilirlik: kart.sayilabilirlik, yer: yer, eklenme: k.eklenme,
                            resim: cizim.dosya, sonuk: sonukler.contains(k.id))
     }
     .sorted(by: koyKelimesiSirasi)

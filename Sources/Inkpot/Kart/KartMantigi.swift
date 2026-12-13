@@ -294,7 +294,7 @@ enum KartMantigi {
         var ogeler: [String] = []
         if let c = kart.cogul, !c.trimmingCharacters(in: .whitespaces).isEmpty { ogeler.append("çoğulu") }
         if kart.ornek != nil { ogeler.append("örnek cümle") }
-        if !kart.ayrilabilir.isEmpty { ogeler.append("ayrılabilir biçimler") }
+        if let p = kart.phrasal, !p.kaliplar.isEmpty { ogeler.append("phrasal kalıplar") }
         return ogeler.isEmpty ? nil : "Daha fazla: " + ogeler.joined(separator: ", ")
     }
 
@@ -326,10 +326,7 @@ enum KartMantigi {
 
     static func resimEtiketi(_ kelime: String) -> String { "\(kelime) resmi" }
 
-    /// Kartın ses düğmesinin okuduğu metin: isimde artikeliyle ("het ziekenhuis"), diğerlerinde lemma.
-    static func sesliMetin(lemma: String, tur: SozcukTuru?, artikel: Artikel?) -> String {
-        guard tur == .isim, let artikel else { return lemma }
-        return "\(artikel.rawValue) \(lemma)"
-    }
+    /// Kartın ses düğmesinin okuduğu metin: İngilizcede artikel yok, her türde yalnız lemma.
+    static func sesliMetin(lemma: String) -> String { lemma }
 }
 #endif

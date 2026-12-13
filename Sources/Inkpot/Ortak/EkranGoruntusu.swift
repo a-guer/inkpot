@@ -315,7 +315,7 @@ enum EkranGoruntusu {
         let yon = b.yuruyusYonu ?? .resimden
         durum.yuruyusuBaslat()
         let kartlar = yuruyusKartlari(durum.anlik.sonukler, kelimeler: durum.kelimeler, gun: durum.anlik.bugun)
-            .map { YuruyusKarti(id: $0.id, lemma: $0.lemma, artikel: $0.artikel, anlam: $0.anlam, resim: $0.resim,
+            .map { YuruyusKarti(id: $0.id, lemma: $0.lemma, sayilabilirlik: $0.sayilabilirlik, anlam: $0.anlam, resim: $0.resim,
                                 yer: $0.yer, yon: yon) }
         durum.yuruyus = AksamYuruyusu(kartlar: kartlar)
         if b.yuruyusBitti {

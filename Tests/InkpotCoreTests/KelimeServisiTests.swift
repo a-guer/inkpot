@@ -4,7 +4,7 @@ import Foundation
 
 private func kart(_ parcalar: [(String, String)] = []) -> String {
     let p = parcalar.map { #"{"anahtar":"\#($0.0)","metin":"\#($0.0)","anlam":"\#($0.1)"}"# }.joined(separator: ",")
-    return #"{"anlam":"hastane","aha":"hastalar evi","artikel":"het","cogul":"ziekenhuizen","parcalar":[\#(p)],"aile":[],"ornek":null,"ayrilabilir":[]}"#
+    return #"{"anlam":"hastane","aha":"hastalar evi","okunus":"/x/","sayilabilirlik":"c","cogul":"ziekenhuizen","parcalar":[\#(p)],"aile":[],"ornek":null,"phrasal":null}"#
 }
 
 private let cozumYaniti = #"{"s":["0:hij|w","1:slapen|f"]}"#
@@ -198,8 +198,8 @@ private func sayfaliMetin() -> Metin {
 
 private func onbellegeKoy(_ depo: Depo, _ m: Metin, sayfa: Int) async throws {
     let c = SayfaCozumu(sozcukler: [
-        SozcukCozumu(i: 0, lemma: "hij", tur: .islev, artikel: nil, anlamNo: 1, bagli: nil),
-        SozcukCozumu(i: 1, lemma: "slapen", tur: .fiil, artikel: nil, anlamNo: 1, bagli: nil)])
+        SozcukCozumu(i: 0, lemma: "hij", tur: .islev, sayilabilirlik: nil, anlamNo: 1, bagli: nil),
+        SozcukCozumu(i: 1, lemma: "slapen", tur: .fiil, sayilabilirlik: nil, anlamNo: 1, bagli: nil)])
     try await depo.cozumKaydet(try JSONEncoder().encode(c), metin: m.id, sayfa: sayfa)
 }
 

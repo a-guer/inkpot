@@ -46,7 +46,7 @@ private func gercekListe() throws -> SiklikListesi {
 
     private static func k(_ lemma: String) -> KelimeAnahtari { KelimeAnahtari(lemma: lemma, anlamNo: 1) }
 
-    private func kart(_ anlam: String) -> KartIcerigi { KartIcerigi(anlam: anlam, aha: "") }
+    private func kart(_ anlam: String) -> KartIcerigi { KartIcerigi(anlam: anlam, aha: "", okunus: "") }
 
     private func cizim(_ dosya: String) -> CizimKaydi {
         CizimKaydi(dosya: dosya, teknik: "t", sahne: "s", tarih: an(2026, 12, 1))

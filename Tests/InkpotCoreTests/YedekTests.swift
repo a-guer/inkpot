@@ -6,10 +6,9 @@ private func yedekKelimesi(_ lemma: String) -> KelimeKaydi {
     KelimeKaydi(
         id: KelimeAnahtari(lemma: lemma, anlamNo: 1), tur: .isim,
         kart: KartIcerigi(
-            anlam: "hastane", aha: "ziek + huis", artikel: .het, cogul: "ziekenhuizen",
+            anlam: "hastane", aha: "ziek + huis", okunus: "", sayilabilirlik: .u, cogul: "ziekenhuizen",
             parcalar: [Parca(anahtar: "ziek", metin: "ziek", anlam: "hasta")],
-            aile: ["huis"], ornek: Ornek(nl: "Ik ga naar het ziekenhuis.", tr: "Hastaneye gidiyorum."),
-            ayrilabilir: []),
+            aile: ["huis"], ornek: Ornek(en: "Ik ga naar het ziekenhuis.", tr: "Hastaneye gidiyorum.")),
         cizimler: [CizimKaydi(dosya: "resimler/%C3%A9%C3%A9n-1-1.svg", teknik: "t", sahne: "s", kopru: nil,
                               tarih: Date(timeIntervalSince1970: 1_700_000_000))],
         eklenme: Date(timeIntervalSince1970: 1_700_000_000))
@@ -45,7 +44,7 @@ private func doluKok(_ kok: URL) async throws {
 
         let y = try await YedekAlma.al(depo: depo, ayarlar: yedekTestAyarlari, uygulamaSurumu: "0.3.0",
                                        simdi: Date(timeIntervalSince1970: 1_796_000_000.75))
-        #expect(y.bicim == "inkpot-yedek" && y.surum == 1 && y.uygulamaSurumu == "0.3.0")
+        #expect(y.bicim == "inkpot-yedek" && y.surum == 2 && y.uygulamaSurumu == "0.3.0")
         #expect(y.dosyalar.map(\.yol).contains("kelimeler.json.bozuk-1"))
         #expect(!y.dosyalar.map(\.yol).contains(".DS_Store"))
         #expect(y.dosyalar.map(\.yol) == y.dosyalar.map(\.yol).sorted())
@@ -161,15 +160,15 @@ private func doluKok(_ kok: URL) async throws {
     }
 
     @Test func yeniSurumReddedilir() throws {
-        let yeni = Data(#"{"bicim":"inkpot-yedek","surum":2,"tamamenBaskaBirYapi":[1,2]}"#.utf8)
-        #expect(throws: YedekHatasi.yeniSurum(2)) { try YedekBicimi.coz(yeni) }
+        let yeni = Data(#"{"bicim":"inkpot-yedek","surum":3,"tamamenBaskaBirYapi":[1,2]}"#.utf8)
+        #expect(throws: YedekHatasi.yeniSurum(3)) { try YedekBicimi.coz(yeni) }
 
         let tam = try YedekBicimi.kodla(yedekTestYedegi(["a.json": Data(repeating: 65, count: 400)]))
         #expect(throws: YedekHatasi.bozuk) { try YedekBicimi.coz(tam.dropLast(100)) }
         let baska = Data(#"{"bicim":"baska","surum":1}"#.utf8)
         #expect(throws: YedekHatasi.bozuk) { try YedekBicimi.coz(baska) }
 
-        #expect(yedekNotu(.yeniSurum(2))
+        #expect(yedekNotu(.yeniSurum(3))
                 == "Bu yedek Inkpot'nin daha yeni bir sürümüyle alınmış. Önce Inkpot'yi güncelle.")
     }
 
@@ -186,9 +185,9 @@ private func doluKok(_ kok: URL) async throws {
             #expect(throws: YedekHatasi.bozuk) { try YedekBicimi.coz(veri) }
         }
         // Biçimi doğru, alan türü yanlış.
-        let tarihsiz = Data(#"{"bicim":"inkpot-yedek","surum":1,"uygulamaSurumu":"x","tarih":"dün","ayarlar":{},"dosyalar":[]}"#.utf8)
+        let tarihsiz = Data(#"{"bicim":"inkpot-yedek","surum":2,"uygulamaSurumu":"x","tarih":"dün","ayarlar":{},"dosyalar":[]}"#.utf8)
         #expect(throws: YedekHatasi.bozuk) { try YedekBicimi.coz(tarihsiz) }
-        let bilinmeyenTarama = Data(#"{"bicim":"inkpot-yedek","surum":1,"uygulamaSurumu":"x","tarih":"2026-12-09T10:00:00Z","ayarlar":{"taramaDurumu":"belki"},"dosyalar":[]}"#.utf8)
+        let bilinmeyenTarama = Data(#"{"bicim":"inkpot-yedek","surum":2,"uygulamaSurumu":"x","tarih":"2026-12-09T10:00:00Z","ayarlar":{"taramaDurumu":"belki"},"dosyalar":[]}"#.utf8)
         #expect(throws: YedekHatasi.bozuk) { try YedekBicimi.coz(bilinmeyenTarama) }
 
         // Yinelenen yollar: birebir, büyük/küçük harf (macOS'ta aynı dosya) ve dosya/klasör çakışması.
@@ -198,8 +197,11 @@ private func doluKok(_ kok: URL) async throws {
             #expect(throws: YedekHatasi.bozuk) { try YedekBicimi.coz(try YedekBicimi.kodla(y)) }
         }
         // En küçük geçerli yedek.
-        let bos = Data(#"{"bicim":"inkpot-yedek","surum":1,"uygulamaSurumu":"x","tarih":"2026-12-09T10:00:00Z","ayarlar":{},"dosyalar":[]}"#.utf8)
+        let bos = Data(#"{"bicim":"inkpot-yedek","surum":2,"uygulamaSurumu":"x","tarih":"2026-12-09T10:00:00Z","ayarlar":{},"dosyalar":[]}"#.utf8)
         #expect(try YedekBicimi.coz(bos).dosyalar.isEmpty)
+        // Sürüm 1 (Plaatje alan adları) artık kabul edilmez.
+        let eskiSurum = Data(#"{"bicim":"inkpot-yedek","surum":1,"uygulamaSurumu":"x","tarih":"2026-12-09T10:00:00Z","ayarlar":{},"dosyalar":[]}"#.utf8)
+        #expect(throws: YedekHatasi.bozuk) { try YedekBicimi.coz(eskiSurum) }
     }
 
     @Test func boyutSiniri() throws {

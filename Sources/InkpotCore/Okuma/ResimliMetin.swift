@@ -12,16 +12,17 @@ public struct OkumaParcasi: Identifiable, Equatable, Sendable {
     public let resimBoyutu: Double?
     public let resimSaydamligi: Double
     public let ayrikParcacik: Bool
-    public let artikel: Artikel?
+    public let sayilabilirlik: Sayilabilirlik?
+    public let duzensiz: Bool
     public let tur: SozcukTuru?
 
     public init(id: Int, metin: String, kelimeMi: Bool, anahtar: KelimeAnahtari? = nil,
                 resim: String? = nil, resimBoyutu: Double? = nil, resimSaydamligi: Double = 1,
-                ayrikParcacik: Bool = false, artikel: Artikel? = nil, tur: SozcukTuru? = nil) {
+                ayrikParcacik: Bool = false, sayilabilirlik: Sayilabilirlik? = nil, duzensiz: Bool = false, tur: SozcukTuru? = nil) {
         self.id = id; self.metin = metin; self.kelimeMi = kelimeMi; self.anahtar = anahtar
         self.resim = resim; self.resimBoyutu = resimBoyutu; self.resimSaydamligi = resimSaydamligi
         self.ayrikParcacik = ayrikParcacik
-        self.artikel = artikel; self.tur = tur
+        self.sayilabilirlik = sayilabilirlik; self.duzensiz = duzensiz; self.tur = tur
     }
 }
 
@@ -65,7 +66,7 @@ public func resimliMetin(belirtecler: [Belirtec], cozum: SayfaCozumu?,
         sonuc.append(OkumaParcasi(id: sira, metin: b.metin, kelimeMi: true, anahtar: anahtar,
                                   resim: resim, resimBoyutu: olcu?.boyut,
                                   resimSaydamligi: olcu?.saydamlik ?? 1,
-                                  ayrikParcacik: ayrik, artikel: s.artikel, tur: s.tur))
+                                  ayrikParcacik: ayrik, sayilabilirlik: s.sayilabilirlik, duzensiz: s.duzensiz, tur: s.tur))
     }
     return sonuc
 }

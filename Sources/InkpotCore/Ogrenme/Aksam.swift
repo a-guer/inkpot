@@ -71,15 +71,15 @@ extension YuruyusYonu {
 public struct YuruyusKarti: Equatable, Sendable, Identifiable {
     public let id: KelimeAnahtari
     public let lemma: String
-    public let artikel: Artikel?
+    public let sayilabilirlik: Sayilabilirlik?
     public let anlam: String
     public let resim: String
     public let yer: KoyYeri
     public let yon: YuruyusYonu
 
-    public init(id: KelimeAnahtari, lemma: String, artikel: Artikel?, anlam: String, resim: String,
+    public init(id: KelimeAnahtari, lemma: String, sayilabilirlik: Sayilabilirlik?, anlam: String, resim: String,
                 yer: KoyYeri, yon: YuruyusYonu) {
-        self.id = id; self.lemma = lemma; self.artikel = artikel; self.anlam = anlam
+        self.id = id; self.lemma = lemma; self.sayilabilirlik = sayilabilirlik; self.anlam = anlam
         self.resim = resim; self.yer = yer; self.yon = yon
     }
 }
@@ -89,8 +89,8 @@ public func yuruyusKartlari(_ anahtarlar: [KelimeAnahtari], kelimeler: [KelimeAn
                             gun: String) -> [YuruyusKarti] {
     anahtarlar.compactMap { a in
         guard let k = kelimeler[a], k.turBiliniyor, let kart = k.kart, let cizim = k.guncelCizim,
-              let yer = koyYeri(tur: k.tur, artikel: kart.artikel) else { return nil }
-        return YuruyusKarti(id: a, lemma: k.id.lemma, artikel: kart.artikel, anlam: kart.anlam,
+              let yer = koyYeri(tur: k.tur, sayilabilirlik: kart.sayilabilirlik) else { return nil }
+        return YuruyusKarti(id: a, lemma: k.id.lemma, sayilabilirlik: kart.sayilabilirlik, anlam: kart.anlam,
                             resim: cizim.dosya, yer: yer, yon: YuruyusYonu.yon(a, gun: gun))
     }
 }
@@ -206,18 +206,18 @@ public func yuruyusSuresiMetni(_ lambaSayisi: Int) -> String {
 public struct YuruyusSorusu: Equatable, Sendable {
     public let yerSatiri: String
     public let yerSimgesi: String
-    public let yerVurgusu: Artikel?
+    public let yerVurgusu: Sayilabilirlik?
     public let soru: String
     public let ipucu: String
 }
 
-public func yuruyusSorusu(yer: KoyYeri, artikel: Artikel?, yon: YuruyusYonu) -> YuruyusSorusu {
-    let satir: String, simge: String, vurgu: Artikel?
+public func yuruyusSorusu(yer: KoyYeri, sayilabilirlik: Sayilabilirlik?, yon: YuruyusYonu) -> YuruyusSorusu {
+    let satir: String, simge: String, vurgu: Sayilabilirlik?
     let resimdenSoru: String, kelimedenSoru: String
     switch yer {
     case .deYakasi, .hetYakasi:
-        let a: Artikel = yer == .hetYakasi ? .het : .de
-        satir = "\(a.rawValue) yakasında bir ev"; simge = "house.fill"; vurgu = a
+        let a: Sayilabilirlik = yer == .hetYakasi ? .u : .c
+        satir = "\(a == .u ? "het" : "de") yakasında bir ev"; simge = "house.fill"; vurgu = a
         resimdenSoru = "Bu evde kim oturuyor?"; kelimedenSoru = "Evini gözünün önüne getir."
     case .kanal:
         satir = "kanalda bir tekne"; simge = "sailboat.fill"; vurgu = nil

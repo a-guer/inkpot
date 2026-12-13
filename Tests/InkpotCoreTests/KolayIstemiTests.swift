@@ -13,7 +13,7 @@ private func yanit(_ metin: String) -> String {
 private func a(_ l: String) -> KelimeAnahtari { KelimeAnahtari(lemma: l, anlamNo: 1) }
 
 private func soz(_ i: Int, _ lemma: String, _ tur: SozcukTuru, bagli: Int? = nil) -> SozcukCozumu {
-    SozcukCozumu(i: i, lemma: lemma, tur: tur, artikel: nil, anlamNo: 1, bagli: bagli)
+    SozcukCozumu(i: i, lemma: lemma, tur: tur, sayilabilirlik: nil, anlamNo: 1, bagli: bagli)
 }
 
 @Suite struct KolayIstemiTests {

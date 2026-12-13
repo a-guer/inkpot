@@ -137,7 +137,7 @@ private final class AksamSaati: @unchecked Sendable {
         let secim = try await d.aksamLambalari(koydekiler: hepsi(kayitlar))
         let a = secim[0]
         func karti(_ x: KelimeAnahtari) -> YuruyusKarti {
-            YuruyusKarti(id: x, lemma: x.lemma, artikel: nil, anlam: "-", resim: "r.svg",
+            YuruyusKarti(id: x, lemma: x.lemma, sayilabilirlik: nil, anlam: "-", resim: "r.svg",
                          yer: .deYakasi, yon: .resimden)
         }
         var y = AksamYuruyusu(kartlar: secim.prefix(3).map(karti))
@@ -185,7 +185,7 @@ private final class AksamSaati: @unchecked Sendable {
     private func kartlar(_ n: Int) -> [YuruyusKarti] {
         (0..<n).map { i in
             let a = Self.k("c\(i)")
-            return YuruyusKarti(id: a, lemma: a.lemma, artikel: nil, anlam: "-", resim: "r.svg",
+            return YuruyusKarti(id: a, lemma: a.lemma, sayilabilirlik: nil, anlam: "-", resim: "r.svg",
                                 yer: .kanal, yon: .resimden)
         }
     }
@@ -274,23 +274,23 @@ private final class AksamSaati: @unchecked Sendable {
     }
 
     @Test func sorular() {
-        let s = yuruyusSorusu(yer: .hetYakasi, artikel: .het, yon: .resimden)
+        let s = yuruyusSorusu(yer: .hetYakasi, sayilabilirlik: .u, yon: .resimden)
         #expect(s.yerSatiri == "het yakasında bir ev")
         #expect(s.yerSimgesi == "house.fill")
-        #expect(s.yerVurgusu == .het)
+        #expect(s.yerVurgusu == .u)
         #expect(s.soru == "Bu evde kim oturuyor?")
         #expect(s.ipucu == "Kelimeyi içinden söyle, sonra bak.")
-        let t = yuruyusSorusu(yer: .kanal, artikel: nil, yon: .kelimeden)
+        let t = yuruyusSorusu(yer: .kanal, sayilabilirlik: nil, yon: .kelimeden)
         #expect(t.yerSatiri == "kanalda bir tekne")
         #expect(t.soru == "Teknesini gözünün önüne getir.")
         #expect(t.ipucu == "Resmi düşün, sonra bak.")
-        #expect(yuruyusSorusu(yer: .pazar, artikel: nil, yon: .resimden).soru == "Bu tezgâhın sahibi kim?")
+        #expect(yuruyusSorusu(yer: .pazar, sayilabilirlik: nil, yon: .resimden).soru == "Bu tezgâhın sahibi kim?")
         #expect(lambaErisimMetni(yanan: 2, toplam: 6) == "Yanan lamba: 2 / 6")
     }
 
     @Test func kartlarEksikleriAtlar() {
         let tarih = an(11)
-        let kart = KartIcerigi(anlam: "bisiklet", aha: "-", artikel: .de)
+        let kart = KartIcerigi(anlam: "bisiklet", aha: "-", okunus: "", sayilabilirlik: .c)
         let cizim = CizimKaydi(dosya: "f.svg", teknik: "t", sahne: "s", tarih: tarih)
         let iyi = KelimeKaydi(id: Self.k("fiets"), tur: .isim, kart: kart, cizimler: [cizim], eklenme: tarih)
         let cizimsiz = KelimeKaydi(id: Self.k("huis"), tur: .isim, kart: kart, eklenme: tarih)

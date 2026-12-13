@@ -31,7 +31,7 @@ func testHikayesi(id: UUID = UUID(), gun: String = "2026-12-11", olusturma: Date
 /// Dört kelimelik bir seçim (son 7 gün).
 func testSecimi() -> HikayeSecimi {
     HikayeSecimi(kelimeler: ["fiets", "bord", "kat", "krijt"].enumerated().map { i, l in
-        HikayeKelimesi(anahtar: KelimeAnahtari(lemma: l, anlamNo: 1), tur: .isim, artikel: .de,
+        HikayeKelimesi(anahtar: KelimeAnahtari(lemma: l, anlamNo: 1), tur: .isim, sayilabilirlik: .c,
                        anlam: "anlam-\(l)", ilkBakis: hikayeSimdi.addingTimeInterval(-Double(i + 1) * 86_400))
     }, pencere: HikayeKurali.yakinGun)
 }

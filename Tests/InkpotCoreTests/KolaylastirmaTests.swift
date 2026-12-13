@@ -15,7 +15,7 @@ private func sahteCozum(_ metin: String) -> SayfaCozumu {
     return SayfaCozumu(sozcukler: kelimeler.enumerated().map { i, b in
         let l = b.metin.lowercased()
         let tur: SozcukTuru = l == "ayşe" ? .ozelAd : islevler.contains(l) ? .islev : .isim
-        return SozcukCozumu(i: i, lemma: l, tur: tur, artikel: nil, anlamNo: 1, bagli: nil)
+        return SozcukCozumu(i: i, lemma: l, tur: tur, sayilabilirlik: nil, anlamNo: 1, bagli: nil)
     })
 }
 
@@ -191,10 +191,10 @@ private func kolaylastir(_ sayfa: String, baslik: String? = nil, anlik an: Ogren
     try await defter.yukle(kelimeler: [:])
     let metin = "Ayşe pakt de fiets."
     let cozum = SayfaCozumu(sozcukler: [
-        SozcukCozumu(i: 0, lemma: "ayşe", tur: .ozelAd, artikel: nil, anlamNo: 1, bagli: nil),
-        SozcukCozumu(i: 1, lemma: "pakken", tur: .fiil, artikel: nil, anlamNo: 1, bagli: nil),
-        SozcukCozumu(i: 2, lemma: "de", tur: .islev, artikel: nil, anlamNo: 1, bagli: nil),
-        SozcukCozumu(i: 3, lemma: "fiets", tur: .isim, artikel: .de, anlamNo: 1, bagli: nil),
+        SozcukCozumu(i: 0, lemma: "ayşe", tur: .ozelAd, sayilabilirlik: nil, anlamNo: 1, bagli: nil),
+        SozcukCozumu(i: 1, lemma: "pakken", tur: .fiil, sayilabilirlik: nil, anlamNo: 1, bagli: nil),
+        SozcukCozumu(i: 2, lemma: "de", tur: .islev, sayilabilirlik: nil, anlamNo: 1, bagli: nil),
+        SozcukCozumu(i: 3, lemma: "fiets", tur: .isim, sayilabilirlik: .c, anlamNo: 1, bagli: nil),
     ])
     let parcalar = resimliMetin(belirtecler: belirtecle(metin), cozum: cozum, kelimeler: [:])
     let bas = Date()
@@ -241,7 +241,7 @@ private final class KolayGonderici: MesajGonderici, @unchecked Sendable {
             let p = oge.split(separator: ":", maxSplits: 1)
             let l = p[1].lowercased()
             return SozcukCozumu(i: Int(p[0])!, lemma: l, tur: islevler.contains(l) ? .islev : .isim,
-                                artikel: islevler.contains(l) ? nil : .de, anlamNo: 1, bagli: nil)
+                                sayilabilirlik: islevler.contains(l) ? nil : .c, anlamNo: 1, bagli: nil)
         }
         return MesajYaniti(metin: Cozumleme.yanitMetni(sozcukler), girdiToken: 1, ciktiToken: 1)
     }

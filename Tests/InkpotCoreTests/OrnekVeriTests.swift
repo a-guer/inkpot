@@ -11,13 +11,14 @@ private func geciciKok() -> URL {
 }
 
 /// Görev 11–12 ekran görüntülerinin (eski scripts/ekran-verisi.sh) elle yazılmış çözüm biçimi:
-/// "i:lemma:tur[:artikel[:bagli]]". Örnek verinin ilk metni bununla birebir aynı kalmalı.
+/// "i:lemma:tur[:sayilabilirlik[:bagli]]". Örnek verinin ilk metni bununla birebir aynı kalmalı.
 private func elle(_ s: String) -> SayfaCozumu {
     SayfaCozumu(sozcukler: s.split(whereSeparator: \.isWhitespace).map { g in
         let p = g.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+        // Hollandaca "de"/"het" etiketleri örnek veride sayılabilir (.c) sayılır.
+        let say: Sayilabilirlik? = p.count > 3 && !p[3].isEmpty ? .c : nil
         return SozcukCozumu(i: Int(p[0])!, lemma: p[1], tur: SozcukTuru(rawValue: p[2])!,
-                            artikel: p.count > 3 && !p[3].isEmpty ? Artikel(rawValue: p[3]) : nil,
-                            anlamNo: 1, bagli: p.count > 4 ? Int(p[4]) : nil)
+                            sayilabilirlik: say, anlamNo: 1, bagli: p.count > 4 ? Int(p[4]) : nil)
     })
 }
 
@@ -52,11 +53,11 @@ private let natteMaandag1 = elle("""
     @Test func sozluktenCozumKurulur() throws {
         let c = try OrnekVeri.cozum("De kat en de Kat.", sozluk: OrnekVeri.sozluk("de:islev kat:isim:de en:islev"))
         #expect(c == SayfaCozumu(sozcukler: [
-            SozcukCozumu(i: 0, lemma: "de", tur: .islev, artikel: nil, anlamNo: 1, bagli: nil),
-            SozcukCozumu(i: 1, lemma: "kat", tur: .isim, artikel: .de, anlamNo: 1, bagli: nil),
-            SozcukCozumu(i: 2, lemma: "en", tur: .islev, artikel: nil, anlamNo: 1, bagli: nil),
-            SozcukCozumu(i: 3, lemma: "de", tur: .islev, artikel: nil, anlamNo: 1, bagli: nil),
-            SozcukCozumu(i: 4, lemma: "kat", tur: .isim, artikel: .de, anlamNo: 1, bagli: nil),
+            SozcukCozumu(i: 0, lemma: "de", tur: .islev, sayilabilirlik: nil, anlamNo: 1, bagli: nil),
+            SozcukCozumu(i: 1, lemma: "kat", tur: .isim, sayilabilirlik: .c, anlamNo: 1, bagli: nil),
+            SozcukCozumu(i: 2, lemma: "en", tur: .islev, sayilabilirlik: nil, anlamNo: 1, bagli: nil),
+            SozcukCozumu(i: 3, lemma: "de", tur: .islev, sayilabilirlik: nil, anlamNo: 1, bagli: nil),
+            SozcukCozumu(i: 4, lemma: "kat", tur: .isim, sayilabilirlik: .c, anlamNo: 1, bagli: nil),
         ]))
     }
 
@@ -161,7 +162,7 @@ private let natteMaandag1 = elle("""
         for k in OrnekVeri.kelimeler {
             #expect(svgler.contains(k.svg), "\(k.lemma) → \(k.svg)")
             #expect(k.kart.anlam.isEmpty == false && k.kart.aha.isEmpty == false, "\(k.lemma)")
-            #expect((k.kart.artikel != nil) == (k.tur == .isim), "\(k.lemma)")
+            #expect((k.kart.sayilabilirlik != nil) == (k.tur == .isim), "\(k.lemma)")
             for p in k.kart.parcalar {
                 #expect(OrnekVeri.parcaSimgeleri[p.anahtar].map(svgler.contains) == true, "\(k.lemma)/\(p.anahtar)")
             }
@@ -200,7 +201,7 @@ private let natteMaandag1 = elle("""
         }
         // Ekran görüntüsü hedeflerinin kelimeleri.
         let zh = try #require(kelimeler[KelimeAnahtari(lemma: "ziekenhuis", anlamNo: 1)]?.kart)
-        #expect(zh.parcalar.map(\.anahtar) == ["ziek", "huis"] && zh.artikel == .het)
+        #expect(zh.parcalar.map(\.anahtar) == ["ziek", "huis"] && zh.sayilabilirlik == .c)
         #expect(kelimeler[KelimeAnahtari(lemma: "fiets", anlamNo: 1)]?.kart?.parcalar.isEmpty == true)
         #expect(kelimeler[KelimeAnahtari(lemma: "opbellen", anlamNo: 1)]?.kart?.parcalar.map(\.anahtar) == ["op", "bellen"])
         for l in ["fiets", "regenjas", "krijt"] {

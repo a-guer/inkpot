@@ -16,9 +16,13 @@ public struct KelimeAnahtari: Hashable, Codable, Sendable, CustomStringConvertib
     }
 
     public var description: String { "\(lemma)#\(anlamNo)" }
+
+    /// Phrasal verb gibi çok sözcüklü lemma (`pick up`).
+    public var phrasalMi: Bool { lemma.contains(" ") }
 }
 
-public enum Artikel: String, Codable, Sendable { case de, het }
+/// İsmin sayılabilirliği: c sayılabilir, u sayılamaz, cu ikisi de.
+public enum Sayilabilirlik: String, Codable, Sendable { case c, u, cu }
 
 public enum SozcukTuru: String, Codable, Sendable {
     case isim, fiil, sifat, zarf, islev, ozelAd, sayi, diger
@@ -45,28 +49,66 @@ public struct Parca: Codable, Equatable, Sendable {
 }
 
 public struct Ornek: Codable, Equatable, Sendable {
-    public var nl: String
+    public var en: String
     public var tr: String
 
-    public init(nl: String, tr: String) { self.nl = nl; self.tr = tr }
+    public init(en: String, tr: String) { self.en = en; self.tr = tr }
+}
+
+public struct PhrasalBilgisi: Codable, Equatable, Sendable {
+    public var ayrilabilir: Bool
+    public var kaliplar: [String]
+
+    public init(ayrilabilir: Bool, kaliplar: [String] = []) {
+        self.ayrilabilir = ayrilabilir; self.kaliplar = kaliplar
+    }
 }
 
 public struct KartIcerigi: Codable, Equatable, Sendable {
     public var anlam: String
     public var aha: String
-    public var artikel: Artikel?
+    public var okunus: String
+    public var okunus2: String?
+    public var sayilabilirlik: Sayilabilirlik?
     public var cogul: String?
+    public var fiilBicimleri: [String]
+    public var duzensiz: Bool
+    public var phrasal: PhrasalBilgisi?
     public var parcalar: [Parca]
     public var aile: [String]
     public var ornek: Ornek?
-    public var ayrilabilir: [String]
+    public var yanlisDost: String?
 
-    public init(anlam: String, aha: String, artikel: Artikel? = nil, cogul: String? = nil,
-                parcalar: [Parca] = [], aile: [String] = [], ornek: Ornek? = nil,
-                ayrilabilir: [String] = []) {
-        self.anlam = anlam; self.aha = aha; self.artikel = artikel; self.cogul = cogul
-        self.parcalar = parcalar; self.aile = aile; self.ornek = ornek
-        self.ayrilabilir = ayrilabilir
+    public init(anlam: String, aha: String, okunus: String, okunus2: String? = nil,
+                sayilabilirlik: Sayilabilirlik? = nil, cogul: String? = nil,
+                fiilBicimleri: [String] = [], duzensiz: Bool = false, phrasal: PhrasalBilgisi? = nil,
+                parcalar: [Parca] = [], aile: [String] = [], ornek: Ornek? = nil, yanlisDost: String? = nil) {
+        self.anlam = anlam; self.aha = aha; self.okunus = okunus; self.okunus2 = okunus2
+        self.sayilabilirlik = sayilabilirlik; self.cogul = cogul
+        self.fiilBicimleri = fiilBicimleri; self.duzensiz = duzensiz; self.phrasal = phrasal
+        self.parcalar = parcalar; self.aile = aile; self.ornek = ornek; self.yanlisDost = yanlisDost
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case anlam, aha, okunus, okunus2, sayilabilirlik, cogul, fiilBicimleri, duzensiz, phrasal
+        case parcalar, aile, ornek, yanlisDost
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        anlam = try c.decode(String.self, forKey: .anlam)
+        aha = try c.decode(String.self, forKey: .aha)
+        okunus = try c.decode(String.self, forKey: .okunus)
+        okunus2 = try c.decodeIfPresent(String.self, forKey: .okunus2)
+        sayilabilirlik = try c.decodeIfPresent(Sayilabilirlik.self, forKey: .sayilabilirlik)
+        cogul = try c.decodeIfPresent(String.self, forKey: .cogul)
+        fiilBicimleri = try c.decodeIfPresent([String].self, forKey: .fiilBicimleri) ?? []
+        duzensiz = try c.decodeIfPresent(Bool.self, forKey: .duzensiz) ?? false
+        phrasal = try c.decodeIfPresent(PhrasalBilgisi.self, forKey: .phrasal)
+        parcalar = try c.decodeIfPresent([Parca].self, forKey: .parcalar) ?? []
+        aile = try c.decodeIfPresent([String].self, forKey: .aile) ?? []
+        ornek = try c.decodeIfPresent(Ornek.self, forKey: .ornek)
+        yanlisDost = try c.decodeIfPresent(String.self, forKey: .yanlisDost)
     }
 }
 

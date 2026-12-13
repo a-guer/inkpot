@@ -57,11 +57,11 @@ struct YuruyusOlcu: Equatable, Sendable {
 }
 
 /// de mavi, het turuncu (açık görünümde tuvaldeki `#2F6FC6` / `#B5541F`); artikelsiz yerlerde soluk.
-private func yuruyusArtikelRengi(_ a: Artikel?) -> Color {
+private func yuruyusArtikelRengi(_ a: Sayilabilirlik?) -> Color {
     switch a {
-    case .de: Tema.Renk.de
-    case .het: Tema.Renk.het
-    case nil: Tema.Renk.soluk
+    case .c: Tema.Renk.de
+    case .u: Tema.Renk.het
+    case .cu, nil: Tema.Renk.soluk
     }
 }
 
@@ -360,7 +360,7 @@ private struct YuruyusKartiGorunumu: View {
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
-        let soru = yuruyusSorusu(yer: kart.yer, artikel: kart.artikel, yon: kart.yon)
+        let soru = yuruyusSorusu(yer: kart.yer, sayilabilirlik: kart.sayilabilirlik, yon: kart.yon)
         VStack(spacing: olcu.aralik) {
             YerSatiri(soru: soru)
             ResimAlani(kart: kart, gosterildi: gosterildi, olcu: olcu)
@@ -402,7 +402,7 @@ private struct YuruyusKartiGorunumu: View {
         VStack(spacing: olcu.aralik) {
             VStack(spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    if let a = kart.artikel {
+                    if let a = kart.sayilabilirlik {
                         Text(verbatim: a.rawValue)
                             .font(Tema.Yazi.baslik(olcu.artikel, agirlik: 500, italik: true))
                             .foregroundStyle(yuruyusArtikelRengi(a))
@@ -516,7 +516,7 @@ private struct KelimeDairesi: View {
         ZStack {
             Circle().fill(GeceRenkleri.krem)
             VStack(spacing: 0) {
-                if let a = kart.artikel {
+                if let a = kart.sayilabilirlik {
                     Text(verbatim: a.rawValue)
                         .font(Tema.Yazi.baslik(olcu.artikel, agirlik: 500, italik: true))
                         .foregroundStyle(yuruyusArtikelRengi(a))

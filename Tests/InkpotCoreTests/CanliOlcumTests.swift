@@ -142,7 +142,7 @@ import FoundationNetworking
                 satirlar.append("[canlı] ayrıştırma: BAŞARILI, kapsanan sözcük \(cozum.sozcukler.count)/\(n)")
                 let bagli = cozum.sozcukler.filter { $0.bagli != nil }.map { "\($0.i)→\($0.bagli!) \($0.lemma)" }
                 satirlar.append("[canlı] ayrılabilir bağlar: \(bagli)")
-                let ozet = cozum.sozcukler.prefix(12).map { "\($0.i):\($0.lemma)/\($0.tur.rawValue)\($0.artikel.map { "/" + $0.rawValue } ?? "")" }
+                let ozet = cozum.sozcukler.prefix(12).map { "\($0.i):\($0.lemma)/\($0.tur.rawValue)\($0.sayilabilirlik.map { "/" + $0.rawValue } ?? "")" }
                 satirlar.append("[canlı] ilk kayıtlar: \(ozet.joined(separator: " "))")
                 satirlar += Self.dogrulamaAyrintisi(yanit.metin, kelimeSayisi: n).map { "[canlı]   - \($0)" }
                 satirlar.append("[canlı] çıktı token/sözcük: \(String(format: "%.1f", Double(ham?.usage?.output_tokens ?? 0) / Double(n))) (düşünme dahil)")
