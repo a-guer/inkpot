@@ -4,8 +4,9 @@ import InkpotCore
 
 // Kelime kartının saf mantığı (KartMantigiTests). Görünüm yalnız buradaki kararları çizer: resim
 // alanının hâli ve sakin Türkçe metinleri, Lego tuğlaları, aile çiplerinin simgesi, "Daha fazla"
-// başlığı, aha satırındaki vurgular ve kart hataları. Köy satırı çekirdekte (`kartYeriSatiri`); sakin notlar
-// (`KartNotu`, `KartEylemi`) hikâye kareleriyle ortak olduğu için çekirdekte (R4-15).
+// başlığı, aha satırındaki vurgular ve kart hataları. Kasaba satırı (`kartYeriSatiri`), "Daha fazla"
+// satırları ve halka rengi (`kartSatirlari`, `halkaRengi`) çekirdekte; sakin notlar (`KartNotu`,
+// `KartEylemi`) hikâye kareleriyle ortak olduğu için çekirdekte (R4-15).
 
 /// Kartın 280 pt resim alanında ne görünür.
 enum KartResmi: Equatable, Sendable {
@@ -115,7 +116,10 @@ struct KartOlcu: Equatable, Sendable {
     var bolumAraligi: CGFloat
     var ustAralik: CGFloat
     var baslik: CGFloat
-    var artikel: CGFloat
+    /// Kelimenin yanındaki "a/an" / "some" / "≠" çipinin yazısı (Fraunces italik).
+    var halkaIsareti: CGFloat
+    /// Kelimenin altındaki IPA (Newsreader).
+    var okunus: CGFloat
     var anlam: CGFloat
     var aha: CGFloat
     var ahaSatirAraligi: CGFloat
@@ -138,14 +142,14 @@ struct KartOlcu: Equatable, Sendable {
 
     static let normal = KartOlcu(
         icPay: 32, resim: 280, halka: 6, bolumAraligi: 26, ustAralik: 32,
-        baslik: 58, artikel: 30, anlam: 22, aha: 19, ahaSatirAraligi: 7,
+        baslik: 58, halkaIsareti: 19, okunus: 20, anlam: 22, aha: 19, ahaSatirAraligi: 7,
         panelUst: 22, panelAlt: 20, panelYatay: 24, panelAraligi: 18,
         tuglaGenisligi: 140, tuglaUst: 14, tuglaAlt: 12, tuglaAraligi: 6, parcaSimgesi: 64, tuglaMetin: 21,
         isaret: 36, sonuc: 30, cipYuksekligi: 40, cipUstPay: 14)
 
     static let sikisik = KartOlcu(
         icPay: 24, resim: 216, halka: 6, bolumAraligi: 18, ustAralik: 28,
-        baslik: 48, artikel: 26, anlam: 20, aha: 17, ahaSatirAraligi: 5,
+        baslik: 48, halkaIsareti: 17, okunus: 18, anlam: 20, aha: 17, ahaSatirAraligi: 5,
         panelUst: 16, panelAlt: 14, panelYatay: 20, panelAraligi: 12,
         tuglaGenisligi: 128, tuglaUst: 10, tuglaAlt: 10, tuglaAraligi: 4, parcaSimgesi: 52, tuglaMetin: 19,
         isaret: 30, sonuc: 26, cipYuksekligi: 36, cipUstPay: 12)
@@ -289,13 +293,13 @@ enum KartMantigi {
 
     // MARK: Daha fazla
 
-    /// Açılır bölümün düğme başlığı; gösterilecek bir şey yoksa nil (düğme görünmez).
-    static func dahaFazla(_ kart: KartIcerigi) -> String? {
-        var ogeler: [String] = []
-        if let c = kart.cogul, !c.trimmingCharacters(in: .whitespaces).isEmpty { ogeler.append("çoğulu") }
-        if kart.ornek != nil { ogeler.append("örnek cümle") }
-        if let p = kart.phrasal, !p.kaliplar.isEmpty { ogeler.append("phrasal kalıplar") }
-        return ogeler.isEmpty ? nil : "Daha fazla: " + ogeler.joined(separator: ", ")
+    /// Açılır bölümün düğme başlığı; gösterilecek bir şey yoksa nil (düğme görünmez). Çekirdekte
+    /// (`dahaFazlaBasligi`, Linux'ta sınanır).
+    static func dahaFazla(_ kart: KartIcerigi) -> String? { dahaFazlaBasligi(kart) }
+
+    /// Bölümün başlık–değer satırları: çoğul, biçimler, kalıplar, örnek, dikkat (`InkpotCore.dahaFazlaSatirlari`).
+    static func dahaFazlaSatirlari(_ kart: KartIcerigi) -> [(baslik: String, deger: String)] {
+        InkpotCore.dahaFazlaSatirlari(kart)
     }
 
     // MARK: Aha

@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import CoreText
+import InkpotCore
 import SwiftUI
 
 /// Renkler, yazı tipleri, köşeler ve hareket. Değerler tuvalden (docs/tasarim/tuval) alındı.
@@ -15,6 +16,12 @@ enum Tema {
         static var soluk: Color { ikili(0x4A5650, 0xA39C90) }
         static var de: Color { ikili(0x2F6FC6, 0x6FA3EC) }
         static var het: Color { ikili(0xB5541F, 0xE0895A) }
+        /// Sayılabilir isim (§5.4): mavi halka, "a/an".
+        static var sayilabilir: Color { ikili(0x2F6FC6, 0x6FA3EC) }
+        /// Sayılamaz isim: kehribar halka, "some".
+        static var sayilamaz: Color { ikili(0xB5541F, 0xE0895A) }
+        /// Düzensiz fiil (ve düzensiz biçimler): mor vurgu, "≠".
+        static var duzensiz: Color { ikili(0x7B5EA7, 0xA58BD0) }
         static var zemin: Color { ikili(0xEDE6D8, 0x15181A) }
         static var sicakParilti: Color { ikili(0xF7D9B8, 0x3B2F24) }
         static var lilaParilti: Color { ikili(0xD6CDEB, 0x2B2739) }
@@ -50,8 +57,28 @@ enum Tema {
         static var halka: Color { ikili(0xFFFDF8, 0xFFFDF8) }
         /// Oku'nun kâğıt sayfası: açıkta tuvaldeki `#FFFDF8`, koyuda koyu kâğıt.
         static var sayfa: Color { ikili(0xFFFDF8, 0x1C1F22) }
-        /// Ayrık parçacığın noktalı alt çizgisi ve artikelsiz sözcüklerin halkası (tuvaldeki `#8A938D`).
+        /// Ayrık parçacığın noktalı alt çizgisi ve renk dili dışındaki sözcüklerin halkası (tuvaldeki `#8A938D`).
         static var notr: Color { ikili(0x8A938D, 0x7D857F) }
+
+        /// Halka renginin tek tonu: yazılı işaret, vurgu ve gölge. İki türlüde sayılabilir mavisi
+        /// (iki renk halkada ve işaretin iki parçasında ayrı ayrı görünür: `halkaDolgusu`, `HalkaIsareti`).
+        static func halkaTonu(_ r: HalkaRengi) -> Color {
+            switch r {
+            case .sayilabilir, .ikili: sayilabilir
+            case .sayilamaz: sayilamaz
+            case .duzensiz: duzensiz
+            case .notr: notr
+            }
+        }
+
+        /// Halkanın dolgusu: iki türlüde çapraz ikiye bölünmüş mavi / kehribar (sol üst mavi), ötekilerde tek renk.
+        static func halkaDolgusu(_ r: HalkaRengi) -> AnyShapeStyle {
+            guard r == .ikili else { return AnyShapeStyle(halkaTonu(r)) }
+            return AnyShapeStyle(LinearGradient(
+                stops: [.init(color: sayilabilir, location: 0), .init(color: sayilabilir, location: 0.5),
+                        .init(color: sayilamaz, location: 0.5), .init(color: sayilamaz, location: 1)],
+                startPoint: .topLeading, endPoint: .bottomTrailing))
+        }
         /// 0,5 pt ayırıcılar: mürekkep %8.
         static var ayirici: Color { murekkep.opacity(0.08) }
 

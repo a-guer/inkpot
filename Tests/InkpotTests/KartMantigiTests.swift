@@ -188,11 +188,15 @@ import InkpotCore
 
     // MARK: Daha fazla
 
+    /// Başlık ve satırlar çekirdekten (`dahaFazlaBasligi`, `dahaFazlaSatirlari`; KartSatirlariTests):
+    /// burada yalnız kartın onları olduğu gibi kullandığı sınanır.
     @Test func dahaFazlaBasligiVarOlanlardan() {
-        #expect(KartMantigi.dahaFazla(kart) == "Daha fazla: çoğulu, örnek cümle")
+        #expect(KartMantigi.dahaFazla(kart) == "Daha fazla: çoğul, örnek cümle")
         var k = kart
-        k.phrasal = PhrasalBilgisi(ayrilabilir: true, kaliplar: ["belt op", "opgebeld"])
-        #expect(KartMantigi.dahaFazla(k) == "Daha fazla: çoğulu, örnek cümle, phrasal kalıplar")
+        k.phrasal = PhrasalBilgisi(ayrilabilir: true, kaliplar: ["pick it up", "pick up the kids"])
+        #expect(KartMantigi.dahaFazla(k) == "Daha fazla: çoğul, kalıplar, örnek cümle")
+        #expect(KartMantigi.dahaFazlaSatirlari(k).map(\.baslik) == ["Çoğul", "Kalıplar (ayrılabilir)", "Örnek"])
+        #expect(KartMantigi.dahaFazlaSatirlari(k)[1].deger == "pick it up · pick up the kids")
         #expect(KartMantigi.dahaFazla(KartIcerigi(anlam: "x", aha: "y", okunus: "")) == nil)
         #expect(KartMantigi.dahaFazla(KartIcerigi(anlam: "x", aha: "y", okunus: "", cogul: "  ")) == nil)
     }

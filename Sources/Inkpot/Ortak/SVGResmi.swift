@@ -672,6 +672,9 @@ struct SVGResmi: View {
     let bitti: ((Bool) -> Void)?
     /// Resim büyümeden yalnız solarak belirir (kartın 280 pt resmi).
     let solarak: Bool
+    /// Okuyucudaki renk halkası (`halkaRengi`, §5.4): kâğıt halkanın yerine, resimle birlikte belirir
+    /// (resim yokken boş halka durmaz). nil: kâğıt halka.
+    let halka: AnyShapeStyle?
 
     @State private var resim: NSImage?
     @State private var yuklenen: String?
@@ -683,8 +686,9 @@ struct SVGResmi: View {
     private var yumusat: Bool { okumaResmi && renkDuzeni == .dark }
 
     init(_ goreliYol: String?, boyut: CGFloat, daire: Bool = true, cerceve: Bool = true, yerTutucu: Bool = true,
-         solarak: Bool = false, bitti: ((Bool) -> Void)? = nil) {
+         solarak: Bool = false, halka: AnyShapeStyle? = nil, bitti: ((Bool) -> Void)? = nil) {
         self.goreliYol = goreliYol
+        self.halka = halka
         self.bitti = bitti
         self.solarak = solarak
         self.boyut = boyut
@@ -739,7 +743,11 @@ struct SVGResmi: View {
         .saturation(yumusat ? 0.9 : 1)
         .overlay {
             if daire && cerceve {
-                Circle().strokeBorder(yumusat ? Tema.Renk.murekkep.opacity(0.12) : Tema.Renk.resimKagidi, lineWidth: 1)
+                if let halka {
+                    Circle().strokeBorder(halka, lineWidth: max(1.5, boyut * 0.04))
+                } else {
+                    Circle().strokeBorder(yumusat ? Tema.Renk.murekkep.opacity(0.12) : Tema.Renk.resimKagidi, lineWidth: 1)
+                }
             }
         }
         .shadow(color: Color.black.opacity(daire && cerceve ? 0.12 : 0), radius: 2, y: 1)

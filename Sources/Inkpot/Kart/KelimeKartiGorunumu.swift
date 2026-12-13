@@ -4,8 +4,9 @@ import InkpotCore
 import SwiftUI
 
 // Kelime kartı (tuvaldeki `Kart.dc.html`): okuyucunun üstünde, bulanıklaşmış sayfanın ve sıcak bir
-// örtünün üstünde en çok 900 pt genişlikte cam pencere. Solda de/het renginde 6 pt halkalı 280 pt resim;
-// sağda artikel + kelime (Fraunces 58), anlam, aha satırı ve yaka. Altta "Nasıl kurulmuş?" paneli
+// örtünün üstünde en çok 900 pt genişlikte cam pencere. Solda halka renginde (`halkaRengi`, §5.4) 6 pt
+// halkalı 280 pt resim; sağda kelime (Fraunces 58) ve yanında "a/an" / "some" / "≠" çipi, altında IPA,
+// öbür ölçünün çipi ve ses düğmesi; anlam, aha satırı ve kasaba satırı. Altta "Nasıl kurulmuş?" paneli
 // (Lego tuğlaları ve aile çipleri), düğmeler ve "Daha fazla". Kararlar `KartMantigi`ndedir.
 
 extension EnvironmentValues {
@@ -15,13 +16,8 @@ extension EnvironmentValues {
     @Entry var kartAcik: Bool = false
 }
 
-private func artikelRengi(_ a: Sayilabilirlik?) -> Color {
-    switch a {
-    case .c: Tema.Renk.de
-    case .u: Tema.Renk.het
-    case .cu, nil: Tema.Renk.notr
-    }
-}
+/// İngilizce içeriğin dil etiketi (yazım, tireleme, VoiceOver dili).
+private let ingilizceYerel = Locale(identifier: "en")
 
 // MARK: - Zemin
 
@@ -82,13 +78,18 @@ struct KelimeKarti: View {
         let hata: KartHatasi?
         let cizim: CizimDurumu
         let resim: KartResmi
-        /// Diskte bir çizimi var (köy satırı: "yerleşti" ya da "yerleşecek").
+        /// Diskte bir çizimi var (kasaba satırı: "yerleşti" ya da "yerleşecek").
         let cizimVar: Bool
-        var artikel: Sayilabilirlik? { kart?.sayilabilirlik }
-        /// Kelimenin köydeki yeri; türü belli değilse ya da köye girmeyen türse nil (satır yok).
-        var koyYeri: KasabaYeri? {
+        var sayilabilirlik: Sayilabilirlik? { kart?.sayilabilirlik }
+        /// Resim halkasının rengi; kart gelmeden nötr.
+        var halka: HalkaRengi {
+            guard let kart else { return .notr }
+            return halkaRengi(sayilabilirlik: kart.sayilabilirlik, duzensiz: kart.duzensiz, tur: tur)
+        }
+        /// Kelimenin kasabadaki yeri; türü belli değilse ya da kasabaya girmeyen türse nil (satır yok).
+        var kasabaYeri: KasabaYeri? {
             guard turBelli, let tur = tur else { return nil }
-            return InkpotCore.kasabaYeri(tur: tur, sayilabilirlik: artikel)
+            return InkpotCore.kasabaYeri(tur: tur, sayilabilirlik: sayilabilirlik)
         }
         var yukleniyor: Bool { kart == nil && hata == nil }
     }
@@ -243,7 +244,7 @@ struct KelimeKarti: View {
             let ust = dar ? AnyLayout(VStackLayout(alignment: .center, spacing: 24))
                 : AnyLayout(HStackLayout(alignment: .center, spacing: olcu.ustAralik))
             ust {
-                KartResimAlani(lemma: h.lemma, artikel: h.artikel, resim: h.resim, iskelet: h.yukleniyor,
+                KartResimAlani(lemma: h.lemma, halka: h.halka, resim: h.resim, iskelet: h.yukleniyor,
                                yumusakHalka: h.kart == nil, anahtar: anahtar)
                 yaziSutunu(h, olcu)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -251,7 +252,7 @@ struct KelimeKarti: View {
             .padding(.trailing, dar ? 0 : 36)   // kapatma düğmesine değmesin
 
             if let kart = h.kart, !kart.parcalar.isEmpty {
-                KurulusPaneli(lemma: h.lemma, kart: kart)
+                KurulusPaneli(lemma: h.lemma, kart: kart, halka: h.halka)
                     .transition(.opacity)
             } else if h.yukleniyor && KartMantigi.cizilir(h.tur) {
                 // Parçalı kelimede panel gelir: iskelet yerini tutar. Kartın üst kenarı bu yükseklikle
@@ -299,10 +300,10 @@ struct KelimeKarti: View {
                         .padding(.top, 6)
                         .transition(.opacity)
                 }
-                if let satir = kartYeriSatiri(h.koyYeri, cizimVar: h.cizimVar, parcacik: anahtar.parcacik,
+                if let yer = h.kasabaYeri,
+                   let satir = kartYeriSatiri(yer, cizimVar: h.cizimVar, parcacik: anahtar.parcacik,
                                               duzensiz: kart.duzensiz) {
-                    KoySatiri(satir: satir, artikel: kart.sayilabilirlik,
-                              yaka: h.koyYeri == .sayilabilirSira || h.koyYeri == .sayilamazSira || h.koyYeri == .koseBasi)
+                    KasabaSatiri(satir: satir, renk: KasabaSatiri.yerRengi(yer, duzensiz: kart.duzensiz))
                         .padding(.top, 6)
                         .transition(.opacity)
                 }
@@ -310,48 +311,79 @@ struct KelimeKarti: View {
                 KartHataGorunumu(hata: hata)
                     .transition(.opacity)
             } else {
-                iskeletSatirlari(koySatiri: h.koyYeri != nil, olcu)
+                iskeletSatirlari(kasabaSatiri: h.kasabaYeri != nil, olcu)
                     .transition(.opacity)
             }
         }
     }
 
+    /// Kelime (Fraunces 58) ve yanında halka renginin yazılı işareti; altında IPA satırı.
     private func baslikSatiri(_ h: Hal, _ olcu: KartOlcu) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                if let a = h.artikel {
-                    Text(a.rawValue)
-                        .font(Tema.Yazi.baslik(olcu.artikel, agirlik: 500, italik: true))
-                        .foregroundStyle(artikelRengi(a))
-                        .transition(.opacity)
-                } else if h.yukleniyor && h.tur == .isim {
-                    // Yer tutucu en sık artikel olan "de" ile aynı genişlikte ve taban çizgisinde:
-                    // artikel gelince kelime yatayda kaymaz ("het" gelirse yalnız bir harf kadar).
-                    Text(verbatim: "de")
-                        .font(Tema.Yazi.baslik(olcu.artikel, agirlik: 500, italik: true))
-                        .hidden()
-                        .overlay {
-                            Capsule()
-                                .fill(Tema.Renk.murekkep.opacity(0.08))
-                                .frame(height: 20)
-                                .parilti()
-                        }
-                }
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 14) {
                 Text(h.lemma)
                     .font(Tema.Yazi.baslik(olcu.baslik, agirlik: 650))
                     .tracking(-0.015 * olcu.baslik)
                     .foregroundStyle(Tema.Renk.murekkep)
                     .lineLimit(1)
                     .minimumScaleFactor(0.55)
+                    .environment(\.locale, ingilizceYerel)
+                if h.halka != .notr {
+                    HalkaIsareti(halka: h.halka, boyut: olcu.halkaIsareti)
+                        .layoutPriority(1)
+                        .transition(.opacity)
+                }
             }
-            .environment(\.locale, Locale(identifier: "nl_NL"))
+            // VoiceOver: "hospital, sayılabilir" tek başlık.
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
+            okunusSatiri(h, olcu)
+        }
+    }
+
+    /// Seçili ölçünün IPA'sı (Newsreader, ikincil), öbür ölçünün IPA'sı farklıysa küçük "US"/"GB" çipiyle,
+    /// ve ses düğmesi. Satır her hâlde ses düğmesi kadar yüksektir: IPA gelince hiçbir şey kaymaz.
+    private func okunusSatiri(_ h: Hal, _ olcu: KartOlcu) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            if let kart = h.kart {
+                let ipa = kart.okunus.trimmingCharacters(in: .whitespaces)
+                let ipa2 = (kart.okunus2 ?? "").trimmingCharacters(in: .whitespaces)
+                let diger = durum.seslendirici.olcun.diger
+                let ikinci = !ipa2.isEmpty && ipa2 != ipa
+                if !ipa.isEmpty || ikinci {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        if !ipa.isEmpty {
+                            Text(verbatim: ipa)
+                                .font(Tema.Yazi.okuma(olcu.okunus))
+                                .foregroundStyle(Tema.Renk.ikincil)
+                        }
+                        if ikinci {
+                            OlcunCipi(olcun: diger, okunus: ipa2, boyut: olcu.okunus)
+                        }
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .textSelection(.enabled)
+                    .environment(\.locale, ingilizceYerel)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("Okunuş"))
+                    .accessibilityValue(Text(verbatim: [ipa, ikinci ? "\(diger.ad) okunuşu \(ipa2)" : ""]
+                        .filter { !$0.isEmpty }.joined(separator: ", ")))
+                    .transition(.opacity)
+                }
+            } else if h.yukleniyor {
+                Capsule()
+                    .fill(Tema.Renk.murekkep.opacity(0.08))
+                    .frame(width: 120, height: 14)
+                    .parilti()
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+            }
             sesDugmesi(h)
         }
     }
 
-    /// "Sesli oku": 44 pt cam daire. İsimde artikeliyle okur (`KartMantigi.sesliMetin`); sayfa okunuyorsa
+    /// "Sesli oku": 44 pt cam daire. Yalnız lemmayı okur (`KartMantigi.sesliMetin`); sayfa okunuyorsa
     /// duraklatır (R3-30). Okurken hoparlör dalgalanır. Ses yoksa rehber bu düğmenin altında açılır.
     private func sesDugmesi(_ h: Hal) -> some View {
         let okunuyor = durum.seslendirici.kelimeOkunuyor
@@ -385,8 +417,8 @@ struct KelimeKarti: View {
         }
     }
 
-    /// İçerik gelmeden önce son düzenle aynı yükseklikte çizgiler (anlam, iki satır aha, köy satırı).
-    private func iskeletSatirlari(koySatiri: Bool, _ olcu: KartOlcu) -> some View {
+    /// İçerik gelmeden önce son düzenle aynı yükseklikte çizgiler (anlam, iki satır aha, kasaba satırı).
+    private func iskeletSatirlari(kasabaSatiri: Bool, _ olcu: KartOlcu) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             iskeletCizgisi(genislik: 150, yukseklik: olcu.anlam * 0.9, satir: (olcu.anlam * 1.22).rounded())
             // Satır aralıkları CI görüntüsünde ölçüldü (aha satırları 26 pt arayla; yaka 36 pt aşağıda):
@@ -396,7 +428,7 @@ struct KelimeKarti: View {
                 iskeletCizgisi(genislik: 300, yukseklik: 13, satir: olcu.aha + olcu.ahaSatirAraligi)
             }
             .padding(.top, 2)
-            if koySatiri {
+            if kasabaSatiri {
                 iskeletCizgisi(genislik: 112, yukseklik: 11, satir: 18)
                     .padding(.top, 4)
             }
@@ -488,20 +520,24 @@ struct KelimeKarti: View {
 
 // MARK: - Resim alanı
 
-/// 280 pt resim ve 6 pt artikel halkası; resim, kalem, not, iskelet ya da sessiz daire. Alan her
-/// hâlde aynı boyuttadır: hâl değişince hiçbir şey kaymaz.
+/// 280 pt resim ve 6 pt renk halkası (`halkaRengi`: mavi, kehribar, iki türlüde ikiye bölünmüş, düzensiz
+/// fiilde mor, öbürlerinde nötr); resim, kalem, not, iskelet ya da sessiz daire. Alan her hâlde aynı
+/// boyuttadır: hâl değişince hiçbir şey kaymaz.
 private struct KartResimAlani: View {
     let lemma: String
-    let artikel: Sayilabilirlik?
+    let halka: HalkaRengi
     let resim: KartResmi
     let iskelet: Bool
-    /// İçerik yokken (yükleniyor ya da hata) halka artikel rengi yerine soluk.
+    /// İçerik yokken (yükleniyor ya da hata) halka renk yerine soluk.
     let yumusakHalka: Bool
     let anahtar: KelimeAnahtari
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
     @Environment(\.kartOlcu) private var olcu
 
-    private var halka: Color { yumusakHalka ? Tema.Renk.murekkep.opacity(0.08) : artikelRengi(artikel) }
+    private var dolgu: AnyShapeStyle {
+        yumusakHalka ? AnyShapeStyle(Tema.Renk.murekkep.opacity(0.08)) : Tema.Renk.halkaDolgusu(halka)
+    }
+    private var golge: Color { yumusakHalka ? Tema.Renk.murekkep.opacity(0.08) : Tema.Renk.halkaTonu(halka) }
 
     /// Geçiş kimliği: yalnız hâl türü ya da resim dosyası değişince solarak değişir.
     private var kimlik: String {
@@ -516,7 +552,7 @@ private struct KartResimAlani: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(halka)
+            Circle().fill(dolgu)
             ic
                 .frame(width: olcu.resim, height: olcu.resim)
                 .id(kimlik)
@@ -524,7 +560,7 @@ private struct KartResimAlani: View {
         }
         .frame(width: olcu.resimAlani, height: olcu.resimAlani)
         .compositingGroup()
-        .shadow(color: iskelet ? .clear : halka.opacity(0.25), radius: 20, y: 18)
+        .shadow(color: iskelet ? .clear : golge.opacity(0.25), radius: 20, y: 18)
         .animation(.easeInOut(duration: hareketiAzalt ? 0.2 : 0.45), value: kimlik)
         .animation(.easeInOut(duration: 0.3), value: iskelet)
         .accessibilityElement(children: .contain)
@@ -777,12 +813,14 @@ private struct IskeletPaneli: View {
 private struct KurulusPaneli: View {
     let lemma: String
     let kart: KartIcerigi
+    /// "+" ve "=" işaretleri halka renginde (nötrse ikincil).
+    let halka: HalkaRengi
     @Environment(UygulamaDurumu.self) private var durum
     @Environment(\.kartOlcu) private var olcu
 
     var body: some View {
         let tuglalar = KartMantigi.tuglalar(kart.parcalar)
-        let renk = kart.sayilabilirlik == nil ? Tema.Renk.ikincil : artikelRengi(kart.sayilabilirlik)
+        let renk = halka == .notr ? Tema.Renk.ikincil : Tema.Renk.halkaTonu(halka)
         let sonuc = KartMantigi.sonucSatiri(kart)
         VStack(alignment: .leading, spacing: olcu.panelAraligi) {
             Text("Nasıl kurulmuş?")
@@ -804,7 +842,7 @@ private struct KurulusPaneli: View {
                     Text(lemma)
                         .font(Tema.Yazi.baslik(olcu.sonuc, agirlik: 650))
                         .foregroundStyle(Tema.Renk.murekkep)
-                        .environment(\.locale, Locale(identifier: "nl_NL"))
+                        .environment(\.locale, ingilizceYerel)
                     Text("\(sonuc.sol) → \(Text(sonuc.anlam).fontWeight(.semibold).foregroundStyle(Tema.Renk.murekkep))")
                         .font(.system(size: 15))
                         .foregroundStyle(Tema.Renk.ikincil)
@@ -882,7 +920,7 @@ private struct TuglaGorunumu: View {
                 .foregroundStyle(Tema.Renk.murekkep)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .environment(\.locale, Locale(identifier: "nl_NL"))
+                .environment(\.locale, ingilizceYerel)
             Text(tugla.anlam)
                 .font(.system(size: 13))
                 .foregroundStyle(Tema.Renk.soluk)
@@ -940,7 +978,7 @@ private struct CikintiSekli: Shape {
     }
 }
 
-/// "Aynı parçalar başka yerde" çipi: 12 pt köşe, parça simgesi (varsa) ve kalın Hollandaca kelime.
+/// "Aynı parçalar başka yerde" çipi: 12 pt köşe, parça simgesi (varsa) ve kalın İngilizce kelime.
 private struct AileCipi: View {
     let kelime: String
     let simge: String?
@@ -954,7 +992,7 @@ private struct AileCipi: View {
             Text(kelime)
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(Tema.Renk.murekkep)
-                .environment(\.locale, Locale(identifier: "nl_NL"))
+                .environment(\.locale, ingilizceYerel)
         }
         .padding(.leading, simge == nil ? 14 : 6)
         .padding(.trailing, 14)
@@ -971,48 +1009,16 @@ private struct AileCipi: View {
 
 // MARK: - Daha fazla
 
+/// "Daha fazla" bölümü: çekirdeğin satırları (`kartSatirlari`) sırasıyla; çoğul, biçimler, kalıplar,
+/// örnek ve yanlış dost. Düzensiz çoğul ve düzensiz fiil biçimleri mor; renk körlüğü için çoğulun başlığı
+/// "(düzensiz)" der, biçimlerin yanında "≠ düzensiz" işareti durur.
 private struct DahaFazlaBolumu: View {
     let kart: KartIcerigi
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if let cogul = kart.cogul, !cogul.trimmingCharacters(in: .whitespaces).isEmpty {
-                satir("Çoğulu") {
-                    Text(cogul)
-                        .font(Tema.Yazi.baslik(19, agirlik: 600))
-                        .foregroundStyle(Tema.Renk.murekkep)
-                        .environment(\.locale, Locale(identifier: "nl_NL"))
-                }
-            }
-            if let ornek = kart.ornek {
-                satir("Örnek cümle") {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(ornek.en)
-                            .font(Tema.Yazi.okuma(18))
-                            .foregroundStyle(Tema.Renk.murekkep)
-                            .environment(\.locale, Locale(identifier: "nl_NL"))
-                        Text(ornek.tr)
-                            .font(.system(size: 13))
-                            .foregroundStyle(Tema.Renk.ikincil)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            if let kaliplar = kart.phrasal?.kaliplar, !kaliplar.isEmpty {
-                satir("Kalıplar") {
-                    SarmaDuzeni(yatay: 8, dikey: 8) {
-                        ForEach(Array(kaliplar.enumerated()), id: \.offset) { _, b in
-                            Text(b)
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(Tema.Renk.murekkep)
-                                .padding(.horizontal, 12)
-                                .frame(height: 32)
-                                .background(Tema.Renk.secili,
-                                            in: RoundedRectangle(cornerRadius: Tema.Kose.cip, style: .continuous))
-                                .environment(\.locale, Locale(identifier: "nl_NL"))
-                        }
-                    }
-                }
+            ForEach(kartSatirlari(kart), id: \.tur) { s in
+                satir(s.baslik) { deger(s) }
             }
         }
         .padding(.vertical, 18)
@@ -1022,12 +1028,71 @@ private struct DahaFazlaBolumu: View {
         .accessibilityElement(children: .contain)
     }
 
+    @ViewBuilder
+    private func deger(_ s: KartSatiri) -> some View {
+        switch s.tur {
+        case .cogul, .bicimler:
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(verbatim: s.ogeler.joined(separator: " · "))
+                    .font(Tema.Yazi.baslik(19, agirlik: 600))
+                    .foregroundStyle(s.duzensiz ? Tema.Renk.duzensiz : Tema.Renk.murekkep)
+                    .environment(\.locale, ingilizceYerel)
+                    .fixedSize(horizontal: false, vertical: true)
+                // Çoğulun başlığı zaten "(düzensiz)" der; biçimlerde işaret yanda.
+                if s.duzensiz && s.tur == .bicimler {
+                    HalkaIsareti(halka: .duzensiz, boyut: 14)
+                }
+            }
+        case .kaliplar:
+            SarmaDuzeni(yatay: 8, dikey: 8) {
+                ForEach(Array(s.ogeler.enumerated()), id: \.offset) { _, kalip in
+                    Text(verbatim: kalip)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Tema.Renk.murekkep)
+                        .padding(.horizontal, 12)
+                        .frame(height: 32)
+                        .background(Tema.Renk.secili,
+                                    in: RoundedRectangle(cornerRadius: Tema.Kose.cip, style: .continuous))
+                        .environment(\.locale, ingilizceYerel)
+                }
+            }
+        case .ornek:
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: s.ogeler.joined(separator: " "))
+                    .font(Tema.Yazi.okuma(18))
+                    .foregroundStyle(Tema.Renk.murekkep)
+                    .environment(\.locale, ingilizceYerel)
+                if let ceviri = s.ceviri {
+                    Text(verbatim: ceviri)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Tema.Renk.ikincil)
+                }
+            }
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+        case .dikkat:
+            Label {
+                Text(verbatim: s.ogeler.joined(separator: " "))
+                    .font(.system(size: 14))
+                    .foregroundStyle(Tema.Renk.murekkep)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Tema.Renk.sayilamaz)
+                    .accessibilityHidden(true)
+            }
+            .symbolRenderingMode(.hierarchical)
+        }
+    }
+
     private func satir<Icerik: View>(_ ad: String, @ViewBuilder _ icerik: () -> Icerik) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
             Text(ad)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Tema.Renk.soluk)
-                .frame(width: 96, alignment: .leading)
+                .frame(width: 112, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
             icerik()
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -1035,15 +1100,26 @@ private struct DahaFazlaBolumu: View {
     }
 }
 
-// MARK: - Köy satırı
+// MARK: - Kasaba satırı
 
-/// Tuvaldeki "Köyünde het yakasına yerleşti" satırı (metin çekirdekten, `kartYeriSatiri`): 13 pt ikincil
-/// yazı, artikel Fraunces italik ve de/het renginde; simge SF Symbol, yakadaki evde artikel renginde.
-private struct KoySatiri: View {
+/// Kartın "kasabada nerede" satırı (metin çekirdekten, `kartYeriSatiri`): 13 pt soluk yazı, vurgu ("a/an",
+/// "some" ya da parçacık) Fraunces italik ve yerin renginde; simge SF Symbol, yerin renginde.
+private struct KasabaSatiri: View {
     let satir: KartYeriSatiri
-    let artikel: Sayilabilirlik?
-    /// İsim: simge ve vurgu artikel renginde.
-    let yaka: Bool
+    /// Yerin rengi: sıralarda ve köşe başında sayılabilirlik, limanda düzensiz fiilin moru; yoksa soluk.
+    let renk: HalkaRengi?
+
+    /// Sayılabilir sıra mavi, sayılamaz sıra kehribar, köşe başı iki renk, düzensiz fiilin teknesi mor;
+    /// düzenli fiil ve pazar renksiz.
+    static func yerRengi(_ yer: KasabaYeri, duzensiz: Bool) -> HalkaRengi? {
+        switch yer {
+        case .sayilabilirSira: .sayilabilir
+        case .sayilamazSira: .sayilamaz
+        case .koseBasi: .ikili
+        case .liman: duzensiz ? .duzensiz : nil
+        case .pazar: nil
+        }
+    }
 
     var body: some View {
         Label {
@@ -1051,7 +1127,7 @@ private struct KoySatiri: View {
         } icon: {
             Image(systemName: satir.simge)
                 .font(.system(size: 16))
-                .foregroundStyle(yaka ? artikelRengi(artikel) : Tema.Renk.soluk)
+                .foregroundStyle(renk.map(Tema.Renk.halkaDolgusu) ?? AnyShapeStyle(Tema.Renk.soluk))
         }
         .font(.system(size: 13))
         .foregroundStyle(Tema.Renk.soluk)
@@ -1065,8 +1141,69 @@ private struct KoySatiri: View {
         guard let vurgu = satir.vurgu else { return Text(verbatim: satir.onEk + satir.sonEk) }
         let v = Text(verbatim: vurgu)
             .font(Tema.Yazi.baslik(15, agirlik: 500, italik: true))
-            .foregroundStyle(artikelRengi(artikel))
+            .foregroundStyle(renk.map(Tema.Renk.halkaTonu) ?? Tema.Renk.murekkep)
         return Text("\(Text(verbatim: satir.onEk))\(v)\(Text(verbatim: satir.sonEk))")
+    }
+}
+
+// MARK: - Halka işareti ve ölçün çipi
+
+/// Halka renginin yazılı işareti (§5.4, renk tek başına bilgi taşımaz): "a/an", "some", iki türlüde
+/// ikisi kendi renginde, düzensizde "≠ düzensiz". Fraunces italik, rengin %12'si zeminli kapsül;
+/// VoiceOver Türkçe adını okur. Nötrde görünmez.
+struct HalkaIsareti: View {
+    let halka: HalkaRengi
+    var boyut: CGFloat = 17
+
+    var body: some View {
+        if halka.isaret != nil {
+            metin
+                .font(Tema.Yazi.baslik(boyut, agirlik: 500, italik: true))
+                .foregroundStyle(Tema.Renk.soluk)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, (boyut * 0.6).rounded())
+                .padding(.vertical, (boyut * 0.16).rounded())
+                .background(Tema.Renk.halkaTonu(halka).opacity(0.12), in: Capsule())
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(halka.erisimEtiketi ?? ""))
+        }
+    }
+
+    private var metin: Text {
+        switch halka {
+        case .ikili:
+            let a = Text(verbatim: "a/an").foregroundStyle(Tema.Renk.sayilabilir)
+            let b = Text(verbatim: "some").foregroundStyle(Tema.Renk.sayilamaz)
+            return Text("\(a) · \(b)")
+        case .duzensiz:
+            return Text(verbatim: "≠ düzensiz").foregroundStyle(Tema.Renk.duzensiz)
+        case .sayilabilir, .sayilamaz, .notr:
+            return Text(verbatim: halka.isaret ?? "").foregroundStyle(Tema.Renk.halkaTonu(halka))
+        }
+    }
+}
+
+/// Öbür ölçünün okunuşu: küçük "US" / "GB" kapsülü ve yanında soluk IPA. İpucu ölçünün adını söyler.
+private struct OlcunCipi: View {
+    let olcun: Olcun
+    let okunus: String
+    let boyut: CGFloat
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(verbatim: olcun.kisaAd)
+                .font(.system(size: 10.5, weight: .semibold))
+                .tracking(0.4)
+                .foregroundStyle(Tema.Renk.soluk)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(Tema.Renk.murekkep.opacity(0.07), in: Capsule())
+            Text(verbatim: okunus)
+                .font(Tema.Yazi.okuma((boyut * 0.85).rounded()))
+                .foregroundStyle(Tema.Renk.soluk)
+        }
+        .help("\(olcun.ad) okunuşu")
     }
 }
 

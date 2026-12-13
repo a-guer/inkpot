@@ -35,7 +35,7 @@ struct SozcukGorunumu: View {
     /// Fare sözcükte ya da resminde (sayfanın durumu).
     let etkin: Bool
     let baloncukAcik: Bool
-    /// Sesli okunan sözcük: arkasında de renginde yumuşak vurgu.
+    /// Sesli okunan sözcük: arkasında mavi yumuşak vurgu.
     let okunuyor: Bool
     /// Fare olayları buraya gider; durum sayfadan gelir.
     let fare: OkumaFaresi
@@ -114,16 +114,19 @@ struct SozcukGorunumu: View {
         .accessibilityHint(Text(parca.resim == nil ? "" : "resimli kelime"))
     }
 
+    /// Fare vurgusunun rengi: halka renginin tek tonu (`halkaRengi`); nötr sözcükte mürekkep.
     static func vurguRengi(_ parca: OkumaParcasi) -> Color {
-        switch parca.sayilabilirlik {
-        case .c: Tema.Renk.de
-        case .u: Tema.Renk.het
-        case .cu, nil: Tema.Renk.murekkep
-        }
+        let halka = SozcukGorunumu.halka(parca)
+        return halka == .notr ? Tema.Renk.murekkep : Tema.Renk.halkaTonu(halka)
+    }
+
+    /// Sözcüğün renk dili (§5.4): kartla, baloncukla ve kasabayla aynı karar.
+    static func halka(_ parca: OkumaParcasi) -> HalkaRengi {
+        halkaRengi(sayilabilirlik: parca.sayilabilirlik, duzensiz: parca.duzensiz, tur: parca.tur)
     }
 }
 
-/// Sesli okunan sözcüğün vurgusu: de renginde %14 (koyuda %24) dolgu, 6 pt köşe, yatayda 3 pt taşar
+/// Sesli okunan sözcüğün vurgusu: mavi (`Tema.Renk.de`) %14 (koyuda %24) dolgu, 6 pt köşe, yatayda 3 pt taşar
 /// (fare vurgusuyla aynı kutu). Yay ile gelir ve gider (`response 0.18`); "Hareketi azalt"ta animasyonsuz.
 /// Okunan sözcükte kaydırma hedefi işaretini de taşır. Hikâye altyazısı da aynı vurguyu kullanır.
 struct OkunanVurgusu: View {
@@ -147,7 +150,7 @@ struct OkunanVurgusu: View {
     }
 }
 
-/// Sözcüğün üstündeki yuvarlak resim. `AkisDuzeni` yerleştirir ve boyutunu önerir (çakışmada
+/// Sözcüğün üstündeki yuvarlak resim, renk halkasıyla. `AkisDuzeni` yerleştirir ve boyutunu önerir (çakışmada
 /// küçülebilir; sıfır önerilirse gizlidir). Tıklama ve fare sözcükle aynıdır; tek tıklama hedefi.
 /// Saydamlık kelimenin durumundan (`resimSaydamligi`, K2: oturan kelimede 0,55); değişim yay ile,
 /// "Hareketi azalt"ta solma.
@@ -157,11 +160,17 @@ struct SozcukResmi: View {
     let tikla: () -> Void
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
+    /// Renk halkası (`halkaRengi`, kartla aynı dil); nötr sözcükte kâğıt halka kalır.
+    private var halkaDolgusu: AnyShapeStyle? {
+        let halka = SozcukGorunumu.halka(parca)
+        return halka == .notr ? nil : Tema.Renk.halkaDolgusu(halka)
+    }
+
     var body: some View {
         GeometryReader { g in
             let boyut = g.size.width.rounded()
             if boyut >= 8 {
-                SVGResmi(parca.resim, boyut: boyut, yerTutucu: false)
+                SVGResmi(parca.resim, boyut: boyut, yerTutucu: false, halka: halkaDolgusu)
                     .contentShape(Circle())
                     .onHover { fare.resim(parca.id, $0) }
                     .onTapGesture {
@@ -177,7 +186,7 @@ struct SozcukResmi: View {
     }
 }
 
-/// Sözcük düğmesi: tuvaldeki yumuşak vurgu (artikel renginde %10, köşe 6), basılınca koyulaşır.
+/// Sözcük düğmesi: tuvaldeki yumuşak vurgu (halka renginde %10, köşe 6), basılınca koyulaşır.
 /// Vurgu yazı kutusunun 4 pt üstünden başlar ve 3 pt yanlara taşar; düzeni etkilemez.
 private struct SozcukDugmesi: ButtonStyle {
     let vurgu: Color
@@ -208,8 +217,8 @@ struct NoktaliCizgi: Shape {
 }
 
 /// Resimli sözcüğün üstünde 0,6 sn beklenince açılan cam baloncuk (tuvaldeki baloncuk; Kart'la
-/// uyumlu): 150 pt resim, artikel renginde 4 pt halka, Hollandaca sözcük ve "Hatırladın mı?".
-/// Türkçe anlam yoktur.
+/// uyumlu): 150 pt resim, halka renginde (`halkaRengi`; iki türlüde ikiye bölünmüş) 4 pt halka, İngilizce
+/// sözcük ve yanında "a/an" / "some" / "≠" işareti, "Hatırladın mı?". Türkçe anlam yoktur.
 struct BaloncukGorunumu: View {
     let parca: OkumaParcasi
 
@@ -217,25 +226,16 @@ struct BaloncukGorunumu: View {
     /// Yerleşim kararı için tahmini yükseklik (resim + halka + iki satır + iç boşluk).
     static let tahminiYukseklik: CGFloat = 256
 
-    private var halka: Color {
-        switch parca.sayilabilirlik {
-        case .c: Tema.Renk.de
-        case .u: Tema.Renk.het
-        case .cu, nil: Tema.Renk.notr
-        }
-    }
+    private var halka: HalkaRengi { SozcukGorunumu.halka(parca) }
 
     var body: some View {
         VStack(spacing: 8) {
             SVGResmi(parca.resim, boyut: 150, cerceve: false)
                 .padding(4)
-                .background(Circle().fill(halka))
-                .shadow(color: halka.opacity(0.22), radius: 10, y: 6)
+                .background(Circle().fill(Tema.Renk.halkaDolgusu(halka)))
+                .shadow(color: Tema.Renk.halkaTonu(halka).opacity(0.22), radius: 10, y: 6)
             VStack(spacing: 3) {
                 baslik
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .environment(\.locale, Locale(identifier: "nl_NL"))
                 // Dar baloncukta iki dengeli satır (tek satıra sığmaz; kendiliğinden bölünse
                 // ikinci satırda yalnız iki sözcük kalırdı).
                 Text("Hatırladın mı?\nTıkla, kart açılsın.")
@@ -255,15 +255,19 @@ struct BaloncukGorunumu: View {
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder
+    /// İngilizce sözcük (Fraunces 19) ve renkliyse yanında yazılı işaret (renk körlüğü).
     private var baslik: some View {
-        let lemma = parca.anahtar?.lemma ?? parca.metin
-        if let sayilabilirlik = parca.sayilabilirlik {
-            Text("\(Text(sayilabilirlik.rawValue).font(Tema.Yazi.baslik(19, agirlik: 500, italik: true)).foregroundStyle(halka)) \(Text(lemma).font(Tema.Yazi.baslik(19, agirlik: 600)).foregroundStyle(Tema.Renk.murekkep))")
-        } else {
-            Text(lemma)
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(parca.anahtar?.lemma ?? parca.metin)
                 .font(Tema.Yazi.baslik(19, agirlik: 600))
                 .foregroundStyle(Tema.Renk.murekkep)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .environment(\.locale, Locale(identifier: "en"))
+            if halka != .notr {
+                HalkaIsareti(halka: halka, boyut: 12)
+                    .layoutPriority(1)
+            }
         }
     }
 }
