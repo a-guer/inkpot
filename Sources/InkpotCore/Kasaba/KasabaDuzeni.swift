@@ -355,6 +355,59 @@ public struct KasabaDuzeni: Sendable {
     }
 }
 
+// MARK: Liman geometrisi (§5.5)
+
+/// Limanın sahnedeki geometrisi: ufuk, derinlik ölçeğine göre taban çizgisi ve su şeridinin rıhtım kenarı.
+/// Bütün yanal ölçüler `k` ile orantılıdır (tek kaçış noktası): tekneler `tekneYariGenisligi · k` içinde,
+/// sıra binalarının iç kenarı `(581·sx − 162,4·sy) · k`, köşe binalarınınki `(581·sx − 224·sy) · k`
+/// uzaklıktadır. Su şeridi tekneyle köşe binası arasındaki boşluğun %40'ında biter: tekneler suda, binalar
+/// rıhtımda kalır. Çok dar ve yüksek pencerede köşeye yer kalmasa da şerit teknelerden dar olmaz.
+public struct KasabaLimani: Equatable, Sendable {
+    public let genislik: Double
+    public let yukseklik: Double
+    /// `k = 1`'de tekne çerçevesinin orta eksenden en uzak kenarı.
+    public let tekneYariGenisligi: Double
+    /// `k = 1`'de orta eksenden rıhtım kenarına uzaklık.
+    public let yariGenislik: Double
+
+    /// Liman ağzı: rıhtımlar öğe penceresinin arka sınırında (`0,72^9,8`) biter; ötesi açık deniz.
+    public static let agizOlcegi = pow(KasabaDuzeni.perspektif, KasabaDuzeni.pencereArka)
+
+    init(genislik W: Double, yukseklik H: Double) {
+        genislik = W
+        yukseklik = H
+        let sx = W / KasabaDuzeni.sahneGenisligi, sy = H / KasabaDuzeni.sahneYuksekligi
+        let tekne = 0.05 * W + 0.75 * 0.114 * H
+        let kose = 581 * sx - 224 * sy
+        tekneYariGenisligi = tekne
+        yariGenislik = tekne + 0.4 * max(0, kose - tekne)
+    }
+
+    private var sy: Double { yukseklik / KasabaDuzeni.sahneYuksekligi }
+    /// Ufuk çizgisi (`k = 0`).
+    public var ufuk: Double { sy * 470 }
+    /// `k` ölçeğindeki öğelerin taban çizgisi.
+    public func taban(_ k: Double) -> Double { sy * (470 + 380 * k) }
+    /// Taban çizgisi `y` olan ölçek (ufkun üstünde 0).
+    public func olcek(y: Double) -> Double { max(0, (y / sy - 470) / 380) }
+    /// `k` ölçeğinde orta eksenden rıhtım kenarına uzaklık.
+    public func kenar(_ k: Double) -> Double { yariGenislik * k }
+}
+
+extension KasabaDuzeni {
+    public static func liman(genislik: Double, yukseklik: Double) -> KasabaLimani {
+        KasabaLimani(genislik: genislik, yukseklik: yukseklik)
+    }
+
+    /// Pazar iskelesinin derinlik aralığı: ilk tezgâh sırasının 0,75 önünden son sıranın 0,6 ardına.
+    /// Tekneler ve binalar hep önündedir (pazar onların bitiminden 1,5 sonra başlar). Tezgâh yoksa nil.
+    public var pazarIskelesi: ClosedRange<Double>? {
+        guard tezgahSiraSayisi > 0 else { return nil }
+        let p0 = pazarBaslangici
+        return (p0 - 0.75)...(p0 + Double(tezgahSiraSayisi - 1) + 0.6)
+    }
+}
+
 // MARK: Kasaba metinleri (R2-16)
 
 public enum KasabaAltDugmesi: Equatable, Sendable { case yuruyus, okumayaGit }
