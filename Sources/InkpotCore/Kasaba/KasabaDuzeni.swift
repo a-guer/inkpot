@@ -235,10 +235,11 @@ public struct KasabaDuzeni: Sendable {
         return sonuc.sorted { $0.z < $1.z }
     }
 
-    /// Çerçevesi ya da resim dairesi noktayı içeren en öndeki öğe.
+    /// Çerçevesi ya da resim dairesi noktayı içeren en öndeki öğe. Neredeyse görünmez (saydamlık < 0,05,
+    /// solmakta olan yakın tekne) öğe isabet almaz.
     public func oge(x: Double, y: Double, yuruyus: Double, genislik: Double, yukseklik: Double) -> KasabaOgesi? {
         gorunenler(yuruyus: yuruyus, genislik: genislik, yukseklik: yukseklik)
-            .filter { $0.icerir(x: x, y: y) }
+            .filter { $0.saydamlik >= 0.05 && $0.icerir(x: x, y: y) }
             .max { $0.z < $1.z }
     }
 

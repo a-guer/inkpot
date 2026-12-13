@@ -155,6 +155,20 @@ import Testing
         #expect(solan > 0)
     }
 
+    /// Neredeyse tamamen solmuş tekne (saydamlık < 0,05) fare isabetinde yok sayılır.
+    @Test func solmusTekneIsabetAlmaz() throws {
+        let d = KasabaDuzeni(kelimeler: Self.kelimeler("f", .liman, 1))
+        // f0 1,4'te; 0,39 yürüyünce d = 1,01: saydamlık 0,025.
+        let solan = try #require(oge(gorunenler(d, 0.39), "f0"))
+        #expect(solan.saydamlik < 0.05)
+        let orta = (solan.resimMerkezX, solan.resimMerkezY)
+        #expect(d.oge(x: orta.0, y: orta.1, yuruyus: 0.39, genislik: Self.W, yukseklik: Self.H) == nil)
+        // Yarı solmuş (d = 1,2) tekne isabet alır.
+        let yari = try #require(oge(gorunenler(d, 0.2), "f0"))
+        #expect(d.oge(x: yari.resimMerkezX, y: yari.resimMerkezY, yuruyus: 0.2, genislik: Self.W,
+                      yukseklik: Self.H)?.id == Self.k("f0"))
+    }
+
     @Test func tekneYeniFiilGelinceYakaDegistirmez() {
         // f0 en eski, f7 en yeni. Fiiller birer birer gelir: her teknenin yanı ilk göründüğü gibi kalır,
         // yanlar en eskiden başlayarak sol, sağ, sol… sırasını izler.
