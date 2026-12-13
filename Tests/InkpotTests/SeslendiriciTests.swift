@@ -161,6 +161,31 @@ private final class KayitMotoru: KonusmaMotoru {
         #expect(m.durdurmalar == 2)
     }
 
+    /// Yürüyüşün sesi (sesten kelimesi, düzensiz fiilin biçimleri) kart ilerleyince ya da yürüyüşten
+    /// çıkınca kesilir: yalnız tek atımlık ses durur, duraklatılmış sayfa okuması yerinde kalır; ses
+    /// bitmişse ya da hiç yoksa motora gidilmez.
+    @Test func kelimeyiDurdurYalnizKelimeyiKeser() {
+        let (s, m) = kur([premium])
+        s.kelimeyiDurdur()
+        #expect(m.durdurmalar == 0)
+        s.sayfayiOku(sayfa, baslangic: sira("Het"))
+        m.oku("gele")
+        s.kelimeyiOku("go, went, gone")
+        #expect(m.durdurmalar == 1)
+        s.kelimeyiDurdur()
+        #expect(!s.kelimeOkunuyor)
+        #expect(m.durdurmalar == 2)
+        #expect(s.dinleme.durum == .duraklatildi)
+        #expect(s.dinleme.okunan == sira("gele"))
+        // İkinci çağrı ve doğal bitişten sonraki çağrı motora gitmez.
+        s.kelimeyiDurdur()
+        #expect(m.durdurmalar == 2)
+        s.kelimeyiOku("bicycle")
+        m.bitti?(m.konusmalar.last!.oturum)
+        s.kelimeyiDurdur()
+        #expect(m.durdurmalar == 2)
+    }
+
     /// Ses kaldırıldıysa "Devam et" konuşmaz, okuma durur ve rehber döner.
     @Test func sesKalkincaDevamRehberDoner() {
         let (s, m) = kur([premium])

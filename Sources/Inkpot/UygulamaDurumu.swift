@@ -791,7 +791,7 @@ final class UygulamaDurumu {
     }
 
     /// "Hatırladım, lambayı yak" ya da "Az sonra tekrar". Kart gösterilmediyse (ya da kart kalmadıysa)
-    /// cevap yok sayılır ve false döner (`AksamYuruyusu.cevapla`). Yoksa durum makinesi ilerler ve
+    /// cevap yok sayılır ve false döner (`AksamYuruyusu.cevapla`). Yoksa kartın süren sesi kesilir, durum makinesi ilerler ve
     /// dönen her olay deftere iletilir (R2-4): her "Hatırladım" (yeniden gelen kartta da) lambayı
     /// yakar, "Az sonra" yalnız ilk cevapta olay verir. Ekran modunda ve defter kapalıyken deftere
     /// yazılmaz.
@@ -800,6 +800,8 @@ final class UygulamaDurumu {
         guard var y = yuruyus, y.cevaplanabilir else { return false }
         let olay = y.cevapla(hatirladi: hatirladi)
         yuruyus = y
+        // Giden kartın sesi (sesten kelimesi ya da üç biçim) yeni karta taşmaz.
+        seslendirici.kelimeyiDurdur()
         if let olay {
             if olay.hatirladi { yuruyusteYananlar.insert(olay.anahtar) }
             sinyal("yürüyüş") { try await $0.yuruyusCevabi(olay) }
@@ -807,8 +809,9 @@ final class UygulamaDurumu {
         return true
     }
 
-    /// "Kasabaya dön" (her an, Esc): kalanlar notlanmaz, yarına kalır.
+    /// "Kasabaya dön" (her an, Esc): kalanlar notlanmaz, yarına kalır. Süren kart sesi kesilir.
     func yuruyustenDon() {
+        seslendirici.kelimeyiDurdur()
         yuruyus = nil
         bolum = .kasaba
     }

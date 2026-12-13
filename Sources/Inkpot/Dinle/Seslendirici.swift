@@ -291,6 +291,14 @@ final class Seslendirici {
         return nil
     }
 
+    /// Yalnız tek atımlık sesi keser (yürüyüşte kart ilerleyince ya da yürüyüşten çıkınca); duraklatılmış
+    /// sayfa okumasına dokunmaz. Süren tek atımlık ses yoksa motora gitmez.
+    func kelimeyiDurdur() {
+        guard kelimeOturumu != nil else { return }
+        kelimeyiBirak()
+        motor.durdur()
+    }
+
     /// Ayarlar'daki "Dene": seçili ses ve hızla deneme cümlesi.
     @discardableResult
     func dene() -> SesRehberi? { kelimeyiOku(Self.denemeCumlesi) }

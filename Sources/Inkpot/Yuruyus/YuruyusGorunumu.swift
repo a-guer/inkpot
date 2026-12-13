@@ -162,6 +162,9 @@ struct YuruyusGorunumu: View {
     @State private var kartSirasi = 0
     /// Son "Göster"in anı (sistem çalışma süresi): hemen ardından gelen düğme cevabı yok sayılır.
     @State private var gosterimAni: TimeInterval? = nil
+    /// Sesten yönünde kelimesi kendiliğinden çalınmış son kart (`kartSirasi`). `ViewThatFits`'in düzen
+    /// değiştirmesi aynı kartı yeniden çaldırmaz; kart yeniden gelirse (yeni sıra) yine çalar.
+    @State private var calinanKart: Int? = nil
 
     /// Yürüyüş yalnız `yuruyusuBaslat` ile açılır; yine de yoksa bitmiş, boş bir yürüyüş çizilir.
     private var yuruyus: AksamYuruyusu { durum.yuruyus ?? AksamYuruyusu(kartlar: []) }
@@ -181,7 +184,13 @@ struct YuruyusGorunumu: View {
         .onKeyPress(.return) { hatirladimTusu() }
         .onKeyPress(.rightArrow) { hatirladimTusu() }
         .onKeyPress(.leftArrow) { azSonraTusu() }
-        .onAppear { odakta = true }
+        .onAppear {
+            odakta = true
+            sestenKendiliginden()
+        }
+        .onChange(of: kartSirasi) { sestenKendiliginden() }
+        // Yürüyüş başka yoldan kapanırsa (kenar çubuğu, menü) kart sesi taşmaz.
+        .onDisappear { durum.seslendirici.kelimeyiDurdur() }
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Akşam yürüyüşü"))
@@ -202,7 +211,8 @@ struct YuruyusGorunumu: View {
         ZStack {
             if let kart = yuruyus.simdiki {
                 YuruyusKartiGorunumu(kart: kart, gosterildi: yuruyus.gosterildi, olcu: o,
-                                     goster: goster, cevapla: dugmeyleCevapla, sesCal: sesCal)
+                                     goster: goster, cevapla: dugmeyleCevapla, sesCal: sesCal,
+                                     sesVar: durum.seslendirici.rehber != .sesYok)
                     .id(kartSirasi)
                     .transition(kartGecisi)
             } else {
@@ -235,6 +245,14 @@ struct YuruyusGorunumu: View {
     /// yürüyüşte ses rehberi açılmaz (sesten yönü zaten ancak ses varken seçilir).
     private func sesCal(_ metin: String) -> Bool {
         durum.seslendirici.kelimeyiOku(metin) != .sesYok
+    }
+
+    /// Sesten yönündeki kart gelince kelimesi bir kez çalınır (kart başına bir kez, `calinanKart`).
+    private func sestenKendiliginden() {
+        guard let kart = yuruyus.simdiki, kart.yon == .sesten, !yuruyus.gosterildi,
+              calinanKart != kartSirasi else { return }
+        calinanKart = kartSirasi
+        _ = sesCal(kart.lemma)
     }
 
     /// Cevap düğmeleri: çift tıklamanın ikincisi (`clickCount`) ve fareyle "Göster"den sonraki çift tıklama
@@ -386,6 +404,8 @@ private struct YuruyusKartiGorunumu: View {
     let cevapla: (Bool) -> Void
     /// Tek atımlık ses; ses yoksa false.
     let sesCal: (String) -> Bool
+    /// İngilizce ses yüklü mü (sesten yönünün düğmesi).
+    let sesVar: Bool
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
@@ -393,7 +413,7 @@ private struct YuruyusKartiGorunumu: View {
         VStack(spacing: olcu.aralik) {
             YerSatiri(soru: soru)
             ResimAlani(kart: kart, gosterildi: gosterildi, olcu: olcu, resimEtiketi: soru.resimEtiketi,
-                       sesCal: sesCal)
+                       sesCal: sesCal, sesVar: sesVar)
             if gosterildi {
                 cevap(yuruyusGosterimi(kart))
                     .transition(hareketiAzalt ? .opacity : .opacity.combined(with: .offset(y: 10)))
@@ -517,6 +537,7 @@ private struct ResimAlani: View {
     /// Resmin VoiceOver adı ("Bu teknenin resmi").
     let resimEtiketi: String
     let sesCal: (String) -> Bool
+    let sesVar: Bool
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
@@ -548,7 +569,7 @@ private struct ResimAlani: View {
                 .accessibilityAddTraits(.isImage)
                 .transition(hareketiAzalt ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
         } else if kart.yon == .sesten {
-            SesDairesi(kart: kart, olcu: olcu, sesCal: sesCal)
+            SesDairesi(kart: kart, olcu: olcu, sesVar: sesVar, sesCal: sesCal)
                 .transition(.opacity)
         } else {
             KelimeDairesi(kart: kart, olcu: olcu)
@@ -579,13 +600,15 @@ private struct KelimeDairesi: View {
 }
 
 /// Sesten yönünün sorusu (§5.6): resmin yerinde krem daire, ortasında büyük mürekkep ses düğmesi; resim de
-/// yazı da gizli. Kart gelince kelime bir kez okunur, düğme yeniden okur. Ses bu arada kaldırıldıysa simge
-/// susar ve "Göster" yine açıktır.
+/// yazı da gizli. Kelime kart gelince bir kez kendiliğinden çalınır (`YuruyusGorunumu.sestenKendiliginden`:
+/// durum `ViewThatFits`'in üstünde, düzen değişince yeniden çalmaz); düğme yeniden okur. Ses bu arada
+/// kaldırıldıysa simge susar ve "Göster" yine açıktır. Kart ilerleyince ya da yürüyüşten çıkınca ses
+/// `UygulamaDurumu`'nda kesilir; burada `onDisappear` yok (düzen değişiminde süren sesi kesmesin).
 private struct SesDairesi: View {
     let kart: YuruyusKarti
     let olcu: YuruyusOlcu
+    let sesVar: Bool
     let sesCal: (String) -> Bool
-    @State private var sesYok = false
     @State private var tetik = 0
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
@@ -594,7 +617,7 @@ private struct SesDairesi: View {
             Circle().fill(AksamRenkleri.krem)
                 .accessibilityHidden(true)
             Button(action: cal) {
-                Image(systemName: sesYok ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                Image(systemName: sesVar ? "speaker.wave.2.fill" : "speaker.slash.fill")
                     .font(.system(size: olcu.sesSimgesi, weight: .semibold))
                     .foregroundStyle(AksamRenkleri.krem)
                     .symbolEffect(.bounce, value: tetik)
@@ -604,15 +627,13 @@ private struct SesDairesi: View {
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text(sesYok ? "İngilizce ses yok" : "Kelimeyi dinle"))
-            .help(sesYok ? "İngilizce ses yüklü değil" : "Kelimeyi yeniden dinle")
+            .accessibilityLabel(Text(sesVar ? "Kelimeyi dinle" : "İngilizce ses yok"))
+            .help(sesVar ? "Kelimeyi yeniden dinle" : "İngilizce ses yüklü değil")
         }
-        .onAppear { cal() }
     }
 
     private func cal() {
-        sesYok = !sesCal(kart.lemma)
-        if !sesYok && !hareketiAzalt { tetik &+= 1 }
+        if sesCal(kart.lemma) && !hareketiAzalt { tetik &+= 1 }
     }
 }
 
