@@ -184,7 +184,7 @@ private func doluKok(_ kok: URL) async throws {
         #expect(throws: YedekHatasi.bozuk) { try YedekBicimi.coz(baska) }
 
         #expect(yedekNotu(.yeniSurum(3))
-                == "Bu yedek Inkpot'nin daha yeni bir sürümüyle alınmış. Önce Inkpot'yi güncelle.")
+                == "Bu yedek Inkpot'un daha yeni bir sürümüyle alınmış. Önce Inkpot'u güncelle.")
     }
 
     @Test func bozukDosyalarReddedilir() throws {
@@ -307,7 +307,7 @@ private func doluKok(_ kok: URL) async throws {
     @Test func notMetinleri() {
         #expect(yedekNotu(.bozuk) == "Bu dosya bir Inkpot yedeği değil ya da bozulmuş.")
         #expect(yedekNotu(.yeniSurum(7))
-                == "Bu yedek Inkpot'nin daha yeni bir sürümüyle alınmış. Önce Inkpot'yi güncelle.")
+                == "Bu yedek Inkpot'un daha yeni bir sürümüyle alınmış. Önce Inkpot'u güncelle.")
         #expect(yedekNotu(.guvensizYol("../x")) == "Yedek dosyası bozulmuş; içindeki bir dosya tutmuyor.")
         #expect(yedekNotu(.ozetTutmuyor("a")) == "Yedek dosyası bozulmuş; içindeki bir dosya tutmuyor.")
         #expect(yedekNotu(.cokBuyuk) == "Yedek 512 MB'tan büyük; bu kadar büyük yedek desteklenmiyor.")
@@ -356,7 +356,7 @@ private func doluKok(_ kok: URL) async throws {
             }
         }
         #expect(geriYuklemeYenidenAcNotu
-                == "Yedek yüklemeye hazır, ama Inkpot kendini yeniden açamadı. Inkpot'yi kapatıp açınca yedek yüklenir.")
+                == "Yedek yüklemeye hazır, ama Inkpot kendini yeniden açamadı. Inkpot'u kapatıp açınca yedek yüklenir.")
     }
 
     @Test func kurtarmaNotlari() {
@@ -410,7 +410,7 @@ private func doluKok(_ kok: URL) async throws {
                 == "Seçtiğin yedek, önceki Inkpot tamamen kapanınca yüklenecek. Biraz sonra yeniden dene. "
                 + "Yüklemeden vazgeçersen şimdiki kitaplığın olduğu gibi açılır.")
         #expect(yuklemedenVazgecilemediNotu
-                == "Bekleyen yükleme kaldırılamadı. Inkpot'yi kapatıp yeniden açmayı dene.")
+                == "Bekleyen yükleme kaldırılamadı. Inkpot'u kapatıp yeniden açmayı dene.")
     }
 
     @Test func dugmeEtiketleri() {

@@ -65,7 +65,7 @@ private func varMi(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: 
 /// R3-2: önce işaret, sonra hazırlık; hazırlık **yalnız işaret gerçekten silindiyse** silinir. İşaret
 /// silinemezse ikisi de yerinde kalır (`false`): yaşayan, okunabilen bir işaret hep eksiksiz bir hazırlığı gösterir,
 /// sonraki açılış yeniden dener ya da temizler. İşaret hiç yoksa hazırlığa dokunulmaz (I2): onu gösteren
-/// bir işaret yoksa klasör Inkpot'nin sayılmaz.
+/// bir işaret yoksa klasör Inkpot'un sayılmaz.
 @discardableResult
 private func isaretVeHazirligiSil(_ m: URL, _ h: URL, _ a: DosyaAdimlari) -> Bool {
     guard varMi(m) else { return true }
@@ -97,7 +97,7 @@ func hazirlikOzeti(_ dosyalar: [YedekDosyasi]) -> String {
 ///   önce silinmez. İşaretsiz bir `<kök>-eski` ya da `<kök>-geri-yukleme` (kullanıcının elle aldığı kopya
 ///   olabilir) hiç silinmez; yükleme onun yerine `klasorAdiDolu` ile durur.
 /// - Damgalar (R3-44, N2): H kurulur kurulmaz `.inkpot-hazirlik`, E doğar doğmaz `.inkpot-eski` taşır. İşaretsiz
-///   ama damgalı H ya da E Inkpot'nindir ve güvenle silinir; damgasız E hiçbir zaman silinmez (işaret onu
+///   ama damgalı H ya da E Inkpot'undur ve güvenle silinir; damgasız E hiçbir zaman silinmez (işaret onu
 ///   gösterse bile: bizim E'miz çoktan silinmiş, aynı adla kullanıcının klasörü durabilir).
 /// - Klasörler önce atomik olarak gizli bir çöp adına taşınır, sonra silinir (N3); yarım kalan çöp açılışta
 ///   süpürülür. Böylece damga, klasör adı boşalmadan asla kaybolmaz.
@@ -121,7 +121,7 @@ public enum GeriYukleme {
     /// `<kökün üstü>/<kök adı>-eski/`
     public static func eski(kok: URL) -> URL { kardes(kok, "-eski", klasor: true) }
 
-    /// Hazırlık klasörünün damgası (R3-44): işaretsiz kalmış damgalı H Inkpot'nindir ve güvenle silinir.
+    /// Hazırlık klasörünün damgası (R3-44): işaretsiz kalmış damgalı H Inkpot'undur ve güvenle silinir.
     static let hazirlikDamgasi = ".inkpot-hazirlik"
     /// Eski klasörün damgası (N2): K → E'den hemen sonra yazılır; E yalnız damgalıysa silinir.
     static let eskiDamgasi = ".inkpot-eski"
@@ -136,7 +136,7 @@ public enum GeriYukleme {
         }
     }
 
-    /// Yarım silinmiş çöp klasörlerini siler (N3). Adları yalnız `klasorSil` verir: Inkpot'nindir.
+    /// Yarım silinmiş çöp klasörlerini siler (N3). Adları yalnız `klasorSil` verir: Inkpot'undur.
     static func copleriSupur(kok: URL, _ a: DosyaAdimlari) {
         let ust = kok.standardizedFileURL.deletingLastPathComponent()
         for ad in (try? FileManager.default.contentsOfDirectory(atPath: ust.path)) ?? [] where copMu(ad, kok: kok) {
@@ -202,7 +202,7 @@ public enum GeriYukleme {
     }
 
     /// I2: önce E, sonra işaret (ve hazırlık). E silinemezse işaret `eskiSilinecek` olarak kalır. N2: E yalnız
-    /// damgalıysa Inkpot'nindir; damgasız bir `<kök>-eski` (bizim E'miz çoktan silinmiş, kullanıcı aynı adla bir
+    /// damgalıysa Inkpot'undur; damgasız bir `<kök>-eski` (bizim E'miz çoktan silinmiş, kullanıcı aynı adla bir
     /// klasör kurmuş) silinmez, yalnız bayat işaret gider.
     private static func eskiyiSil(_ m: Isaret, mURL: URL, hURL: URL, eURL: URL, _ a: DosyaAdimlari) {
         let bizim = { varMi(eURL) && damgaliMi(eURL, eskiDamgasi) }
@@ -244,7 +244,7 @@ public enum GeriYukleme {
             do { try a.klasorSil(e) } catch { throw .yazilamadi }
         }
         if varMi(h) && !isaretVar {
-            // R3-44: işareti silinmiş ama kendisi silinememiş damgalı hazırlık Inkpot'nindir.
+            // R3-44: işareti silinmiş ama kendisi silinememiş damgalı hazırlık Inkpot'undur.
             guard damgaliMi(h, hazirlikDamgasi) else { throw .klasorAdiDolu(h.lastPathComponent) }
             do { try a.klasorSil(h) } catch { throw .yazilamadi }
         }
@@ -511,7 +511,7 @@ public enum GeriYukleme {
             damgayiKaldir(kok, eskiDamgasi, a)
         }
 
-        // 2. İşaret yok. İşaretsiz H ve E yalnız damgalıysa Inkpot'nindir (R3-44, N2): damgalı H işareti silinmiş
+        // 2. İşaret yok. İşaretsiz H ve E yalnız damgalıysa Inkpot'undur (R3-44, N2): damgalı H işareti silinmiş
         //    bir hazırlıktır, damgalı E'nin içeriği doğrulanmış bir güvenlik yedeğindedir; ikisi de güvenle
         //    silinir. Damgasızlara hiç dokunulmaz (I2).
         guard varMi(mURL) else {
@@ -714,7 +714,7 @@ public func geriYuklemeHazirlikNotu(_ h: YedekHatasi, oncekiBekliyor: Bool) -> S
 
 /// Yedek hazırlandı ama yeni süreç açılamadı: yükleme bir sonraki açılışta yapılır.
 public let geriYuklemeYenidenAcNotu =
-    "Yedek yüklemeye hazır, ama Inkpot kendini yeniden açamadı. Inkpot'yi kapatıp açınca yedek yüklenir."
+    "Yedek yüklemeye hazır, ama Inkpot kendini yeniden açamadı. Inkpot'u kapatıp açınca yedek yüklenir."
 
 /// Kitaplık'ın üstündeki açılış şeridi (R3-25): metin, simge ve "Finder'da göster"in açacağı güvenlik
 /// yedeği. Güvenlik yedeğine dönüldüyse (`kurtarilan`) o söylenir; yoksa `bekleyeniUygula`'nın sonucu.
@@ -739,4 +739,4 @@ public let eskiSurecBekleniyorNotu = (
         + "Yüklemeden vazgeçersen şimdiki kitaplığın olduğu gibi açılır.")
 
 /// "Yüklemeden vazgeç" işareti silemedi: hiçbir şey değişmedi, bekleme ekranı kalır.
-public let yuklemedenVazgecilemediNotu = "Bekleyen yükleme kaldırılamadı. Inkpot'yi kapatıp yeniden açmayı dene."
+public let yuklemedenVazgecilemediNotu = "Bekleyen yükleme kaldırılamadı. Inkpot'u kapatıp yeniden açmayı dene."

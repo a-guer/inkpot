@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Inkpot'nin ekran görüntülerini üretir (yalnız macOS). CI (mac.yml) ve yerel deneme aynı listeyi kullanır.
+# Inkpot'un ekran görüntülerini üretir (yalnız macOS). CI (mac.yml) ve yerel deneme aynı listeyi kullanır.
 #
 # Kullanım: scripts/ekran-goruntuleri.sh [uygulama.app] [çıktı klasörü]
 #   Varsayılan: paket/Inkpot.app ve ekran/
@@ -215,7 +215,7 @@ else
   rm -f "$CIKTI/tam-ekran.png"
   echo "tam ekran görüntüsü atlandı (ekran kaydı izni yok)"
 fi
-# Yalnız bu paketin süreci kapanır (kurulu başka bir Inkpot'ye dokunulmaz).
+# Yalnız bu paketin süreci kapanır (kurulu başka bir Inkpot'a dokunulmaz).
 pkill -f "$IKILI" || true
 
 echo "Bitti: $CIKTI ($eksik eksik)"

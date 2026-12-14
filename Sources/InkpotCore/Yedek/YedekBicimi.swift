@@ -70,7 +70,7 @@ public enum YedekHatasi: Error, Equatable, Sendable {
 public func yedekNotu(_ h: YedekHatasi) -> String {
     switch h {
     case .bozuk: "Bu dosya bir Inkpot yedeği değil ya da bozulmuş."
-    case .yeniSurum: "Bu yedek Inkpot'nin daha yeni bir sürümüyle alınmış. Önce Inkpot'yi güncelle."
+    case .yeniSurum: "Bu yedek Inkpot'un daha yeni bir sürümüyle alınmış. Önce Inkpot'u güncelle."
     case .guvensizYol, .ozetTutmuyor: "Yedek dosyası bozulmuş; içindeki bir dosya tutmuyor."
     case .cokBuyuk: "Yedek 512 MB'tan büyük; bu kadar büyük yedek desteklenmiyor."
     case .yazilamadi: "Yedek yazılamadı. Diskte yer olduğundan emin ol."

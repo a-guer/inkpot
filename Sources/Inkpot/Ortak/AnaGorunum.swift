@@ -263,7 +263,7 @@ struct EskiSurecBeklemeGorunumu: View {
                     .controlSize(.large)
                     .keyboardShortcut(.defaultAction)
                     .disabled(calisiyor)
-                    .help("Önceki Inkpot'nin kapanmasını yeniden bekler, sonra yedeği yükler")
+                    .help("Önceki Inkpot'un kapanmasını yeniden bekler, sonra yedeği yükler")
                 }
                 if vazgecilemedi {
                     Text(yuklemedenVazgecilemediNotu)

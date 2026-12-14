@@ -91,7 +91,7 @@ struct OrnekNotu: View {
                     Text("Örnek kitaplıkta ayarlar kapalı")
                         .font(.system(size: 13, weight: .semibold))
                     Text("Bu açılışta hiçbir şey sunucuya gitmez; gerçek ayarlarına ve anahtarına dokunulmaz. "
-                         + "Bağlanmak için Inkpot'yi normal aç.")
+                         + "Bağlanmak için Inkpot'u normal aç.")
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

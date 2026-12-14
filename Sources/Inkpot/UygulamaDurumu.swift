@@ -1446,7 +1446,7 @@ final class UygulamaDurumu {
     /// Önceki bir hazırlık hâlâ bekliyor mu (yeni hazırlık düşünce notu, N6).
     var bekleyenGeriYuklemeVar: Bool { GeriYukleme.bekleyenVar(kok: veriKoku) }
 
-    /// Inkpot'nin yeni bir sürecini aynı veri köküyle ve `--geri-yukle-bekle <bu pid>` ile açar. Kurtarma
+    /// Inkpot'un yeni bir sürecini aynı veri köküyle ve `--geri-yukle-bekle <bu pid>` ile açar. Kurtarma
     /// ekranının "Yeniden dene"si de bunu kullanır.
     ///
     /// R3-41: yeni süreç açılışında bu sürecin çıkmasını bekler. Bu süreç de yeni sürecin açılışının bitmesini

@@ -44,7 +44,7 @@ private func temiz(_ kok: URL) -> Bool {
         && !yedekTestVarMi(kok.appendingPathComponent(GeriYukleme.eskiDamgasi))
 }
 
-/// Klasörün içeriği, Inkpot'nin damgası (`.inkpot-hazirlik`, `.inkpot-eski`) hariç. Bir hata ya da çökme kökte
+/// Klasörün içeriği, Inkpot'un damgası (`.inkpot-hazirlik`, `.inkpot-eski`) hariç. Bir hata ya da çökme kökte
 /// damga bırakabilir (zararsız; yedeğe girmez); sonraki açılış onu siler: `temiz` bunu da denetler.
 private func klasorIcerigi(_ url: URL) -> [String: Data] {
     yedekTestAgaci(url).filter { $0.key != GeriYukleme.hazirlikDamgasi && $0.key != GeriYukleme.eskiDamgasi }
@@ -57,7 +57,7 @@ private func copler(_ kok: URL) -> [String] {
         .filter { GeriYukleme.copMu($0, kok: kok) }
 }
 
-/// Takasın K → E adımından sonra E'ye yazılan damga (N2): elle kurulan "Inkpot'nin E'si" de taşır.
+/// Takasın K → E adımından sonra E'ye yazılan damga (N2): elle kurulan "Inkpot'un E'si" de taşır.
 private func eskiyiDamgala(_ kok: URL) throws {
     try Data().write(to: GeriYukleme.eski(kok: kok).appendingPathComponent(GeriYukleme.eskiDamgasi))
 }
@@ -283,7 +283,7 @@ private func onarimAcilislari(_ kok: URL, _ yeni: [String: Data]) -> Int {
 
     @Test func bitmisTakasinIsaretiKullaniciKlasorunuSilmez() throws {
         // N2: E silindi, işaret silinemedi (`takasBitti` / `eskiSilinecek`); kullanıcı sonra `Inkpot-eski`
-        // adlı kendi klasörünü kurdu. Damgasız E Inkpot'nin değildir: silinmez, yalnız bayat işaret gider.
+        // adlı kendi klasörünü kurdu. Damgasız E Inkpot'un değildir: silinmez, yalnız bayat işaret gider.
         let kopya: [String: Data] = ["notlarim.txt": Data("benim".utf8)]
         for asama in [GeriYukleme.Isaret.Asama.takasBitti, .eskiSilinecek] {
             let k = Kurulum(); defer { k.sil() }
