@@ -31,6 +31,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Etiket sürümü denetimi
+        # v* etiketi VERSION'la (scripts/surum.sh) aynı olmalı; değilse yanlış sürüm yayımlanmasın.
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          beklenen="v$(scripts/surum.sh)"
+          if [ "$GITHUB_REF_NAME" != "$beklenen" ]; then
+            echo "::error::Etiket $GITHUB_REF_NAME, VERSION'dan beklenen $beklenen"
+            exit 1
+          fi
+
       - name: Araç sürümleri
         run: |
           sw_vers
@@ -100,13 +110,30 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        # Bacaklardan ilk biten yayını açar; öbürü yayın varsa yüklemez.
+        # İki bacak da buraya gelebilir: yayın yoksa (dosyasız) açılır; öbür bacak aynı anda açmışsa
+        # "already exists" hatası yutulur. Dmg her durumda --clobber ile yüklenir (iki bacağın dmg'si de
+        # universal ve aynı adlı); eşzamanlı yükleme çakışırsa birkaç kez yeniden denenir.
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            echo "yayın zaten var; yüklenmiyor"
-          else
-            gh release create "$GITHUB_REF_NAME" paket/Inkpot-*.dmg --notes-file docs/surum-notlari.md
+          set -euo pipefail
+          beklenen="v$(scripts/surum.sh)"
+          [ "$GITHUB_REF_NAME" = "$beklenen" ] || { echo "::error::Etiket $GITHUB_REF_NAME ≠ $beklenen"; exit 1; }
+          dmg=(paket/Inkpot-*.dmg)
+          [ -f "${dmg[0]}" ] || { echo "::error::dmg yok"; exit 1; }
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            if ! gh release create "$GITHUB_REF_NAME" --verify-tag --notes-file docs/surum-notlari.md 2>yayin-hata.txt; then
+              if grep -Eqi 'already.exists' yayin-hata.txt; then
+                echo "yayını öbür bacak açtı; yüklemeye geçiliyor"
+              else
+                cat yayin-hata.txt >&2; exit 1
+              fi
+            fi
           fi
+          for deneme in 1 2 3; do
+            if gh release upload "$GITHUB_REF_NAME" "${dmg[@]}" --clobber; then exit 0; fi
+            echo "yükleme başarısız (deneme $deneme); bekleniyor"
+            sleep $((deneme * 15))
+          done
+          echo "::error::dmg yüklenemedi"; exit 1
 
       - name: .build önbelleği (kaydet)
         if: always()
