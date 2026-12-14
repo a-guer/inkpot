@@ -5,7 +5,7 @@ import Foundation
 @Suite struct KelimeModeliTests {
     @Test func kartJSONGidisDonus() throws {
         let kart = KartIcerigi(
-            anlam: "toplamak", aha: "yukarı al", okunus: "/pɪk ʌp/", okunus2: "/pɪk/",
+            anlam: "toplamak", aha: "yukarı al", okunus: "/pɪk ʌp/", okunus2: "/pɪk/", okunusOlcun: .us,
             sayilabilirlik: .cu, cogul: "pickups", fiilBicimleri: ["pick", "picked", "picked", "picking"],
             duzensiz: true, phrasal: PhrasalBilgisi(ayrilabilir: true, kaliplar: ["pick sth up"]),
             parcalar: [Parca(anahtar: "a", metin: "b", anlam: "c")], aile: ["pickup"],
@@ -22,6 +22,15 @@ import Foundation
         #expect(k.duzensiz == false)
         #expect(k.phrasal == nil)
         #expect(k.okunus2 == nil)
+        // I1: ölçünü kaydedilmemiş eski kart İngiliz ölçününde yapılmıştı.
+        #expect(k.okunusOlcun == .gb)
+    }
+
+    @Test func okunusOlcunuKodlanir() throws {
+        let k = KartIcerigi(anlam: "x", aha: "", okunus: "/x/", okunusOlcun: .us)
+        let json = String(decoding: try JSONEncoder().encode(k), as: UTF8.self)
+        #expect(json.contains(#""okunusOlcun":"us""#))
+        #expect(try JSONDecoder().decode(KartIcerigi.self, from: Data(json.utf8)).okunusOlcun == .us)
     }
 
     @Test func phrasalAnahtar() {

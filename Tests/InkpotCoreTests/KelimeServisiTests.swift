@@ -38,6 +38,18 @@ private let ziek = KelimeAnahtari(lemma: "ziekenhuis", anlamNo: 1)
     #expect(await depo.kelime(ziek)?.kart != nil)
 }
 
+/// I1: kart, istekte kullanılan ölçünü kaydeder (okunuş o ölçündedir).
+@Test func kartOkunusOlcunuKaydeder() async throws {
+    let g = SahteGonderici([.success(kart())])
+    let kok = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let depo = try Depo(kok: kok)
+    let kuyruk = CizimKuyrugu(depo: depo, gonderici: { nil })
+    let s = KelimeServisi(depo: depo, gonderici: { g }, kuyruk: kuyruk, olcun: { .us })
+    let k = try await s.ac(ziek, tur: .isim, cumle: "x", cozumlu: true)
+    #expect(k.kart?.okunusOlcun == .us)
+    #expect(await depo.kelime(ziek)?.kart?.okunusOlcun == .us)
+}
+
 @Test func varOlanParcaSimgesiAtlanir() async throws {
     let g = SahteGonderici([.success(kart([("ziek", "hasta"), ("huis", "ev")]))])
     let (s, depo, kuyruk) = try kur(g)   // kuyruk göndericisi nil: kuyruktaki işler "sirada" kalır

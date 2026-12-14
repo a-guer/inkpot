@@ -87,6 +87,36 @@ public func dahaFazlaBasligi(_ kart: KartIcerigi) -> String? {
     return "Daha fazla: " + satirlar.map(\.tur.kisaAd).joined(separator: ", ")
 }
 
+// MARK: - Okunuşlar
+
+/// Ölçünüyle bilinen bir IPA: kartta küçük "GB"/"US" çipiyle gösterilir.
+public struct OlcunluOkunus: Equatable, Sendable {
+    public let ipa: String
+    public let olcun: Olcun
+
+    public init(ipa: String, olcun: Olcun) { self.ipa = ipa; self.olcun = olcun }
+}
+
+/// Kartın okunuş satırı: `ana` seçili ölçünün IPA'sı (çipsiz), `diger` öbür ölçünün IPA'sı (çipli).
+public struct KartOkunuslari: Equatable, Sendable {
+    public let ana: String?
+    public let diger: OlcunluOkunus?
+
+    public init(ana: String?, diger: OlcunluOkunus?) { self.ana = ana; self.diger = diger }
+}
+
+/// Kartın iki IPA'sını seçili ölçüne göre dizer. `okunus` kartın kaydettiği ölçündedir (`okunusOlcun`; eski
+/// kartta İngiliz), `okunus2` öbür ölçündedir ve yalnız `okunus`'tan farklıysa sayılır. Seçili ölçünün IPA'sı varsa
+/// çipsiz öne geçer; öbürü kendi ölçününün çipini taşır. Seçili ölçünün IPA'sı yoksa saklı IPA kendi çipiyle
+/// gelir: bir ölçünün IPA'sı hiçbir zaman çipsiz, öbürününmüş gibi gösterilmez.
+public func okunuslar(_ kart: KartIcerigi, olcun: Olcun) -> KartOkunuslari {
+    let kayitli = kart.okunusOlcun
+    let birinci = kirp(kart.okunus)
+    let ikinci = kirp(kart.okunus2).flatMap { $0 == birinci ? nil : $0 }
+    let (secili, obur) = olcun == kayitli ? (birinci, ikinci) : (ikinci, birinci)
+    return KartOkunuslari(ana: secili, diger: obur.map { OlcunluOkunus(ipa: $0, olcun: olcun.diger) })
+}
+
 // MARK: - İskeletteki kuruluş paneli
 
 /// İçerik gelmeden kartta "Nasıl kurulmuş?" panelinin yeri tutulur mu. Yalnız çizilen ve parça

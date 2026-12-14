@@ -72,6 +72,10 @@ public struct KartIcerigi: Codable, Equatable, Sendable {
     public var aha: String
     public var okunus: String
     public var okunus2: String?
+    /// `okunus`'un ölçünü: kart yapılırken seçili olan ölçün (`okunus2` öbürününkidir). Eski kayıtta alan
+    /// yoktur ve İngiliz çözülür (ölçün ayarı gelmeden önce kartlar hep İngiliz istenirdi). İsteğe bağlı değil:
+    /// "yok" ile "İngiliz" ayrı iki hâl olsaydı kaydet–oku gidiş-dönüşü nil'i İngiliz'e çevirirdi.
+    public var okunusOlcun: Olcun
     public var sayilabilirlik: Sayilabilirlik?
     public var cogul: String?
     public var fiilBicimleri: [String]
@@ -83,17 +87,17 @@ public struct KartIcerigi: Codable, Equatable, Sendable {
     public var yanlisDost: String?
 
     public init(anlam: String, aha: String, okunus: String, okunus2: String? = nil,
-                sayilabilirlik: Sayilabilirlik? = nil, cogul: String? = nil,
+                okunusOlcun: Olcun = .gb, sayilabilirlik: Sayilabilirlik? = nil, cogul: String? = nil,
                 fiilBicimleri: [String] = [], duzensiz: Bool = false, phrasal: PhrasalBilgisi? = nil,
                 parcalar: [Parca] = [], aile: [String] = [], ornek: Ornek? = nil, yanlisDost: String? = nil) {
         self.anlam = anlam; self.aha = aha; self.okunus = okunus; self.okunus2 = okunus2
-        self.sayilabilirlik = sayilabilirlik; self.cogul = cogul
+        self.okunusOlcun = okunusOlcun; self.sayilabilirlik = sayilabilirlik; self.cogul = cogul
         self.fiilBicimleri = fiilBicimleri; self.duzensiz = duzensiz; self.phrasal = phrasal
         self.parcalar = parcalar; self.aile = aile; self.ornek = ornek; self.yanlisDost = yanlisDost
     }
 
     private enum CodingKeys: String, CodingKey {
-        case anlam, aha, okunus, okunus2, sayilabilirlik, cogul, fiilBicimleri, duzensiz, phrasal
+        case anlam, aha, okunus, okunus2, okunusOlcun, sayilabilirlik, cogul, fiilBicimleri, duzensiz, phrasal
         case parcalar, aile, ornek, yanlisDost
     }
 
@@ -103,6 +107,7 @@ public struct KartIcerigi: Codable, Equatable, Sendable {
         aha = try c.decode(String.self, forKey: .aha)
         okunus = try c.decode(String.self, forKey: .okunus)
         okunus2 = try c.decodeIfPresent(String.self, forKey: .okunus2)
+        okunusOlcun = try c.decodeIfPresent(Olcun.self, forKey: .okunusOlcun) ?? .gb
         sayilabilirlik = try c.decodeIfPresent(Sayilabilirlik.self, forKey: .sayilabilirlik)
         cogul = try c.decodeIfPresent(String.self, forKey: .cogul)
         fiilBicimleri = try c.decodeIfPresent([String].self, forKey: .fiilBicimleri) ?? []

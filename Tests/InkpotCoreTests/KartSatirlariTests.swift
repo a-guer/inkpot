@@ -170,4 +170,52 @@ import Testing
         #expect(Olcun.gb.diger == .us)
         #expect(Olcun.us.diger == .gb)
     }
+
+    // MARK: Okunuşlar (I1)
+
+    private func ipali(_ okunus: String, _ okunus2: String?, _ olcun: Olcun) -> KartIcerigi {
+        KartIcerigi(anlam: "x", aha: "", okunus: okunus, okunus2: okunus2, okunusOlcun: olcun)
+    }
+
+    /// Kart seçili ölçünde yapılmış: `okunus` çipsiz, `okunus2` öbür ölçünün çipiyle.
+    @Test func okunuslarAyniOlcun() {
+        let k = ipali("/ˈhɒspɪtl/", "/ˈhɑːspɪtl/", .gb)
+        #expect(okunuslar(k, olcun: .gb) == KartOkunuslari(ana: "/ˈhɒspɪtl/",
+                                                          diger: OlcunluOkunus(ipa: "/ˈhɑːspɪtl/", olcun: .us)))
+        let u = ipali("/ˈhɑːspɪtl/", "/ˈhɒspɪtl/", .us)
+        #expect(okunuslar(u, olcun: .us) == KartOkunuslari(ana: "/ˈhɑːspɪtl/",
+                                                          diger: OlcunluOkunus(ipa: "/ˈhɒspɪtl/", olcun: .gb)))
+    }
+
+    /// Ölçün sonradan değişti, iki IPA da var: seçili ölçününki öne, çipsiz; kartın ölçününki çipiyle.
+    @Test func okunuslarOlcunDegisti() {
+        let k = ipali("/ˈhɒspɪtl/", "/ˈhɑːspɪtl/", .gb)
+        #expect(okunuslar(k, olcun: .us) == KartOkunuslari(ana: "/ˈhɑːspɪtl/",
+                                                          diger: OlcunluOkunus(ipa: "/ˈhɒspɪtl/", olcun: .gb)))
+    }
+
+    /// Seçili ölçünün IPA'sı yok: saklı IPA kendi ölçününün çipiyle gelir, hiçbir zaman çipsiz değil.
+    @Test func okunuslarSeciliOlcunYoksaCipli() {
+        let k = ipali("/kæt/", nil, .gb)
+        #expect(okunuslar(k, olcun: .us) == KartOkunuslari(ana: nil, diger: OlcunluOkunus(ipa: "/kæt/", olcun: .gb)))
+        // okunus2 okunus'la aynıysa da yok sayılır.
+        #expect(okunuslar(ipali("/kæt/", " /kæt/ ", .us), olcun: .gb)
+                == KartOkunuslari(ana: nil, diger: OlcunluOkunus(ipa: "/kæt/", olcun: .us)))
+        // Aynı ölçünde okunus2 yoksa yalnız çipsiz ana satır.
+        #expect(okunuslar(k, olcun: .gb) == KartOkunuslari(ana: "/kæt/", diger: nil))
+    }
+
+    /// Ölçünü kaydedilmemiş (eski) kart İngiliz çözülür; boş IPA satır üretmez.
+    @Test func okunuslarEskiKartVeBoslar() throws {
+        let eski = try JSONDecoder().decode(KartIcerigi.self, from: Data(
+            #"{"anlam":"x","aha":"","okunus":"/ˈhɒspɪtl/","okunus2":"/ˈhɑːspɪtl/"}"#.utf8))
+        #expect(okunuslar(eski, olcun: .us) == KartOkunuslari(ana: "/ˈhɑːspɪtl/",
+                                                             diger: OlcunluOkunus(ipa: "/ˈhɒspɪtl/", olcun: .gb)))
+        #expect(okunuslar(ipali("  ", nil, .gb), olcun: .gb) == KartOkunuslari(ana: nil, diger: nil))
+        #expect(okunuslar(ipali("  ", nil, .gb), olcun: .us) == KartOkunuslari(ana: nil, diger: nil))
+        // Yalnız okunus2 dolu (okunus boş): seçili ölçün okunus2'ninkiyse çipsiz ana.
+        #expect(okunuslar(ipali("", "/x/", .gb), olcun: .us) == KartOkunuslari(ana: "/x/", diger: nil))
+        #expect(okunuslar(ipali("", "/x/", .gb), olcun: .gb)
+                == KartOkunuslari(ana: nil, diger: OlcunluOkunus(ipa: "/x/", olcun: .us)))
+    }
 }

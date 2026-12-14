@@ -6,7 +6,7 @@ private func yedekKelimesi(_ lemma: String) -> KelimeKaydi {
     KelimeKaydi(
         id: KelimeAnahtari(lemma: lemma, anlamNo: 1), tur: .isim,
         kart: KartIcerigi(
-            anlam: "hastane", aha: "ziek + huis", okunus: "", sayilabilirlik: .u, cogul: "ziekenhuizen",
+            anlam: "hastane", aha: "ziek + huis", okunus: "", okunusOlcun: .us, sayilabilirlik: .u, cogul: "ziekenhuizen",
             parcalar: [Parca(anahtar: "ziek", metin: "ziek", anlam: "hasta")],
             aile: ["huis"], ornek: Ornek(en: "Ik ga naar het ziekenhuis.", tr: "Hastaneye gidiyorum.")),
         cizimler: [CizimKaydi(dosya: "resimler/%C3%A9%C3%A9n-1-1.svg", teknik: "t", sahne: "s", kopru: nil,
@@ -63,6 +63,9 @@ private func doluKok(_ kok: URL) async throws {
         #expect(beklenen["kelimeler.json.bozuk-1"] != nil)
         #expect(beklenen["resimler/ikili.bin"] == Data((0...255).map { UInt8($0) }))
         #expect(yedekTestAgaci(yeni) == beklenen)
+        // I1: kartın okunuş ölçünü geri yüklenen kitaplıkta da durur.
+        let geriDepo = try Depo(kok: yeni)
+        #expect(await geriDepo.kelime(KelimeAnahtari(lemma: "ziekenhuis", anlamNo: 1))?.kart?.okunusOlcun == .us)
     }
 
     /// R4-23: yedek bütün kökü gezer; hikâye dosyası ve kareleri kod değişmeden yedeğe girer ve gidiş-dönüşte

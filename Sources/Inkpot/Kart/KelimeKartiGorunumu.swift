@@ -376,24 +376,23 @@ struct KelimeKarti: View {
         }
     }
 
-    /// Seçili ölçünün IPA'sı (Newsreader, ikincil), öbür ölçünün IPA'sı farklıysa küçük "US"/"GB" çipiyle,
-    /// ve ses düğmesi. Satır her hâlde ses düğmesi kadar yüksektir: IPA gelince hiçbir şey kaymaz.
+    /// Seçili ölçünün IPA'sı (Newsreader, ikincil) çipsiz, öbür ölçünün IPA'sı küçük "US"/"GB" çipiyle, ve ses
+    /// düğmesi. Hangi IPA'nın hangi ölçünün olduğunu çekirdek seçer (`okunuslar`, KartSatirlariTests): kart
+    /// başka ölçünde yapılmışsa saklı IPA kendi çipini taşır. Satır her hâlde ses düğmesi kadar yüksektir:
+    /// IPA gelince hiçbir şey kaymaz.
     private func okunusSatiri(_ h: Hal, _ olcu: KartOlcu) -> some View {
         HStack(alignment: .center, spacing: 12) {
             if let kart = h.kart {
-                let ipa = kart.okunus.trimmingCharacters(in: .whitespaces)
-                let ipa2 = (kart.okunus2 ?? "").trimmingCharacters(in: .whitespaces)
-                let diger = durum.seslendirici.olcun.diger
-                let ikinci = !ipa2.isEmpty && ipa2 != ipa
-                if !ipa.isEmpty || ikinci {
+                let o = okunuslar(kart, olcun: durum.seslendirici.olcun)
+                if o.ana != nil || o.diger != nil {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        if !ipa.isEmpty {
-                            Text(verbatim: ipa)
+                        if let ana = o.ana {
+                            Text(verbatim: ana)
                                 .font(Tema.Yazi.okuma(olcu.okunus))
                                 .foregroundStyle(Tema.Renk.ikincil)
                         }
-                        if ikinci {
-                            OlcunCipi(olcun: diger, okunus: ipa2, boyut: olcu.okunus)
+                        if let diger = o.diger {
+                            OlcunCipi(olcun: diger.olcun, okunus: diger.ipa, boyut: olcu.okunus)
                         }
                     }
                     .lineLimit(1)
@@ -402,7 +401,8 @@ struct KelimeKarti: View {
                     .environment(\.locale, ingilizceYerel)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("Okunuş"))
-                    .accessibilityValue(Text(verbatim: [ipa, ikinci ? "\(diger.ad) okunuşu \(ipa2)" : ""]
+                    .accessibilityValue(Text(verbatim: [o.ana ?? "",
+                                                        o.diger.map { "\($0.olcun.ad) okunuşu \($0.ipa)" } ?? ""]
                         .filter { !$0.isEmpty }.joined(separator: ", ")))
                     .transition(.opacity)
                 }

@@ -111,7 +111,12 @@ public actor KelimeServisi {
         var kayit = await depo.kelime(anahtar)
         if kayit?.kart == nil {
             guard let g = gonderici() else { throw YZHatasi.ayarYok }
-            let kart = try await KartIstemi.getir(anahtar: anahtar, tur: tur, cumle: cumle, olcun: olcun(), gonderici: g)
+            let istekOlcunu = olcun()
+            var gelen = try await KartIstemi.getir(anahtar: anahtar, tur: tur, cumle: cumle, olcun: istekOlcunu,
+                                                   gonderici: g)
+            // Okunuş istekteki ölçündedir; ayar sonradan değişse de kart hangi IPA'nın hangisi olduğunu bilir.
+            gelen.okunusOlcun = istekOlcunu
+            let kart = gelen
             try Task.checkCancellation()
             let simdi = Date()
             // Kuyruk çizimleri eşzamanlı ekler: yalnız `kart` ve (çözümlüyse) `tur` yazılır. Kuyruğun
