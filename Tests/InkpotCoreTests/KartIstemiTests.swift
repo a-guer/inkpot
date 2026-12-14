@@ -121,9 +121,28 @@ private let anahtar = KelimeAnahtari(lemma: "hospital", anlamNo: 1)
     #expect(fiil.fiilBicimleri == ["went", "gone"] && fiil.duzensiz)
     let isim = try KartIstemi.ayristir(j, tur: .isim)
     #expect(isim.sayilabilirlik == .c && isim.cogul == "goes")
-    #expect(isim.fiilBicimleri.isEmpty && isim.duzensiz == false)
+    // İsimde düzensiz, çoğulu olduğu sürece düzensiz çoğuldur ve kalır (I2).
+    #expect(isim.fiilBicimleri.isEmpty && isim.duzensiz == true)
     let sifat = try KartIstemi.ayristir(j.replacingOccurrences(of: #""phrasal":null"#, with: #""phrasal":{"ayrilabilir":false,"kaliplar":["x"]}"#), tur: .sifat)
     #expect(sifat.phrasal == nil)
+}
+
+/// I2: düzensiz çoğul gerçek kartlara da gelir: istem isimde düzensiz çoğulu işaretletir, ayrıştırma
+/// isimde çoğul varken düzensizi korur; çoğulsuz (sayılamaz) isimde ve öteki türlerde atar.
+@Test func duzensizCogulIsimdeKalir() throws {
+    func j(_ sayilabilirlik: String, _ cogul: String?) -> String {
+        #"{"anlam":"çocuk","aha":"","okunus":"/tʃaɪld/","okunus2":null,"sayilabilirlik":"\#(sayilabilirlik)","cogul":\#(cogul.map { "\"\($0)\"" } ?? "null"),"fiilBicimleri":[],"duzensiz":true,"phrasal":null,"parcalar":[],"aile":[],"ornek":null,"yanlisDost":null}"#
+    }
+    let child = try KartIstemi.ayristir(j("c", "children"), tur: .isim)
+    #expect(child.cogul == "children" && child.duzensiz)
+    #expect(kartSatirlari(child).first?.baslik == "Çoğul (düzensiz)")
+    // Sayılamaz isimde çoğul atılır, düzensiz de.
+    let su = try KartIstemi.ayristir(j("u", "waters"), tur: .isim)
+    #expect(su.cogul == nil && su.duzensiz == false)
+    #expect(try KartIstemi.ayristir(j("c", nil), tur: .isim).duzensiz == false)
+    #expect(try KartIstemi.ayristir(j("c", "children"), tur: .sifat).duzensiz == false)
+    #expect(KartIstemi.sistem.contains("child → children"))
+    #expect(KartIstemi.sistem.contains("düzensiz çoğul"))
 }
 
 /// Phrasal verb biçimbirim tuğlası almaz (12b düzeltme turu): model "pick up" için parça döndürse de

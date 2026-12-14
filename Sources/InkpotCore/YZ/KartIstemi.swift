@@ -9,7 +9,7 @@ public enum KartIstemi {
     - aha: en çok 40 karakter; sözcüğün literal anlamı, kökeni ya da parçalarının hikâyesi (örn. unbelievable: "inanılmaz değil"; port: "taşımak"). Yoksa boş dize.
     - okunus: verilen ölçünün IPA okunuşu; eğik çizgiler içinde, vurgulu hece işaretli (örn. /ˈhɒspɪtl/). okunus2: öbür ölçünün IPA'sı yalnızca birincisinden farklıysa; aynıysa ya da emin değilsen null.
     - sayilabilirlik: yalnızca isimlerde "c" (sayılabilir), "u" (sayılamaz) ya da "cu" (iki türlü); diğer türlerde null. cogul: yalnızca sayılabilir isimlerde çoğul biçim (düzensizse de yaz: child → children); diğerlerinde null.
-    - fiilBicimleri: yalnızca fiillerde [past, past participle] (go → ["went", "gone"]; düzenli fiilde de yaz: walk → ["walked", "walked"]); diğer türlerde boş dizi. duzensiz: yalnızca fiilde, geçmiş zaman biçimleri düzensizse true; diğerlerinde false.
+    - fiilBicimleri: yalnızca fiillerde [past, past participle] (go → ["went", "gone"]; düzenli fiilde de yaz: walk → ["walked", "walked"]); diğer türlerde boş dizi. duzensiz: fiilde geçmiş zaman biçimleri düzensizse true (go → went); isimde çoğul düzensizse (düzensiz çoğul: child → children, mouse → mice, sheep → sheep) true; diğer durumlarda false.
     - phrasal: yalnızca phrasal verb lemmalarında (pick up, give in) {ayrilabilir (nesne araya girebiliyor mu: pick it up), kaliplar (en çok 2 örnek kalıp, örn. "pick it up", "pick up the kids")}; diğerlerinde null.
     - parcalar: sözcük birleşik ya da ekli değilse boş dizi. Parçalar biçimbirim tuğlalarıdır: ön ekler, son ekler ve kökler (un-, -able, -ness); Latin ya da Yunan kökleri de olur (port "taşı", spect "bak"). Her parçada anahtar (biçimbirimin küçük harfli kök biçimi), metin (sözcükteki hâli) ve anlam (Türkçe). Phrasal verb'lerde parcalar her zaman boş dizi (pick up iki sözcüktür, tuğla değil).
     - aile: en çok 4 yaygın İngilizce kelime; her biri parçalardan birini taşır. Parça yoksa aynı kökten kelimeler.
@@ -96,7 +96,9 @@ public enum KartIstemi {
         // Türe uymayan alanlar atılır.
         if tur != .isim { kart.sayilabilirlik = nil; kart.cogul = nil }
         if kart.sayilabilirlik == .u { kart.cogul = nil }
-        if tur != .fiil { kart.fiilBicimleri = []; kart.duzensiz = false; kart.phrasal = nil }
+        if tur != .fiil { kart.fiilBicimleri = []; kart.phrasal = nil }
+        // Düzensiz: fiilde biçimler, isimde çoğul içindir; çoğulsuz isimde ve öteki türlerde anlamsız.
+        if tur != .fiil && !(tur == .isim && kart.cogul != nil) { kart.duzensiz = false }
         kart.parcalar = kart.parcalar.map {
             Parca(anahtar: $0.anahtar.lowercased(), metin: $0.metin, anlam: $0.anlam)
         }
