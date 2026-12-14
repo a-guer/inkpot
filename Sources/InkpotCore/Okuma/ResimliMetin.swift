@@ -63,10 +63,13 @@ public func resimliMetin(belirtecler: [Belirtec], cozum: SayfaCozumu?,
             olcu = destek(kayit)
             resim = olcu == nil ? nil : cizim.dosya
         }
+        // Renk tek kaynaktan (§5.4): kartı olan kelimede sayılabilirlik kartındır (kart ve kasaba da onu
+        // okur); kart yoksa ya da kartta yoksa sayfa çözümününki.
+        let sayilabilirlik = kelimeler[anahtar]?.kart?.sayilabilirlik ?? s.sayilabilirlik
         sonuc.append(OkumaParcasi(id: sira, metin: b.metin, kelimeMi: true, anahtar: anahtar,
                                   resim: resim, resimBoyutu: olcu?.boyut,
                                   resimSaydamligi: olcu?.saydamlik ?? 1,
-                                  ayrikParcacik: ayrik, sayilabilirlik: s.sayilabilirlik, duzensiz: s.duzensiz, tur: s.tur))
+                                  ayrikParcacik: ayrik, sayilabilirlik: sayilabilirlik, duzensiz: s.duzensiz, tur: s.tur))
     }
     return sonuc
 }

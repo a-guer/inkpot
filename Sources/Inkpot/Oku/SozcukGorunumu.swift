@@ -120,7 +120,8 @@ struct SozcukGorunumu: View {
         return halka == .notr ? Tema.Renk.murekkep : Tema.Renk.halkaTonu(halka)
     }
 
-    /// Sözcüğün renk dili (§5.4): kartla, baloncukla ve kasabayla aynı karar.
+    /// Sözcüğün renk dili (§5.4): kartla, baloncukla ve kasabayla aynı karar; sayılabilirlik kart varsa
+    /// kartındır (`resimliMetin`).
     static func halka(_ parca: OkumaParcasi) -> HalkaRengi {
         halkaRengi(sayilabilirlik: parca.sayilabilirlik, duzensiz: parca.duzensiz, tur: parca.tur)
     }

@@ -191,3 +191,20 @@ private func kayit(_ a: KelimeAnahtari, tur: SozcukTuru = .fiil) -> KelimeKaydi 
     #expect(p.first { $0.metin == "Drie" }!.resim == nil)
     #expect(p.first { $0.metin == "katten" }!.resim != nil)
 }
+
+/// m5: renk tek kaynaktan. Kartı olan kelimede sayılabilirlik kartındır (kart ve kasaba da kartı okur);
+/// kart yoksa ya da kartta sayılabilirlik yoksa sayfa çözümününki kullanılır.
+@Test func sayilabilirlikKarttanOncelikli() {
+    let school = KelimeAnahtari(lemma: "school", anlamNo: 1)
+    let moeder = KelimeAnahtari(lemma: "moeder", anlamNo: 1)
+    var kartli = kayit(school, tur: .isim)
+    kartli.kart = KartIcerigi(anlam: "okul", aha: "", okunus: "", sayilabilirlik: .cu)
+    var kartiSayisiz = kayit(moeder, tur: .isim)
+    kartiSayisiz.kart = KartIcerigi(anlam: "anne", aha: "", okunus: "")
+    let p = resimliMetin(belirtecler: metni, cozum: cozum, kelimeler: [school: kartli, moeder: kartiSayisiz])
+    #expect(p.first { $0.metin == "school" }!.sayilabilirlik == .cu)
+    #expect(p.first { $0.metin == "moeder" }!.sayilabilirlik == .c)
+    // Kartsız kelime: çözümünki.
+    let yalin = resimliMetin(belirtecler: metni, cozum: cozum, kelimeler: [:])
+    #expect(yalin.first { $0.metin == "school" }!.sayilabilirlik == .c)
+}
