@@ -166,24 +166,22 @@ import InkpotCore
         #expect(KartMantigi.aileSimgesi("huiswerk", parcalar: kart.parcalar) == "parcalar/huis.svg")
         #expect(KartMantigi.aileSimgesi("Ziekenwagen", parcalar: kart.parcalar) == "parcalar/ziek.svg")
         #expect(KartMantigi.aileSimgesi("fiets", parcalar: kart.parcalar) == nil)
-        // Çok kısa parçalar (ör. "-e") rastgele eşleşmesin.
-        #expect(KartMantigi.aileSimgesi("werken", parcalar: [Parca(anahtar: "en", metin: "en", anlam: "")]) == nil)
+        // Çok kısa parçalar ortada rastgele eşleşmesin.
+        #expect(KartMantigi.aileSimgesi("bunch", parcalar: [Parca(anahtar: "un", metin: "un", anlam: "")]) == nil)
         // Metin eşleşmezse anahtar denenir.
         #expect(KartMantigi.aileSimgesi("ziekte", parcalar: kart.parcalar) == "parcalar/ziek.svg")
     }
 
-    /// Kısa parça (ör. ayrılabilen fiil öneki "op") yalnız kelimenin başında ya da kelimenin
-    /// kendisi olarak eşleşir: opstaan simgesiz kalmaz, "kop" ya da "werken" rastgele eşleşmez.
-    @Test func aileSimgesiKisaParcaYalnizBasta() {
-        let p = [Parca(anahtar: "op", metin: "op", anlam: "yukarı"),
-                 Parca(anahtar: "bellen", metin: "bellen", anlam: "zil çalmak")]
-        #expect(KartMantigi.aileSimgesi("opstaan", parcalar: p) == "parcalar/op.svg")
-        #expect(KartMantigi.aileSimgesi("Op", parcalar: p) == "parcalar/op.svg")
-        #expect(KartMantigi.aileSimgesi("aanbellen", parcalar: p) == "parcalar/bellen.svg")
-        #expect(KartMantigi.aileSimgesi("kop", parcalar: p) == nil)
-        #expect(KartMantigi.aileSimgesi("stoppen", parcalar: p) == nil)
-        // Uzun parça kısa önekten önce gelir.
-        #expect(KartMantigi.aileSimgesi("opbellen", parcalar: p) == "parcalar/bellen.svg")
+    /// Kısa (2 harfli) parça İngilizcede önek ya da sonektir: yalnız kelimenin başında ya da sonunda
+    /// eşleşir (kural çekirdekte, `aileParcasi`). Uzun parça kısadan önce gelir.
+    @Test func aileSimgesiKisaParcaBastaYaDaSonda() {
+        let p = [Parca(anahtar: "un", metin: "un", anlam: "değil"),
+                 Parca(anahtar: "ly", metin: "ly", anlam: "-ce"),
+                 Parca(anahtar: "kind", metin: "kind", anlam: "nazik")]
+        #expect(KartMantigi.aileSimgesi("unhappy", parcalar: p) == "parcalar/un.svg")
+        #expect(KartMantigi.aileSimgesi("quickly", parcalar: p) == "parcalar/ly.svg")
+        #expect(KartMantigi.aileSimgesi("sunny", parcalar: p) == nil)
+        #expect(KartMantigi.aileSimgesi("unkindly", parcalar: p) == "parcalar/kind.svg")
     }
 
     // MARK: Daha fazla

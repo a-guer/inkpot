@@ -117,6 +117,39 @@ public func okunuslar(_ kart: KartIcerigi, olcun: Olcun) -> KartOkunuslari {
     return KartOkunuslari(ana: secili, diger: obur.map { OlcunluOkunus(ipa: $0, olcun: olcun.diger) })
 }
 
+// MARK: - Aile parçası
+
+/// Aile kelimesinde geçen en uzun parça (metni ya da anahtarı eşleşir); çipin simgesi bunun simgesidir.
+/// İngilizce biçimbirim kuralı: en az 3 harfli parça kelimenin her yerinde eşleşir; 2 harfli parça önek
+/// (un-, re-, bi-) ya da sonek (-ly, -er) olabildiğinden yalnız başta ya da sonda, ortada asla ("bunch" un-
+/// taşımaz); tek harfli parça yalnız başta ("-s", "-y" rastgele eşleşmesin). Model anahtarı kısa çizgiyle
+/// verebilir: çizgi atılır ve yönü söyler ("un-" yalnız başta, "-ly" yalnız sonda).
+public func aileParcasi(_ kelime: String, parcalar: [Parca]) -> Parca? {
+    let k = kelime.lowercased()
+    var enIyi: (uzunluk: Int, parca: Parca)?
+    for p in parcalar {
+        for ham in [p.metin.lowercased(), p.anahtar.lowercased()] {
+            let onek = ham.hasSuffix("-"), sonek = ham.hasPrefix("-")
+            let aday = ham.trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+            guard !aday.isEmpty, aday.count > (enIyi?.uzunluk ?? 0) else { continue }
+            let eslesir: Bool
+            if onek && !sonek {
+                eslesir = k.hasPrefix(aday)
+            } else if sonek && !onek {
+                eslesir = aday.count >= 2 && k.hasSuffix(aday)
+            } else {
+                switch aday.count {
+                case 1: eslesir = k.hasPrefix(aday)
+                case 2: eslesir = k.hasPrefix(aday) || k.hasSuffix(aday)
+                default: eslesir = k.contains(aday)
+                }
+            }
+            if eslesir { enIyi = (aday.count, p) }
+        }
+    }
+    return enIyi?.parca
+}
+
 // MARK: - İskeletteki kuruluş paneli
 
 /// İçerik gelmeden kartta "Nasıl kurulmuş?" panelinin yeri tutulur mu. Yalnız çizilen ve parça

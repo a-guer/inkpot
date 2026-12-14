@@ -218,4 +218,51 @@ import Testing
         #expect(okunuslar(ipali("", "/x/", .gb), olcun: .gb)
                 == KartOkunuslari(ana: nil, diger: OlcunluOkunus(ipa: "/x/", olcun: .us)))
     }
+
+    // MARK: Aile parçası (m4)
+
+    private func p(_ anahtar: String, _ metin: String? = nil) -> Parca {
+        Parca(anahtar: anahtar, metin: metin ?? anahtar, anlam: "")
+    }
+
+    /// En az 3 harfli parça aile kelimesinin her yerinde eşleşir; en uzun eşleşen kazanır; metin
+    /// eşleşmezse anahtar denenir.
+    @Test func aileParcasiUzunParcaHerYerde() {
+        let parcalar = [p("un"), p("believ", "believ"), p("able")]
+        #expect(aileParcasi("believer", parcalar: parcalar)?.anahtar == "believ")
+        #expect(aileParcasi("disbelief", parcalar: [p("belief")])?.anahtar == "belief")
+        #expect(aileParcasi("comfortable", parcalar: parcalar)?.anahtar == "able")
+        #expect(aileParcasi("Spectator", parcalar: [p("spect", "spec")])?.anahtar == "spect")
+        #expect(aileParcasi("house", parcalar: parcalar) == nil)
+    }
+
+    /// İngilizcede 2 harfli parça önek (un-, re-, bi-) ya da sonek (-ly, -er) olur: kelimenin başında ya da
+    /// sonunda eşleşir, ortasında asla.
+    @Test func aileParcasiIkiHarfliBastaYaDaSonda() {
+        #expect(aileParcasi("unhappy", parcalar: [p("un")])?.anahtar == "un")
+        #expect(aileParcasi("Rewrite", parcalar: [p("re")])?.anahtar == "re")
+        #expect(aileParcasi("bicycle", parcalar: [p("bi")])?.anahtar == "bi")
+        #expect(aileParcasi("quickly", parcalar: [p("ly")])?.anahtar == "ly")
+        #expect(aileParcasi("teacher", parcalar: [p("er")])?.anahtar == "er")
+        #expect(aileParcasi("un", parcalar: [p("un")])?.anahtar == "un")
+        // Ortada değil.
+        #expect(aileParcasi("bunch", parcalar: [p("un")]) == nil)
+        #expect(aileParcasi("pureness", parcalar: [p("re")]) == nil)
+        #expect(aileParcasi("silky", parcalar: [p("ly")]) == nil)
+        #expect(aileParcasi("very", parcalar: [p("er")]) == nil)
+    }
+
+    /// Model anahtarı kısa çizgiyle verebilir ("un-", "-ly"): çizgi atılır ve yönü söyler (önek başta,
+    /// sonek sonda). Tek harfli parça yalnız başta eşleşir (rastgele "-s", "-y" eşleşmesin). Uzun parça
+    /// kısadan önce gelir.
+    @Test func aileParcasiCizgiVeTekHarf() {
+        #expect(aileParcasi("undo", parcalar: [p("un-")])?.anahtar == "un-")
+        #expect(aileParcasi("sun", parcalar: [p("un-")]) == nil)
+        #expect(aileParcasi("slowly", parcalar: [p("-ly")])?.anahtar == "-ly")
+        #expect(aileParcasi("lyric", parcalar: [p("-ly")]) == nil)
+        #expect(aileParcasi("cats", parcalar: [p("-s")]) == nil)
+        #expect(aileParcasi("asleep", parcalar: [p("a-")])?.anahtar == "a-")
+        #expect(aileParcasi("unbelievable", parcalar: [p("un"), p("believ")])?.anahtar == "believ")
+        #expect(aileParcasi("x", parcalar: [p(""), p("-")]) == nil)
+    }
 }

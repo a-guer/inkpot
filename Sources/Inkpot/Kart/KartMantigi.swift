@@ -286,18 +286,10 @@ enum KartMantigi {
 
     // MARK: Aile
 
-    /// Aile kelimesinin içinde geçen en uzun parçanın simgesi (metni ya da anahtarı). En az 3 harfli
-    /// parça her yerde eşleşir; daha kısası (ör. ayrılabilen fiil öneki "op") yalnız kelimenin başında.
+    /// Aile kelimesinin içinde geçen en uzun parçanın simgesi. Eşleşme kuralı çekirdekte (`aileParcasi`,
+    /// KartSatirlariTests): 3+ harfli parça her yerde, 2 harfli yalnız başta ya da sonda (un-, -ly).
     static func aileSimgesi(_ kelime: String, parcalar: [Parca]) -> String? {
-        let k = kelime.lowercased()
-        var enIyi: (uzunluk: Int, yol: String)?
-        for p in parcalar {
-            for aday in [p.metin.lowercased(), p.anahtar.lowercased()]
-            where !aday.isEmpty && (aday.count >= 3 ? k.contains(aday) : k.hasPrefix(aday)) {
-                if aday.count > (enIyi?.uzunluk ?? 0) { enIyi = (aday.count, parcaSimgesiYolu(p.anahtar)) }
-            }
-        }
-        return enIyi?.yol
+        aileParcasi(kelime, parcalar: parcalar).map { parcaSimgesiYolu($0.anahtar) }
     }
 
     // MARK: Daha fazla
