@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# İtmeden önce sır taraması (scripts/kancalari-kur.sh ile isteğe bağlı kurulur). Tarama temiz değilse
+# ya da hata verirse itme durur. Eşleşen metin basılmaz.
+set -u
+kok="$(git rev-parse --show-toplevel)" || exit 1
+if ! "$kok/scripts/sir-tara.sh" "$kok"; then
+  echo "pre-push: sır taraması temiz değil; itme durduruldu." >&2
+  exit 1
+fi

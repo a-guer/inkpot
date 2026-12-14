@@ -77,6 +77,8 @@ IPA'sı ve ses listesi buna göre değişir.
   (`paket-simge/`); simge SVG'leri değişince `scripts/simge-uret.sh` çalıştırılır.
 - `scripts/ekran-goruntuleri.sh` bütün ekran görüntülerini uygulamanın ekran
   moduyla üretir.
+- İsteğe bağlı itme öncesi sır taraması: `scripts/kancalari-kur.sh` (`core.hooksPath` →
+  `.githooks/`, pre-push `scripts/sir-tara.sh` çalıştırır; testi `scripts/sir-tara-test.sh`).
 - Sayfa çözümlemenin canlı ölçümü (ağa çıkmaz, isteğe bağlı):
   `INKPOT_CANLI_YAZ=1 swift test --filter CanliOlcum` en büyük sayfanın tam istek
   gövdesini `canli/cozumleme-istek.json`'a yazar; uç noktadan alınan ham yanıt
