@@ -91,6 +91,12 @@ IPA'sı ve ses listesi buna göre değişir.
 etiketi itilir (ör. `git tag v0.1.0 && git push origin v0.1.0`). Mac CI etiketi görünce
 dmg'yi üretir ve notlarla birlikte GitHub sürümüne koyar.
 
+**İlk açılış:** dmg notarize edilmemiştir (Apple'ın onayından geçmez, yalnız yerel
+imzalıdır); bu yüzden macOS ilk açılışta Inkpot'u engeller. Uygulamayı Uygulamalar'a
+sürükledikten sonra Finder'da sağ tık › Aç'ı seç. macOS yine açmazsa Sistem Ayarları ›
+Gizlilik ve Güvenlik'e git ve Inkpot için Yine de Aç'a bas. Bu bir kez yapılır;
+sonraki açılışlar olağandır.
+
 ## Lisans ve atıflar
 
 Inkpot'un kodu için lisans dosyası yoktur: tüm hakları saklıdır. Üçüncü taraf veriler

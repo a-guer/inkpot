@@ -4,6 +4,12 @@
 
 İlk sürüm: İngilizce okurken kelime öğreten, resimli bir macOS 26 uygulaması.
 
+**İlk açılış:** dmg notarize edilmemiştir (Apple'ın onayından geçmez, yalnız yerel
+imzalıdır); bu yüzden macOS ilk açılışta Inkpot'u engeller. Uygulamayı Uygulamalar'a
+sürükledikten sonra Finder'da sağ tık › Aç'ı seç. macOS yine açmazsa Sistem Ayarları ›
+Gizlilik ve Güvenlik'e git ve Inkpot için Yine de Aç'a bas. Bu bir kez yapılır;
+sonraki açılışlar olağandır.
+
 - **Resimli okuma:** anlamına baktığın kelimeye Claude küçük bir resim çizer; resim
   kelime her geçtiğinde üstünde durur, öğrendikçe küçülür ve solar. Okurken
   kendiliğinden Türkçe gösterilmez.
