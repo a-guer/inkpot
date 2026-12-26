@@ -372,7 +372,7 @@ private struct GetirKarti: View {
     private var aciklama: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(hedefte ? "Bırak, Kitaplık'a ekleyeyim" : "Okumak istediğin bir şey getir")
-                .font(.system(size: 17, weight: .semibold))
+                .font(Tema.Yazi.arayuz(17, .semibold))
                 .foregroundStyle(hedefte ? Tema.Renk.de : Tema.Renk.murekkep)
                 .contentTransition(.opacity)
             HStack(alignment: .center, spacing: 8) {
@@ -383,7 +383,7 @@ private struct GetirKarti: View {
                         .transition(.opacity)
                 }
                 Text(aciklamaMetni)
-                    .font(.system(size: 14))
+                    .font(Tema.Yazi.arayuz(14))
                     .foregroundStyle(Tema.Renk.ikincil)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
@@ -396,7 +396,7 @@ private struct GetirKarti: View {
                     Image(systemName: not.sakin ? "wifi.slash" : "exclamationmark.circle.fill")
                         .symbolRenderingMode(.hierarchical)
                 }
-                .font(.system(size: 13))
+                .font(Tema.Yazi.arayuz(13))
                 .foregroundStyle(not.sakin ? Tema.Renk.ikincil : Tema.Renk.het)
                 .padding(.top, 4)
                 .transition(.opacity)
@@ -408,9 +408,9 @@ private struct GetirKarti: View {
         Button(action: yapistir) {
             HStack(spacing: 8) {
                 Label("Yapıştır", systemImage: "doc.on.clipboard")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(Tema.Yazi.arayuz(14, .semibold))
                 Text("⌘V")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(Tema.Yazi.arayuz(13, .medium))
                     .opacity(0.6)
                     .accessibilityHidden(true)
             }
@@ -511,7 +511,7 @@ private struct BaglantiAlani: View {
                       text: Binding(get: { durum.baglantiAlani }, set: { durum.baglantiAlaniniYaz($0) }),
                       prompt: Text(verbatim: "https://…").foregroundStyle(Tema.Renk.soluk))
                 .textFieldStyle(.plain)
-                .font(.system(size: 16))
+                .font(Tema.Yazi.arayuz(16))
                 .foregroundStyle(Tema.Renk.murekkep)
                 .textContentType(.URL)
                 .autocorrectionDisabled()
@@ -542,7 +542,7 @@ private struct BaglantiAlani: View {
                 .help(kapali ? ornekKitaplikNotu : "Bir web sayfasının adresini yapıştır ve ↩'ye bas")
             if kapali {
                 Text(ornekKitaplikNotu)
-                    .font(.system(size: 12))
+                    .font(Tema.Yazi.arayuz(12))
                     .foregroundStyle(Tema.Renk.soluk)
                     .padding(.leading, 16)
             }
@@ -569,7 +569,7 @@ private struct AcilisSeridi: View {
                 .font(.system(size: 15, weight: .medium))
                 .accessibilityHidden(true)
             Text(metin)
-                .font(.system(size: 13.5))
+                .font(Tema.Yazi.arayuz(13.5))
                 .foregroundStyle(Tema.Renk.murekkep)
                 .fixedSize(horizontal: false, vertical: true)
             if let finder {
@@ -578,7 +578,7 @@ private struct AcilisSeridi: View {
                     NSWorkspace.shared.activateFileViewerSelecting([finder])
                 }
                 .buttonStyle(.link)
-                .font(.system(size: 13.5, weight: .medium))
+                .font(Tema.Yazi.arayuz(13.5, .medium))
                 .help("Güvenlik yedeğini Finder'da göster")
             }
             Spacer(minLength: 8)
@@ -610,9 +610,9 @@ private struct YapistirIpucu: View {
                 .symbolRenderingMode(.hierarchical)
                 .font(.system(size: 13))
             Text("Bir İngilizce metin yapıştır")
-                .font(.system(size: 13, weight: .medium))
+                .font(Tema.Yazi.arayuz(13, .medium))
             Text("⌘V")
-                .font(.system(size: 12, weight: .semibold))
+                .font(Tema.Yazi.arayuz(12, .semibold))
                 .padding(.horizontal, 7)
                 .padding(.vertical, 3)
                 .background(Tema.Renk.murekkep.opacity(0.06),
@@ -765,7 +765,7 @@ private struct MetinKarti: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .environment(\.locale, Locale(identifier: "en"))
             Text(altSatir)
-                .font(.system(size: 13))
+                .font(Tema.Yazi.arayuz(13))
                 .monospacedDigit()
                 .foregroundStyle(Tema.Renk.soluk)
                 .lineLimit(1)
@@ -886,7 +886,7 @@ private struct AnlayisCubugu: View {
             }
             .frame(height: 8)
             Text(verbatim: "%\(yuzde) anlıyorsun")
-                .font(.system(size: 13, weight: .semibold))
+                .font(Tema.Yazi.arayuz(13, .semibold))
                 .monospacedDigit()
                 .foregroundStyle(Tema.Renk.murekkep)
                 .contentTransition(.numericText(value: Double(yuzde)))
@@ -908,7 +908,7 @@ private struct YuzdeNotu: View {
 
     var body: some View {
         Text(metin)
-            .font(.system(size: 12))
+            .font(Tema.Yazi.arayuz(12))
             .foregroundStyle(Tema.Renk.ikincil)
             .lineLimit(1)
             .accessibilityHidden(true)

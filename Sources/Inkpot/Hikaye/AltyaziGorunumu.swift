@@ -54,8 +54,8 @@ struct AltyaziGorunumu: View {
 
             if turkce {
                 Text(tr)
-                    .font(.system(size: 15).italic())
-                    .foregroundStyle(Tema.Renk.ikincil)
+                    .font(Tema.Yazi.arayuz(15, italik: true))
+                    .foregroundStyle(Tema.Renk.zeminIkincil)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .transition(hareketiAzalt ? .opacity : .offset(y: -6).combined(with: .opacity))
@@ -79,7 +79,7 @@ struct AltyaziGorunumu: View {
         case .noktalama:
             Text(oge.metin)
                 .font(Tema.Yazi.okuma(Self.yazi))
-                .foregroundStyle(Tema.Renk.murekkep)
+                .foregroundStyle(Tema.Renk.zeminYazi)
                 .lineLimit(1)
                 .fixedSize()
         case .bosluk, .yapisikBosluk:
@@ -91,7 +91,7 @@ struct AltyaziGorunumu: View {
 }
 
 /// Altyazıdaki sözcük: okunurken Oku'nun vurgusu (`OkunanVurgusu`), ayrık parçacıkta 2 pt noktalı alt çizgi
-/// (tuvaldeki `#8A938D`, `Tema.Renk.notr`).
+/// (tuvaldeki `#8A938D`, `Tema.Renk.zeminIkincil`).
 private struct AltyaziSozcugu: View {
     let parca: OkumaParcasi
     let okunuyor: Bool
@@ -99,19 +99,19 @@ private struct AltyaziSozcugu: View {
     var body: some View {
         Text(parca.metin)
             .font(Tema.Yazi.okuma(AltyaziGorunumu.yazi))
-            .foregroundStyle(Tema.Renk.murekkep)
+            .foregroundStyle(Tema.Renk.zeminYazi)
             .lineLimit(1)
             .fixedSize()
             .overlay(alignment: .bottom) {
                 if parca.ayrikParcacik {
                     NoktaliCizgi()
-                        .stroke(Tema.Renk.notr, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0, 4.5]))
+                        .stroke(Tema.Renk.zeminIkincil, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0, 4.5]))
                         .frame(height: 2)
                         .padding(.horizontal, 2)
                         .offset(y: 1)
                 }
             }
-            .background { OkunanVurgusu(gorunur: okunuyor) }
+            .background { OkunanVurgusu(gorunur: okunuyor, zeminde: true) }
     }
 }
 

@@ -138,7 +138,7 @@ private struct AmberRozet: View {
 
     var body: some View {
         Text(verbatim: "\(sayi)")
-            .font(.system(size: 12, weight: .semibold))
+            .font(Tema.Yazi.arayuz(12, .semibold))
             .monospacedDigit()
             .foregroundStyle(Self.yazi)
             .contentTransition(.numericText(value: Double(sayi)))
@@ -181,7 +181,7 @@ private struct KenarSatiriGovdesi<Etiket: View>: View {
 
     var body: some View {
         etiket
-            .font(.system(size: 15, weight: secili ? .semibold : .regular))
+            .font(Tema.Yazi.arayuz(15, secili ? .semibold : .regular))
             .foregroundStyle(secili ? Tema.Renk.murekkep : Tema.Renk.ikincil)
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44, alignment: .leading)
@@ -217,7 +217,7 @@ private struct KasabaToplamKarti: View {
                 .monospacedDigit()
                 .contentTransition(.numericText(value: Double(toplam)))
             Text("kelime kasabanda yaşıyor")
-                .font(.system(size: 13))
+                .font(Tema.Yazi.arayuz(13))
                 .foregroundStyle(AksamRenkleri.soluk)
         }
         .padding(.horizontal, 12)
@@ -243,8 +243,8 @@ private struct OturumKutusu: View {
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
             }
-            Text("Bu oturumda \(Text("\(anahtarlar.count) yeni ev").fontWeight(.semibold).foregroundStyle(Tema.Renk.murekkep))")
-                .font(.system(size: 13))
+            Text("Bu oturumda \(Text("\(anahtarlar.count) yeni ev").font(Tema.Yazi.arayuz(13, .semibold)).foregroundStyle(Tema.Renk.murekkep))")
+                .font(Tema.Yazi.arayuz(13))
                 .monospacedDigit()
                 .foregroundStyle(Tema.Renk.ikincil)
         }
@@ -274,10 +274,10 @@ private struct KenarOrnekNotu: View {
                     .foregroundStyle(Tema.Renk.murekkep)
                     .lineLimit(1)
             }
-            .font(.system(size: 13, weight: .semibold))
+            .font(Tema.Yazi.arayuz(13, .semibold))
             Text(kurulamadi ? "Örnek çizimler bulunamadı;\nkitaplık boş açıldı."
                             : "Ağsız bir deneme: kelimelere\ntıkla, kartları gez.")
-                .font(.system(size: 12))
+                .font(Tema.Yazi.arayuz(12))
                 .foregroundStyle(Tema.Renk.ikincil)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -310,21 +310,16 @@ private struct BaglantiNotu: View {
                     // 188 pt satıra sığmazsa tek satırda hafifçe küçülür (iki satıra bölünmez).
                     .minimumScaleFactor(0.85)
             }
-            .font(.system(size: 13, weight: .semibold))
+            .font(Tema.Yazi.arayuz(13, .semibold))
             Text(erisimYok ? "Anahtarı Ayarlar'da\nyeniden girip kaydet." : "Resimleri Claude çizer.\nAyarlar'dan bağlantıyı kur.")
-                .font(.system(size: 12))
+                .font(Tema.Yazi.arayuz(12))
                 .foregroundStyle(Tema.Renk.ikincil)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
             SettingsLink {
                 Label("Ayarları aç", systemImage: "gearshape")
-                    .font(.system(size: 13, weight: .semibold))
-                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.glassProminent)
-            .tint(Tema.Renk.dugme)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
+            .buttonStyle(.tema(.dolu, yukseklik: 34, yatayPay: 14, yazi: 13, genis: true))
             .padding(.top, 6)
         }
         .padding(12)

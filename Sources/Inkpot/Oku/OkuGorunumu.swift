@@ -1153,7 +1153,7 @@ private struct Serit: View {
             }
         }
         .symbolRenderingMode(.hierarchical)
-        .font(.system(size: 12.5, weight: .medium))
+        .font(Tema.Yazi.arayuz(12.5, .medium))
         .foregroundStyle(Tema.Renk.ikincil)
         .padding(.horizontal, 12)
         .frame(height: 28)
@@ -1212,7 +1212,7 @@ private struct Serit: View {
 private struct KolayCipi: View {
     var body: some View {
         Label("Kolay metin", systemImage: "text.badge.checkmark")
-            .font(.system(size: 12, weight: .semibold))
+            .font(Tema.Yazi.arayuz(12, .semibold))
             .symbolRenderingMode(.hierarchical)
             .foregroundStyle(Tema.Renk.de)
             .padding(.horizontal, 10)
@@ -1234,7 +1234,7 @@ private struct SayfaAyagi: View {
     var body: some View {
         HStack(spacing: 12) {
             Text("Sayfa \(sayfa + 1) / \(toplam) · Tıkla: kartı açılır.")
-                .font(.system(size: 13))
+                .font(Tema.Yazi.arayuz(13))
                 .monospacedDigit()
                 .foregroundStyle(Tema.Renk.soluk)
                 .lineLimit(1)
@@ -1242,7 +1242,7 @@ private struct SayfaAyagi: View {
             if sayfa > 0 {
                 Button(action: onceki) {
                     Label("Önceki", systemImage: "chevron.left")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(Tema.Yazi.arayuz(14, .medium))
                         .padding(.vertical, 3)
                 }
                 .buttonStyle(.glass)
@@ -1256,7 +1256,7 @@ private struct SayfaAyagi: View {
                         Text("Sonraki sayfa")
                         Image(systemName: "chevron.right")
                     }
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(Tema.Yazi.arayuz(14, .semibold))
                     .padding(.vertical, 3)
                 }
                 .buttonStyle(.glassProminent)
@@ -1267,7 +1267,7 @@ private struct SayfaAyagi: View {
             } else {
                 Button(action: kitapliga) {
                     Label("Kitaplık'a dön", systemImage: "books.vertical")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(Tema.Yazi.arayuz(14, .semibold))
                         .padding(.vertical, 3)
                 }
                 .buttonStyle(.glassProminent)
@@ -1341,7 +1341,7 @@ private struct AracCubugu: View {
                     anlayisSatiri(yuzde)
                     if let yuzdeNotu {
                         Text(yuzdeNotu)
-                            .font(.system(size: 12))
+                            .font(Tema.Yazi.arayuz(12))
                             .foregroundStyle(Tema.Renk.ikincil)
                             .lineLimit(1)
                             .fixedSize()
@@ -1354,7 +1354,7 @@ private struct AracCubugu: View {
             }
 
             Text("\(sayfa + 1) / \(toplam)")
-                .font(.system(size: 13, weight: .medium))
+                .font(Tema.Yazi.arayuz(13, .medium))
                 .monospacedDigit()
                 .foregroundStyle(Tema.Renk.ikincil)
                 .contentTransition(.numericText())
@@ -1401,7 +1401,7 @@ private struct AracCubugu: View {
                 Label(d.ad, systemImage: d.simge)
                     .contentTransition(.opacity)
             }
-            .font(.system(size: 13, weight: .medium))
+            .font(Tema.Yazi.arayuz(13, .medium))
             // Tek satır: "Duraklat" "Dura/klat" diye kırılıyordu (tas-3). Başlık kısalır, düğme kısalmaz.
             .lineLimit(1)
             .fixedSize()
@@ -1424,7 +1424,7 @@ private struct AracCubugu: View {
     private func anlayisSatiri(_ y: Int) -> some View {
         let sayi = Text(verbatim: "%\(y)").fontWeight(.semibold).foregroundStyle(Tema.Renk.murekkep)
         return Text("Bunun \(sayi)\(Text(verbatim: yuzdeBelirtmeEki(y))) anlıyorsun")
-            .font(.system(size: 13))
+            .font(Tema.Yazi.arayuz(13))
             .monospacedDigit()
             .foregroundStyle(Tema.Renk.ikincil)
             .lineLimit(1)
@@ -1454,7 +1454,7 @@ private struct AracCubugu: View {
         .popover(isPresented: $boyutAcik, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Yazı boyutu")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(Tema.Yazi.arayuz(12, .semibold))
                     .foregroundStyle(Tema.Renk.ikincil)
                 Picker("Yazı boyutu", selection: $yaziBoyutu) {
                     ForEach(OkumaOlculeri.boyutlar, id: \.self) { b in
@@ -1465,7 +1465,7 @@ private struct AracCubugu: View {
                 .labelsHidden()
                 .frame(width: 200)
                 Text("Varsayılan \(Int(OkumaOlculeri.varsayilan)) pt")
-                    .font(.system(size: 11))
+                    .font(Tema.Yazi.arayuz(11))
                     .foregroundStyle(Tema.Renk.soluk)
             }
             .padding(14)

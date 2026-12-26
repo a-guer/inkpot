@@ -269,7 +269,7 @@ struct CeviriBaloncugu: View {
         HStack(spacing: 6) {
             Label("Çeviri", systemImage: "translate")
                 .labelStyle(.titleAndIcon)
-                .font(.system(size: 12, weight: .semibold))
+                .font(Tema.Yazi.arayuz(12, .semibold))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(Tema.Renk.ikincil)
                 .accessibilityAddTraits(.isHeader)
@@ -292,7 +292,7 @@ struct CeviriBaloncugu: View {
             .accessibilityLabel(Text("Çeviri geliyor"))
         case .hazir(let metin):
             Text(metin)
-                .font(.system(size: 17))
+                .font(Tema.Yazi.arayuz(17))
                 .foregroundStyle(Tema.Renk.murekkep)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -300,7 +300,7 @@ struct CeviriBaloncugu: View {
                 .transition(.opacity)
         case .not(let n):
             SakinNotSatiri(not: n, sarilir: true, yenidenDene: yenidenDene)
-                .font(.system(size: 13.5, weight: .medium))
+                .font(Tema.Yazi.arayuz(13.5, .medium))
                 .transition(.opacity)
         }
     }

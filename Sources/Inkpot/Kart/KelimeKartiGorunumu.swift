@@ -321,7 +321,7 @@ struct KelimeKarti: View {
             baslikSatiri(h, olcu)
             if let kart = h.kart {
                 Text(kart.anlam)
-                    .font(.system(size: olcu.anlam, weight: .medium))
+                    .font(Tema.Yazi.arayuz(olcu.anlam, .medium))
                     .foregroundStyle(Tema.Renk.murekkep)
                     .fixedSize(horizontal: false, vertical: true)
                     .transition(.opacity)
@@ -506,7 +506,7 @@ struct KelimeKarti: View {
                         Image(systemName: "chevron.down")
                             .rotationEffect(.degrees(fazla ? 180 : 0))
                     }
-                    .font(.system(size: 14, weight: .medium))
+                    .font(Tema.Yazi.arayuz(14, .medium))
                     .padding(.vertical, 3)
                 }
                 .buttonStyle(.glass)
@@ -521,7 +521,7 @@ struct KelimeKarti: View {
                     Task { await durum.yenidenCiz(anahtar) }
                 } label: {
                     Text("Resmi yeniden çiz")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(Tema.Yazi.arayuz(14, .medium))
                 }
                 .buttonStyle(SadeDugme())
                 .disabled(!olur)
@@ -537,7 +537,7 @@ struct KelimeKarti: View {
             Spacer(minLength: 8)
             Button(action: kapat) {
                 Text("Okumaya dön")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(Tema.Yazi.arayuz(14, .semibold))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
             }
@@ -625,7 +625,7 @@ private struct KartResimAlani: View {
                     KalemCizgisi()
                         .frame(width: olcu.resim * 0.52, height: olcu.resim * 0.22)
                     Text(KartMantigi.ciziliyorMetni)
-                        .font(.system(size: 15, weight: .medium))
+                        .font(Tema.Yazi.arayuz(15, .medium))
                         .foregroundStyle(Tema.Renk.soluk)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: olcu.resim * 0.66)
@@ -643,7 +643,7 @@ private struct KartResimAlani: View {
                         .symbolRenderingMode(.hierarchical)
                         .foregroundStyle(Tema.Renk.soluk)
                     Text(not.metin)
-                        .font(.system(size: 15, weight: .medium))
+                        .font(Tema.Yazi.arayuz(15, .medium))
                         .foregroundStyle(Tema.Renk.murekkep)
                         .multilineTextAlignment(.center)
                         .lineSpacing(2)
@@ -869,7 +869,7 @@ private struct KurulusPaneli: View {
         let sonuc = KartMantigi.sonucSatiri(kart)
         VStack(alignment: .leading, spacing: olcu.panelAraligi) {
             Text("Nasıl kurulmuş?")
-                .font(.system(size: 13, weight: .semibold))
+                .font(Tema.Yazi.arayuz(13, .semibold))
                 .foregroundStyle(Tema.Renk.soluk)
                 .accessibilityAddTraits(.isHeader)
 
@@ -889,7 +889,7 @@ private struct KurulusPaneli: View {
                         .foregroundStyle(Tema.Renk.murekkep)
                         .environment(\.locale, ingilizceYerel)
                     Text("\(sonuc.sol) → \(Text(sonuc.anlam).fontWeight(.semibold).foregroundStyle(Tema.Renk.murekkep))")
-                        .font(.system(size: 15))
+                        .font(Tema.Yazi.arayuz(15))
                         .foregroundStyle(Tema.Renk.ikincil)
                 }
                 .accessibilityElement(children: .combine)
@@ -898,7 +898,7 @@ private struct KurulusPaneli: View {
             if !kart.aile.isEmpty {
                 SarmaDuzeni(yatay: 10, dikey: 10) {
                     Text("Aynı parçalar başka yerde:")
-                        .font(.system(size: 13))
+                        .font(Tema.Yazi.arayuz(13))
                         .foregroundStyle(Tema.Renk.soluk)
                         .padding(.trailing, 4)
                         .frame(height: olcu.cipYuksekligi)
@@ -967,7 +967,7 @@ private struct TuglaGorunumu: View {
                 .minimumScaleFactor(0.6)
                 .environment(\.locale, ingilizceYerel)
             Text(tugla.anlam)
-                .font(.system(size: 13))
+                .font(Tema.Yazi.arayuz(13))
                 .foregroundStyle(Tema.Renk.soluk)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
@@ -1035,7 +1035,7 @@ private struct AileCipi: View {
                 SVGResmi(simge, boyut: 28, cerceve: false)
             }
             Text(kelime)
-                .font(.system(size: 14, weight: .semibold))
+                .font(Tema.Yazi.arayuz(14, .semibold))
                 .foregroundStyle(Tema.Renk.murekkep)
                 .environment(\.locale, ingilizceYerel)
         }
@@ -1092,7 +1092,7 @@ private struct DahaFazlaBolumu: View {
             SarmaDuzeni(yatay: 8, dikey: 8) {
                 ForEach(Array(s.ogeler.enumerated()), id: \.offset) { _, kalip in
                     Text(verbatim: kalip)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(Tema.Yazi.arayuz(14, .semibold))
                         .foregroundStyle(Tema.Renk.murekkep)
                         .padding(.horizontal, 12)
                         .frame(height: 32)
@@ -1109,7 +1109,7 @@ private struct DahaFazlaBolumu: View {
                     .environment(\.locale, ingilizceYerel)
                 if let ceviri = s.ceviri {
                     Text(verbatim: ceviri)
-                        .font(.system(size: 13))
+                        .font(Tema.Yazi.arayuz(13))
                         .foregroundStyle(Tema.Renk.ikincil)
                 }
             }
@@ -1118,7 +1118,7 @@ private struct DahaFazlaBolumu: View {
         case .dikkat:
             Label {
                 Text(verbatim: s.ogeler.joined(separator: " "))
-                    .font(.system(size: 14))
+                    .font(Tema.Yazi.arayuz(14))
                     .foregroundStyle(Tema.Renk.murekkep)
                     .fixedSize(horizontal: false, vertical: true)
             } icon: {
@@ -1134,7 +1134,7 @@ private struct DahaFazlaBolumu: View {
     private func satir<Icerik: View>(_ ad: String, @ViewBuilder _ icerik: () -> Icerik) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
             Text(ad)
-                .font(.system(size: 13, weight: .semibold))
+                .font(Tema.Yazi.arayuz(13, .semibold))
                 .foregroundStyle(Tema.Renk.soluk)
                 .frame(width: 112, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1175,7 +1175,7 @@ private struct KasabaSatiri: View {
                 .font(.system(size: 16))
                 .foregroundStyle(renk.map(Tema.Renk.halkaDolgusu) ?? AnyShapeStyle(Tema.Renk.soluk))
         }
-        .font(.system(size: 13))
+        .font(Tema.Yazi.arayuz(13))
         .foregroundStyle(Tema.Renk.soluk)
         .symbolRenderingMode(.hierarchical)
         .fixedSize(horizontal: false, vertical: true)
@@ -1221,6 +1221,9 @@ private struct KasabaSatiri: View {
 struct HalkaIsareti: View {
     let halka: HalkaRengi
     var boyut: CGFloat = 17
+    @Environment(\.acikKart) private var acikKart
+
+    private func ton(_ h: HalkaRengi) -> Color { Tema.Renk.halkaTonu(h, acikKart: acikKart) }
 
     var body: some View {
         if halka.isaret != nil {
@@ -1231,7 +1234,7 @@ struct HalkaIsareti: View {
                 .fixedSize()
                 .padding(.horizontal, (boyut * 0.6).rounded())
                 .padding(.vertical, (boyut * 0.16).rounded())
-                .background(Tema.Renk.halkaTonu(halka).opacity(0.12), in: Capsule())
+                .background(ton(halka).opacity(0.12), in: Capsule())
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(halka.erisimEtiketi ?? ""))
         }
@@ -1240,13 +1243,13 @@ struct HalkaIsareti: View {
     private var metin: Text {
         switch halka {
         case .ikili:
-            let a = Text(verbatim: "a/an").foregroundStyle(Tema.Renk.sayilabilir)
-            let b = Text(verbatim: "some").foregroundStyle(Tema.Renk.sayilamaz)
+            let a = Text(verbatim: "a/an").foregroundStyle(ton(.sayilabilir))
+            let b = Text(verbatim: "some").foregroundStyle(ton(.sayilamaz))
             return Text("\(a) · \(b)")
         case .duzensiz:
-            return Text(verbatim: "≠ düzensiz").foregroundStyle(Tema.Renk.duzensiz)
+            return Text(verbatim: "≠ düzensiz").foregroundStyle(ton(.duzensiz))
         case .sayilabilir, .sayilamaz, .notr:
-            return Text(verbatim: halka.isaret ?? "").foregroundStyle(Tema.Renk.halkaTonu(halka))
+            return Text(verbatim: halka.isaret ?? "").foregroundStyle(ton(halka))
         }
     }
 }
@@ -1260,7 +1263,7 @@ private struct OlcunCipi: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(verbatim: olcun.kisaAd)
-                .font(.system(size: 10.5, weight: .semibold))
+                .font(Tema.Yazi.arayuz(10.5, .semibold))
                 .tracking(0.4)
                 .foregroundStyle(Tema.Renk.soluk)
                 .padding(.horizontal, 6)
@@ -1289,11 +1292,11 @@ private struct KartHataGorunumu: View {
                 Image(systemName: hata.simge)
                     .foregroundStyle(Tema.Renk.soluk)
             }
-            .font(.system(size: 20, weight: .medium))
+            .font(Tema.Yazi.arayuz(20, .medium))
             .foregroundStyle(Tema.Renk.murekkep)
             .symbolRenderingMode(.hierarchical)
             Text(hata.metin(ayarlarTamam: durum.ayarlarTamam))
-                .font(.system(size: 15))
+                .font(Tema.Yazi.arayuz(15))
                 .foregroundStyle(Tema.Renk.ikincil)
                 .fixedSize(horizontal: false, vertical: true)
             Group {
@@ -1301,14 +1304,14 @@ private struct KartHataGorunumu: View {
                 case .ayarlariAc:
                     SettingsLink {
                         Label(KartEylemi.ayarlariAc.metin, systemImage: "gearshape")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(Tema.Yazi.arayuz(13, .semibold))
                     }
                 case .yenidenDene:
                     Button {
                         Task { await durum.kartYenidenDene() }
                     } label: {
                         Label(KartEylemi.yenidenDene.metin, systemImage: "arrow.clockwise")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(Tema.Yazi.arayuz(13, .semibold))
                     }
                 }
             }
@@ -1333,14 +1336,14 @@ private struct EylemDugmesi: View {
             case .ayarlariAc:
                 SettingsLink {
                     Label(eylem.metin, systemImage: "gearshape")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(Tema.Yazi.arayuz(13, .semibold))
                 }
             case .yenidenDene:
                 Button {
                     Task { await durum.yenidenCiz(anahtar) }
                 } label: {
                     Label(eylem.metin, systemImage: "arrow.clockwise")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(Tema.Yazi.arayuz(13, .semibold))
                 }
             }
         }
@@ -1359,7 +1362,7 @@ private struct NotSatiri: View {
     var body: some View {
         HStack(spacing: 8) {
             Label(not.metin, systemImage: not.simge)
-                .font(.system(size: 12.5, weight: .medium))
+                .font(Tema.Yazi.arayuz(12.5, .medium))
                 .foregroundStyle(Tema.Renk.soluk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
@@ -1368,14 +1371,14 @@ private struct NotSatiri: View {
                 SettingsLink { Text(KartEylemi.ayarlariAc.metin) }
                     .buttonStyle(.link)
                     .foregroundStyle(Tema.Renk.de)
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(Tema.Yazi.arayuz(12.5, .semibold))
             case .yenidenDene:
                 Button(KartEylemi.yenidenDene.metin) {
                     Task { await durum.yenidenCiz(anahtar) }
                 }
                 .buttonStyle(.link)
                 .foregroundStyle(Tema.Renk.de)
-                .font(.system(size: 12.5, weight: .semibold))
+                .font(Tema.Yazi.arayuz(12.5, .semibold))
             case nil:
                 EmptyView()
             }

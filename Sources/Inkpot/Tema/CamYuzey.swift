@@ -1,30 +1,75 @@
 #if os(macOS)
 import SwiftUI
 
-/// Gerçek Liquid Glass yüzey. "Saydamlığı azalt" açıkken opak kâğıt yüzey ve ince kenar.
+extension EnvironmentValues {
+    /// Kasaba ve Akşam yürüyüşü: arkada gece sahnesi var; cam tonsuzdur (sahne parıldasın), yazı koyu görünümdedir.
+    @Entry var geceSahnesi: Bool = false
+    /// Gece sahnesindeki hep açık cam kartın içi: renk dili `Tema.AcikKart`'tan.
+    @Entry var acikKart: Bool = false
+}
+
+/// Gerçek Liquid Glass yüzey, temanın cam tonuyla. "Saydamlığı azalt" açıkken opak kâğıt yüzey ve ince kenar.
 struct CamYuzey<S: Shape>: ViewModifier {
     let sekil: S
-    /// İsteğe bağlı cam tonu (kelime kartı: tuvaldeki sütlü beyaz cam).
+    /// Verilirse temanın tonu (`Tema.Renk.cam`) yerine bu ton (ör. kelime kartı).
     var ton: Color? = nil
+    /// "Saydamlığı azalt"ta kâğıdın rengi; nil: `Tema.Renk.kagit`. Hep açık kartlar kendi kâğıdını verir.
+    var opak: Color? = nil
     @Environment(\.accessibilityReduceTransparency) private var saydamligiAzalt
+    @Environment(\.geceSahnesi) private var geceSahnesi
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if saydamligiAzalt {
             content
-                .background(Tema.Renk.kagit, in: sekil)
+                .background(opak ?? Tema.Renk.kagit, in: sekil)
                 .overlay(sekil.stroke(Tema.Renk.murekkep.opacity(0.14), lineWidth: 0.5))
         } else {
-            content.glassEffect(ton.map { Glass.regular.tint($0) } ?? .regular, in: sekil)
+            content.glassEffect(cam, in: sekil)
         }
+    }
+
+    private var cam: Glass {
+        if let ton { return Glass.regular.tint(ton) }
+        return geceSahnesi ? .regular : Glass.regular.tint(Tema.Renk.cam)
     }
 }
 
 extension View {
-    func camYuzey<S: Shape>(_ sekil: S, ton: Color? = nil) -> some View { modifier(CamYuzey(sekil: sekil, ton: ton)) }
+    func camYuzey<S: Shape>(_ sekil: S, ton: Color? = nil, opak: Color? = nil) -> some View {
+        modifier(CamYuzey(sekil: sekil, ton: ton, opak: opak))
+    }
+
+    /// Küçük etkileşimli cam denetim (40–44 pt daire ya da kapsül): temanın cam tonu, sistemin üstüne gelme ve basılma
+    /// tepkisi; "Saydamlığı azalt"ta opak. `dolgu`: belirgin hâl (ör. okurken Dinle), düğme renginde.
+    func camDenetim<S: Shape>(_ sekil: S, dolgu: Bool = false) -> some View {
+        modifier(CamDenetim(sekil: sekil, dolgu: dolgu))
+    }
 }
 
-/// Pencerenin sıcak zemini: kâğıt rengi ve iki yumuşak parıltı (tuvaldeki radial-gradient'ler).
+struct CamDenetim<S: Shape>: ViewModifier {
+    let sekil: S
+    let dolgu: Bool
+    @Environment(\.accessibilityReduceTransparency) private var saydamligiAzalt
+    @Environment(\.geceSahnesi) private var geceSahnesi
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if saydamligiAzalt {
+            content
+                .background(dolgu ? Tema.Renk.dugme : Tema.Renk.kagit, in: sekil)
+                .overlay(sekil.stroke(Tema.Renk.murekkep.opacity(0.18), lineWidth: 0.5))
+        } else if dolgu {
+            content.glassEffect(Glass.regular.tint(Tema.Renk.dugme).interactive(), in: sekil)
+        } else if geceSahnesi {
+            content.glassEffect(.regular.interactive(), in: sekil)
+        } else {
+            content.glassEffect(Glass.regular.tint(Tema.Renk.cam).interactive(), in: sekil)
+        }
+    }
+}
+
+/// Ortak ekranların pencere zemini: temanın zemin rengi ve iki yumuşak parıltı.
 /// Her düzen kendi parıltılarını varsayılansız bir `switch` ile seçer (R4-12): yeni düzen unutulamaz.
 struct ArkaPlan: View {
     enum Duzen { case kitaplik, oku, hikaye }
@@ -66,7 +111,7 @@ struct ArkaPlan: View {
     }
 }
 
-/// Tasarlanmış boş / hata durumu: SF Symbol, Fraunces başlık, kısa açıklama.
+/// Tasarlanmış boş / hata durumu: SF Symbol, başlık, kısa açıklama. Doğrudan pencere zemini üstünde durur.
 struct BosDurum<Eylem: View>: View {
     let simge: String
     let baslik: String
@@ -84,11 +129,11 @@ struct BosDurum<Eylem: View>: View {
                 .padding(.bottom, 6)
             Text(baslik)
                 .font(Tema.Yazi.baslik(26))
-                .foregroundStyle(Tema.Renk.murekkep)
+                .foregroundStyle(Tema.Renk.zeminYazi)
                 .multilineTextAlignment(.center)
             Text(aciklama)
-                .font(.system(size: 14))
-                .foregroundStyle(Tema.Renk.ikincil)
+                .font(Tema.Yazi.arayuz(14))
+                .foregroundStyle(Tema.Renk.zeminIkincil)
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
                 .frame(maxWidth: 380)

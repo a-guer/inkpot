@@ -136,13 +136,13 @@ struct HikayeGorunumu: View {
                     Button(action: okumayaGit) {
                         Label(HikayeMetni.okumayaGit, systemImage: "book.pages")
                     }
-                    .buttonStyle(HikayeKapsulBicimi(tur: .murekkep))
+                    .buttonStyle(.tema(.dolu, zeminde: true))
                 }
                 if m.ayarlariAc {
                     SettingsLink {
                         Label(HikayeMetni.ayarlariAc, systemImage: "gearshape")
                     }
-                    .buttonStyle(HikayeKapsulBicimi(tur: .murekkep))
+                    .buttonStyle(.tema(.dolu, zeminde: true))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -263,19 +263,19 @@ private struct HikayeBasligi: View {
     private func basliklar(sar: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(hikayeUstSatiri(hikaye, bugun: Zamanlayici.gun(Date(), takvim: .current), takvim: .current))
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Tema.Renk.soluk)
+                .font(Tema.Yazi.arayuz(13, .semibold))
+                .foregroundStyle(Tema.Renk.zeminIkincil)
             Text(hikaye.baslik)
                 .font(Tema.Yazi.baslik(40))
                 .kerning(-0.4)
-                .foregroundStyle(Tema.Renk.murekkep)
+                .foregroundStyle(Tema.Renk.zeminYazi)
                 .fixedSize(horizontal: !sar, vertical: true)
                 .environment(\.locale, Locale(identifier: "en"))
                 .accessibilityAddTraits(.isHeader)
             if turkce {
                 Text(hikaye.baslikTr)
-                    .font(.system(size: 15).italic())
-                    .foregroundStyle(Tema.Renk.ikincil)
+                    .font(Tema.Yazi.arayuz(15, italik: true))
+                    .foregroundStyle(Tema.Renk.zeminIkincil)
                     .fixedSize(horizontal: !sar, vertical: true)
                     .transition(hareketiAzalt ? .opacity : .offset(y: -6).combined(with: .opacity))
             }
@@ -312,7 +312,7 @@ private struct HikayeBasligi: View {
             .lineLimit(1)
             .fixedSize()
         }
-        .buttonStyle(HikayeKapsulBicimi(tur: .cam(vurgulu: okunuyor)))
+        .buttonStyle(.tema(.cam(vurgulu: okunuyor), zeminde: true))
         .anchorPreference(key: SesRehberiCapasi.self, value: .bounds) { [.hikaye: $0] }
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: dinleme)
         .help("\(d.ad) · Boşluk")
@@ -326,7 +326,7 @@ private struct HikayeBasligi: View {
             Label(turkce ? HikayeMetni.turkceGizle : HikayeMetni.turkceGoster, systemImage: "character.bubble")
                 .contentTransition(.opacity)
         }
-        .buttonStyle(HikayeKapsulBicimi(tur: .cam(vurgulu: false)))
+        .buttonStyle(.tema(.cam(), zeminde: true))
         .accessibilityAddTraits(turkce ? .isSelected : [])
     }
 }
@@ -437,7 +437,7 @@ private struct HikayeKelimeKarti: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(hikayeKelimeMetni(sayi: hikaye.kelimeler.count, pencere: hikaye.pencere))
-                .font(.system(size: 14))
+                .font(Tema.Yazi.arayuz(14))
                 .foregroundStyle(Tema.Renk.ikincil)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
@@ -449,11 +449,10 @@ private struct HikayeKelimeKarti: View {
             .environment(\.locale, Locale(identifier: "en"))
             Button(action: kasabayaBak) {
                 Text(HikayeMetni.bittiDugmesi)
-                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(HikayeKapsulBicimi(tur: .murekkep))
+            .buttonStyle(.tema(.dolu, genis: true))
             Text(HikayeMetni.yarinNotu)
-                .font(.system(size: 12))
+                .font(Tema.Yazi.arayuz(12))
                 .foregroundStyle(Tema.Renk.soluk)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -490,76 +489,6 @@ private struct KelimeResmi: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(anahtar.lemma))
             .accessibilityAddTraits(.isImage)
-    }
-}
-
-// MARK: - Kapsül düğme
-
-/// 44 pt kapsül: cam (Dinle, Türkçesini göster; okurken düğme renginde cam) ya da mürekkep dolgulu (Bitti,
-/// Okumaya git). Üstüne gelince hafif ton, basılınca koyulaşır ve hafifçe küçülür ("Hareketi azalt"ta yalnız ton).
-/// "Saydamlığı azalt"ta cam opak yüzeydir (`camYuzey`); belirgin cam o zaman düz dolguya döner.
-private struct HikayeKapsulBicimi: ButtonStyle {
-    enum Tur: Equatable { case cam(vurgulu: Bool), murekkep }
-    let tur: Tur
-
-    func makeBody(configuration: Configuration) -> some View {
-        Govde(etiket: configuration.label, basili: configuration.isPressed, tur: tur)
-    }
-
-    private struct Govde<Etiket: View>: View {
-        let etiket: Etiket
-        let basili: Bool
-        let tur: Tur
-        @State private var uzerinde = false
-        @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
-        @Environment(\.accessibilityReduceTransparency) private var saydamligiAzalt
-        @Environment(\.isEnabled) private var etkin
-
-        /// Açık yazı: mürekkep dolgu ya da belirgin cam.
-        private var acikYazi: Bool {
-            switch tur {
-            case .murekkep: true
-            case .cam(let vurgulu): vurgulu
-            }
-        }
-
-        private var dolu: Bool {
-            switch tur {
-            case .murekkep: true
-            case .cam(let vurgulu): vurgulu && saydamligiAzalt
-            }
-        }
-
-        private var ton: Color {
-            if acikYazi {
-                return basili ? Color.black.opacity(0.14) : Color.white.opacity(uzerinde ? 0.08 : 0)
-            }
-            return Tema.Renk.murekkep.opacity(basili ? 0.10 : (uzerinde ? 0.05 : 0))
-        }
-
-        var body: some View {
-            let govde = etiket
-                .font(.system(size: 14, weight: tur == .murekkep ? .semibold : .medium))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(acikYazi ? Tema.Renk.halka : Tema.Renk.murekkep)
-                .lineLimit(1)
-                .padding(.horizontal, 16)
-                .frame(height: 44)
-                .contentShape(Capsule())
-            Group {
-                if dolu {
-                    govde.background(Capsule().fill(Tema.Renk.dugme))
-                } else {
-                    govde.camYuzey(Capsule(), ton: acikYazi ? Tema.Renk.dugme : nil)
-                }
-            }
-            .overlay { Capsule().fill(ton).allowsHitTesting(false) }
-            .scaleEffect(basili && !hareketiAzalt ? 0.97 : 1)
-            .opacity(etkin ? 1 : 0.5)
-            .onHover { uzerinde = $0 }
-            .animation(Tema.Hareket.dokunus, value: uzerinde)
-            .animation(Tema.Hareket.dokunus, value: basili)
-        }
     }
 }
 #endif

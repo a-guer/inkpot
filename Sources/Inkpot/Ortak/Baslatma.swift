@@ -11,14 +11,15 @@ import InkpotCore
 /// `--yuruyus <adım>`, `--kasaba-fare <lemma>` ve `--ornek-kalabalik <n>` (Kasaba ekran görüntüleri),
 /// `--yuruyus-cevap`, `--yuruyus-yon <resimden|kelimeden|sesten>` ve `--yuruyus-bitti` (Akşam yürüyüşü);
 /// `--ekran ilk-tarama` / `ilk-sonuc` (İlk açılış, bellekte); `--ayar-bolumu <sekme>` (Ayarlar'ın
-/// sekmesi), `--sesler yok|basit|premium` (ekran görüntüsü modunun sessiz konuşma motorunun sesleri) ve
+/// sekmesi), `--sesler yok|basit|premium` (ekran görüntüsü modunun sessiz konuşma motorunun sesleri),
+/// `--tema <kimlik>` (bu açılışın teması, bellekte), `--pencere <G>x<Y>` (ekran görüntüsünde pencere boyutu) ve
 /// `--geri-yukle-bekle <pid>` (geri yükleme onayından sonra açılan yeni süreç: takastan önce eski süreç
 /// çıkana dek bekler, R3-1).
 /// Tanınmayan argümanlar (ör. sistemin `-NSDocumentRevisionsDebugMode`) yok sayılır.
 
 /// Ayarlar'ın sekmeleri (K10, R3-6).
 enum AyarBolumu: String, CaseIterable, Sendable {
-    case baglanti, ogrenme, ses, veri
+    case baglanti, gorunum, ogrenme, ses, veri
 }
 
 /// Ekran görüntüsü modunun sessiz motorunun sesleri (`--sesler`): yok, yalnız basit en-GB, premium en-GB.
@@ -261,7 +262,11 @@ struct Baslatma: Equatable, Sendable {
     var yuruyusYonu: YuruyusYonu?
     /// `--yuruyus-bitti`: ekran görüntüsünde bütün lambalar yakılmış, yürüyüş bitmiş.
     var yuruyusBitti = false
-    /// `--ayar-bolumu baglanti|ogrenme|ses|veri`: Ayarlar'ın açılacağı sekme.
+    /// `--tema aksam|pul|kitap|afis|sahne`: bu açılışın teması, yalnız bellekte (ayara yazılmaz).
+    var tema: TemaKimligi?
+    /// `--pencere <G>x<Y>`: ekran görüntüsü modunda pencere içeriğinin boyutu; pencere ekrandan taşabilir.
+    var pencere: CGSize?
+    /// `--ayar-bolumu baglanti|gorunum|ogrenme|ses|veri`: Ayarlar'ın açılacağı sekme.
     var ayarBolumu: AyarBolumu?
     /// `--sesler yok|basit|premium`: ekran görüntüsü modunun sessiz motorunun İngilizce sesleri.
     var sesler: SesOrnegi?
@@ -273,6 +278,12 @@ struct Baslatma: Equatable, Sendable {
     var ekranModu: Bool { ekran != nil && cikti != nil }
     /// Ekran görüntüsü ya da ölçüm: kendiliğinden çalışıp çıkar, Anahtar Zinciri'ne dokunulmaz.
     var otomatik: Bool { ekranModu || (svgOlcum != nil && cikti != nil) }
+
+    /// Ekran görüntüsünde ekrandan taşabilen ayrı pencerenin boyutu (`--pencere` ya da `kart-uzun`); yoksa asıl pencere.
+    var buyukPencere: CGSize? {
+        guard ekranModu, let ekran, !ekran.ayarlarMi else { return nil }
+        return pencere ?? (ekran.uzunPencere ? ekran.pencereBoyutu : nil)
+    }
 
     /// Ayarlar'ın açılacağı sekme: `--ayar-bolumu`; yoksa geri yükleme onayının ekran görüntüsünde Veri.
     var ayarSekmesi: AyarBolumu? {
@@ -373,6 +384,11 @@ struct Baslatma: Equatable, Sendable {
             case "--yuruyus-yon":
                 if let deger, let y = YuruyusYonu(rawValue: deger) { yuruyusYonu = y }
                 if deger != nil { i += 1 }
+            case "--tema":
+                if let deger, let t = TemaKimligi(rawValue: deger) { tema = t }
+                if deger != nil { i += 1 }
+            case "--pencere":
+                if let deger { pencere = Self.boyut(deger); i += 1 }
             case "--ayar-bolumu":
                 if let deger, let b = AyarBolumu(rawValue: deger) { ayarBolumu = b }
                 if deger != nil { i += 1 }
@@ -403,6 +419,15 @@ struct Baslatma: Equatable, Sendable {
             }
             i += 1
         }
+    }
+
+    /// "1440x900" (ya da `×`): 320…6000 pt arası iki tam sayı; değilse nil.
+    static func boyut(_ metin: String) -> CGSize? {
+        let p = metin.lowercased().split(whereSeparator: { $0 == "x" || $0 == "×" }).map { Int($0) }
+        guard p.count == 2, let g = p[0], let y = p[1], (320...6000).contains(g), (320...6000).contains(y) else {
+            return nil
+        }
+        return CGSize(width: g, height: y)
     }
 
     private static func yol(_ metin: String, klasor: Bool) -> URL {

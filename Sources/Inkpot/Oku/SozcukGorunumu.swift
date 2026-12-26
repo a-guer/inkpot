@@ -132,12 +132,15 @@ struct SozcukGorunumu: View {
 /// Okunan sözcükte kaydırma hedefi işaretini de taşır. Hikâye altyazısı da aynı vurguyu kullanır.
 struct OkunanVurgusu: View {
     let gorunur: Bool
+    /// Yazı kâğıtta değil pencere zemininde (Hikâye altyazısı): vurgu zemin yazısının renginde.
+    var zeminde = false
     @Environment(\.colorScheme) private var renkDuzeni
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
         RoundedRectangle(cornerRadius: 6, style: .continuous)
-            .fill(Tema.Renk.de.opacity(renkDuzeni == .dark ? 0.24 : 0.14))
+            .fill(zeminde ? Tema.Renk.zeminYazi.opacity(0.16)
+                  : Tema.Renk.de.opacity(renkDuzeni == .dark ? 0.24 : 0.14))
             .padding(.horizontal, -3)
             .padding(.top, -OkumaOlculeri.vurguUstPayi)
             .padding(.bottom, -1)
@@ -234,7 +237,7 @@ struct BaloncukGorunumu: View {
                 // Dar baloncukta iki dengeli satır (tek satıra sığmaz; kendiliğinden bölünse
                 // ikinci satırda yalnız iki sözcük kalırdı).
                 Text("Hatırladın mı?\nTıkla, kart açılsın.")
-                    .font(.system(size: 12))
+                    .font(Tema.Yazi.arayuz(12))
                     .foregroundStyle(Tema.Renk.soluk)
                     .multilineTextAlignment(.center)
                     .lineSpacing(1)

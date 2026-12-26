@@ -40,6 +40,12 @@ struct InkpotApp: App {
                 FileHandle.standardError.write(Data("Inkpot: ayar içe aktarılamadı. \(hata.localizedDescription)\n".utf8))
             }
         }
+        // Tema: geri yükleme ayarları değiştirmiş olabilir. Örnekte ve ekran görüntüsünde yalnız bellekte.
+        if baslatma.otomatik || baslatma.ornek || baslatma.tema != nil {
+            TemaDeposu.ortak.gecici(baslatma.tema ?? (baslatma.otomatik ? .varsayilan : TemaDeposu.ortak.secili))
+        } else {
+            TemaDeposu.ortak.yenile()
+        }
         let kurulan = Self.kur(acilis, kok: kok, baslatma: baslatma)
         _durum = State(initialValue: kurulan.durum)
         _acilisEkrani = State(initialValue: kurulan.ekran)
@@ -92,6 +98,7 @@ struct InkpotApp: App {
     }
 
     private func ac(_ acilis: GeriYukleme.Acilis) {
+        if Baslatma.simdiki.tema == nil { TemaDeposu.ortak.yenile() }
         let kurulan = Self.kur(acilis, kok: veriKoku, baslatma: Baslatma.simdiki)
         durum = kurulan.durum
         acilisEkrani = kurulan.ekran
@@ -125,6 +132,11 @@ struct InkpotApp: App {
             CommandMenu("Okuma") {
                 OkumaMenusu(durum: durum)
             }
+            // Sistemin "Görünüm" menüsünde: Ayarlar › Görünüm'deki seçimin aynısı.
+            CommandGroup(before: .toolbar) {
+                TemaMenusu()
+                Divider()
+            }
         }
 
         Settings {
@@ -155,6 +167,21 @@ private struct OkumaMenusu: View {
             set: { _ in durum?.kolayGorunumunuDegistir() }))
             .keyboardShortcut("k", modifiers: .command)
             .disabled(!(durum?.kolaylastirilabilir ?? false))
+    }
+}
+
+/// "Görünüm" menüsündeki tema seçimi: beş tema, seçili olan işaretli; ⌃⌘1…5.
+private struct TemaMenusu: View {
+    var body: some View {
+        Picker("Tema", selection: Binding(get: { TemaDeposu.ortak.secili },
+                                          set: { TemaDeposu.ortak.sec($0) })) {
+            ForEach(Array(TemaKimligi.allCases.enumerated()), id: \.element) { i, t in
+                Text(t.ad)
+                    .tag(t)
+                    .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: [.control, .command])
+            }
+        }
+        .pickerStyle(.inline)
     }
 }
 

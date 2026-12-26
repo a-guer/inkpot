@@ -26,8 +26,10 @@ struct KareGorunumu: View {
 
     /// İstenen kare bitmap (pt; `SVGRasterlestirici.boyutlar`). En geniş kare (700 pt ızgarada ~339 pt) bunu aşmaz.
     static let bitmap: CGFloat = 340
-    static let kose: CGFloat = 18
+    static var kose: CGFloat { Tema.Kose.kart }
     static let kenar: CGFloat = 3
+    /// Çerçeve pencere zemininin üstünde durur: zemin yazısının rengi.
+    private static var cerceve: Color { Tema.Renk.zeminYazi }
     /// Okunan karenin halkası: tuvaldeki amber (`#F5BF4F`), kenar çubuğu noktasıyla aynı.
     private static let amber = Color(nsColor: NSColor(onaltilik: 0xF5BF4F))
     /// Halkanın çerçeveden uzaklığı; halkanın köşesi eş merkezli kalır.
@@ -62,7 +64,7 @@ struct KareGorunumu: View {
         .aspectRatio(4.0 / 3.0, contentMode: .fit)
         .frame(maxWidth: .infinity)
         .clipShape(sekil)
-        .overlay { sekil.strokeBorder(Tema.Renk.murekkep, lineWidth: Self.kenar) }
+        .overlay { sekil.strokeBorder(Self.cerceve, lineWidth: Self.kenar) }
         .overlay { halka }
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: kimlik)
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: okunuyor)
@@ -98,7 +100,7 @@ struct KareGorunumu: View {
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(Tema.Renk.soluk)
                 Text(HikayeMetni.siradaMetni)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(Tema.Yazi.arayuz(13, .medium))
                     .foregroundStyle(Tema.Renk.soluk)
             }
             .accessibilityHidden(true)
@@ -107,7 +109,7 @@ struct KareGorunumu: View {
                 KalemCizgisi()
                     .frame(width: 120, height: 48)
                 Text(HikayeMetni.ciziliyorMetni)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(Tema.Yazi.arayuz(13, .medium))
                     .foregroundStyle(Tema.Renk.soluk)
             }
             .accessibilityHidden(true)
@@ -118,7 +120,7 @@ struct KareGorunumu: View {
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(Tema.Renk.soluk)
                 Text(n.metin)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(Tema.Yazi.arayuz(13, .medium))
                     .foregroundStyle(Tema.Renk.murekkep)
                     .multilineTextAlignment(.center)
                     .lineSpacing(2)
@@ -140,20 +142,18 @@ struct KareGorunumu: View {
             case .ayarlariAc:
                 SettingsLink {
                     Label(KartEylemi.ayarlariAc.metin, systemImage: "gearshape")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(Tema.Yazi.arayuz(13, .semibold))
                 }
             case .yenidenDene:
                 Button {
                     Task { await durum.kareyiYenidenCiz(no) }
                 } label: {
                     Label(KartEylemi.yenidenDene.metin, systemImage: "arrow.clockwise")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(Tema.Yazi.arayuz(13, .semibold))
                 }
             }
         }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
+        .buttonStyle(.tema(.cam(), yukseklik: 36, yatayPay: 14, yazi: 13))
     }
 }
 #endif

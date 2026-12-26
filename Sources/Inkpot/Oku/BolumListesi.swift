@@ -63,7 +63,7 @@ private struct BolumSatiriGovdesi<Etiket: View>: View {
     var body: some View {
         let vurgu = uzerinde || acik
         etiket
-            .font(.system(size: 12))
+            .font(Tema.Yazi.arayuz(12))
             .monospacedDigit()
             .foregroundStyle(vurgu ? Tema.Renk.murekkep : Tema.Renk.ikincil)
             .padding(.horizontal, pay)
@@ -112,13 +112,17 @@ struct BolumListesiKatmani: View {
                 let gen = Self.genislik
                 let x = min(max(r.minX - BolumListesi.icPay, Self.kenarPayi),
                             max(g.size.width - gen - Self.kenarPayi, Self.kenarPayi))
-                let y = r.maxY + 8
-                let alan = max(g.size.height - y - Self.kenarPayi, BolumListesi.satirYuksekligi + 2 * BolumListesi.icPay)
+                let istenen = min(BolumListesi.yukseklik(satirlar.count), Self.enCokYukseklik)
+                // Bölüm satırı ekranın altındaysa (bazı temalarda sayfa ayağında) ve altta yer yoksa liste yukarı açılır.
+                let altta = katmanAltaAcilir(capaUst: r.minY, capaAlt: r.maxY, alan: g.size.height, katman: istenen,
+                                             aralik: 8, pay: Self.kenarPayi)
+                let yer = altta ? g.size.height - (r.maxY + 8) - Self.kenarPayi : r.minY - 8 - Self.kenarPayi
+                let yukseklik = min(istenen, max(yer, BolumListesi.satirYuksekligi + 2 * BolumListesi.icPay))
                 BolumListesi(satirlar: satirlar, vurgulu: $vurgulu, sec: sec)
-                    .frame(width: gen, height: min(BolumListesi.yukseklik(satirlar.count), Self.enCokYukseklik, alan))
-                    .offset(x: x, y: y)
+                    .frame(width: gen, height: yukseklik)
+                    .offset(x: x, y: altta ? r.maxY + 8 : r.minY - 8 - yukseklik)
                     .transition(hareketiAzalt ? .opacity
-                                : .scale(scale: 0.96, anchor: .topLeading).combined(with: .opacity))
+                                : .scale(scale: 0.96, anchor: altta ? .topLeading : .bottomLeading).combined(with: .opacity))
             }
         }
         .focusable()
@@ -178,7 +182,7 @@ private struct BolumListesi: View {
     static let satirYuksekligi: CGFloat = 40
     /// Satırlarla camın kenarı arası (satırın 14 pt köşesi camın 20 pt köşesiyle eş merkezli).
     static let icPay: CGFloat = 6
-    private static let kose: CGFloat = Tema.Kose.satir + icPay
+    private static var kose: CGFloat { Tema.Kose.satir + icPay }
 
     static func yukseklik(_ satir: Int) -> CGFloat { CGFloat(max(satir, 1)) * satirYuksekligi + 2 * icPay }
 
@@ -226,14 +230,14 @@ private struct BolumListesi: View {
                 .foregroundStyle(Tema.Renk.ikincil)
                 .frame(width: noGenisligi, alignment: .trailing)
             Text(s.baslik)
-                .font(.system(size: 15, weight: s.secili ? .semibold : .regular))
+                .font(Tema.Yazi.arayuz(15, s.secili ? .semibold : .regular))
                 .foregroundStyle(Tema.Renk.murekkep)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .environment(\.locale, Locale(identifier: "en"))
             Spacer(minLength: 8)
             Text(verbatim: "s. \(s.sayfa)")
-                .font(.system(size: 12))
+                .font(Tema.Yazi.arayuz(12))
                 .monospacedDigit()
                 .foregroundStyle(Tema.Renk.ikincil)
         }

@@ -446,7 +446,7 @@ private struct KasabaCipi: View {
                     .environment(\.locale, Locale(identifier: "en"))
             }
             Text(verbatim: parca.kalan)
-                .font(.system(size: 14, weight: .semibold))
+                .font(Tema.Yazi.arayuz(14, .semibold))
                 .foregroundStyle(AksamRenkleri.yazi)
         }
         .lineLimit(1)
@@ -481,11 +481,11 @@ private struct KasabaAltKartiGorunumu: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(kart.baslik)
                     .font(Tema.Yazi.baslik(20, agirlik: 600))
-                    .foregroundStyle(Tema.Renk.murekkep)
+                    .foregroundStyle(Tema.AcikKart.murekkep)
                     .contentTransition(.opacity)
                 Text(kart.aciklama)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Tema.Renk.ikincil)
+                    .font(Tema.Yazi.arayuz(13))
+                    .foregroundStyle(Tema.AcikKart.ikincil)
                     .contentTransition(.opacity)
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -509,7 +509,8 @@ private struct KasabaAltKartiGorunumu: View {
         .padding(.leading, 22)
         .padding(.trailing, kart.dugme == nil ? 22 : 14)
         .frame(maxWidth: 560)
-        .camYuzey(RoundedRectangle(cornerRadius: 28, style: .continuous), ton: Color.white.opacity(0.55))
+        .camYuzey(RoundedRectangle(cornerRadius: 28, style: .continuous), ton: Color.white.opacity(0.55),
+                  opak: Tema.AcikKart.kagit)
         .shadow(color: Color.black.opacity(0.35), radius: 30, y: 20)
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: kart)
         .environment(\.colorScheme, .light)
@@ -530,7 +531,7 @@ private struct KasabaDugmesi: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(simgeRengi)
                 Text(baslik)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(Tema.Yazi.arayuz(15, .semibold))
                     .foregroundStyle(AksamRenkleri.krem)
                     .lineLimit(1)
                     .fixedSize()

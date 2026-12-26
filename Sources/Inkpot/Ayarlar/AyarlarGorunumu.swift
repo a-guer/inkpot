@@ -2,15 +2,15 @@
 import InkpotCore
 import SwiftUI
 
-/// Ayarlar (⌘,): standart macOS sekmeli Ayarlar (K10, R3-6). Bağlantı (CLIProxy ve çizim), Öğrenme
-/// (tarama), Ses (İngilizce ses ve hız), Veri (yedek). Her sekme kendi kısa formudur: 520 pt genişlik, ölçülen
+/// Ayarlar (⌘,): standart macOS sekmeli Ayarlar (K10, R3-6). Bağlantı (CLIProxy ve çizim), Görünüm (tema),
+/// Öğrenme (tarama), Ses (İngilizce ses ve hız), Veri (yedek). Her sekme kendi kısa formudur: 520 pt genişlik, ölçülen
 /// içeriğe göre en çok 580 pt yükseklik (CI ekranının 677 pt'sine sığar). Örnek kitaplıkta her sekmenin üstünde
 /// aynı not durur. `--ayar-bolumu` açılan sekmeyi seçer; Dosya menüsünün yedek isteği Veri sekmesini.
 struct AyarlarGorunumu: View {
     @Environment(UygulamaDurumu.self) private var durum: UygulamaDurumu?
     @State private var sekme: AyarBolumu
 
-    static let sekmeler: [AyarBolumu] = [.baglanti, .ogrenme, .ses, .veri]
+    static let sekmeler: [AyarBolumu] = [.baglanti, .gorunum, .ogrenme, .ses, .veri]
 
     init() {
         let istenen = Baslatma.simdiki.ayarSekmesi
@@ -21,6 +21,9 @@ struct AyarlarGorunumu: View {
         TabView(selection: $sekme) {
             Tab("Bağlantı", systemImage: "network", value: AyarBolumu.baglanti) {
                 BaglantiSekmesi()
+            }
+            Tab("Görünüm", systemImage: "paintpalette", value: AyarBolumu.gorunum) {
+                GorunumSekmesi()
             }
             Tab("Öğrenme", systemImage: "brain", value: AyarBolumu.ogrenme) {
                 OgrenmeSekmesi()
@@ -36,6 +39,8 @@ struct AyarlarGorunumu: View {
         .onChange(of: durum?.veriIstegi, initial: true) { _, istek in
             if istek != nil { sekme = .veri }
         }
+        // Hep koyu temada Ayarlar da koyudur (renkler tek takımdır).
+        .preferredColorScheme(TemaDeposu.ortak.secili.hepKoyu ? .dark : nil)
     }
 }
 

@@ -4,10 +4,24 @@ name: mac
 on:
   workflow_dispatch:
     inputs:
-      sinama:
-        description: "swift test koşsun (yalnız ekran/paket yinelemesinde kapatılır)"
-        type: boolean
-        default: true
+      is:
+        description: "tam: sına, paketle, ekranlar · derle: yalnız swift build ve swift test · ekran: sınamasız paket ve ekranlar"
+        type: choice
+        options: [tam, derle, ekran]
+        default: tam
+      makine:
+        description: "Koşucu (arm64'te kapasite sıkıntısı olabiliyor)"
+        type: choice
+        options: [ikisi, intel, arm]
+        default: ikisi
+      suz:
+        description: "Yalnız adı bu düzenli ifadeye uyan ekran görüntüleri (ör. ^pul- ya da ^kart)"
+        type: string
+        default: ""
+      tema:
+        description: "Bütün listeyi bu temayla çek (adların başına tema- gelir); boş: listenin kendisi"
+        type: string
+        default: ""
   push:
     branches: [main]
     tags: ['v*']
@@ -22,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ["macos-26", "macos-26-intel"]
+        os: ${{ fromJSON(inputs.makine == 'intel' && '["macos-26-intel"]' || inputs.makine == 'arm' && '["macos-26"]' || '["macos-26", "macos-26-intel"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 80
     env:
@@ -55,9 +69,14 @@ jobs:
           restore-keys: |
             mac-build-${{ matrix.os }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-
 
+      - name: Derle
+        if: inputs.is == 'derle'
+        timeout-minutes: 20
+        run: swift build --build-tests
+
       - name: Sına
-        if: github.event_name != 'workflow_dispatch' || inputs.sinama
-        timeout-minutes: 15
+        if: inputs.is != 'ekran'
+        timeout-minutes: 20
         # Sırayla: paralel koşuda ağır CPU testleri (ZIP/DEFLATE, tarayıcı) ortak iş parçacıklarını ~45 sn tutuyor,
         # süre sınırlı testler (SureSiniri, kuyruk) o arada uyanamıyordu.
         run: swift test --no-parallel
@@ -67,12 +86,14 @@ jobs:
         run: echo "SURUM=$(scripts/surum.sh)" >> "$GITHUB_ENV"
 
       - name: Paketle
+        if: inputs.is != 'derle'
         timeout-minutes: 15
         run: |
           scripts/paketle.sh
           test -f "paket/Inkpot-$SURUM.dmg"
 
       - name: SVG ölçümü (yerel ↔ WebKit)
+        if: inputs.is != 'derle' && inputs.suz == ''
         continue-on-error: true
         timeout-minutes: 5
         run: |
@@ -84,6 +105,10 @@ jobs:
           cat ekran/olcum/olcum.txt || echo "::warning::olcum.txt yok"
 
       - name: Ekran görüntüleri
+        if: inputs.is != 'derle'
+        env:
+          EKRAN_SUZ: ${{ inputs.suz }}
+          EKRAN_TEMA: ${{ inputs.tema }}
         continue-on-error: true
         timeout-minutes: 40
         # Dolu ekranlar uygulamanın --ornek kitaplığıyla (ağsız); liste betikte. Sonda tam ekran:
@@ -97,6 +122,7 @@ jobs:
           find "$HOME/Library/Caches/Inkpot" -name '*.png' | head -5 || true
 
       - name: Simge önizlemesi
+        if: inputs.is != 'derle' && inputs.suz == ''
         # Depodaki hazır PNG'ler (scripts/simge-uret.sh): 1024, Dock (128), Finder liste (32).
         continue-on-error: true
         timeout-minutes: 2
@@ -143,7 +169,7 @@ jobs:
           key: mac-build-${{ matrix.os }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-${{ github.sha }}
 
       - name: Yapıtlar
-        if: always()
+        if: always() && inputs.is != 'derle'
         uses: actions/upload-artifact@v4
         with:
           name: inkpot-mac${{ matrix.os == 'macos-26-intel' && '-intel' || '' }}

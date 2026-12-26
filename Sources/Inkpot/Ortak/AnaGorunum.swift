@@ -8,6 +8,8 @@ import SwiftUI
 /// her zaman gecedir: kenar çubuğu ve içerik koyu görünümle, zemin gece sahnesiyle çizilir.
 /// Tarama bekliyorsa (ya da ekran modunda `ilk-*`) yerine tam pencere İlk açılış gelir.
 struct AnaGorunum: View {
+    /// Ekran görüntüsünün ayrı büyük penceresi (`EkranGoruntusu.buyukPencere`): açılış işleri asıl penceredekinde.
+    var ekranPenceresi = false
     @Environment(UygulamaDurumu.self) private var durum
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
     @Environment(\.openSettings) private var ayarlariAc
@@ -15,7 +17,7 @@ struct AnaGorunum: View {
 
     var body: some View {
         ZStack {
-            if !durum.yuklendi {
+            if !durum.yuklendi || bosKalir {
                 // Yükleme bitene dek yalnız yansız zemin (R2-34): ana düzen İlk açılıştan önce bir an
                 // görünmesin. `yuklendi` ile İlk açılış kararı aynı adımda kurulur; doğru ekrana doğrudan
                 // geçilir.
@@ -61,6 +63,7 @@ struct AnaGorunum: View {
             durum.saatDegisti()
         }
         .task {
+            guard !ekranPenceresi else { return }
             let b = Baslatma.simdiki
             if let klasor = b.svgOlcum, let cikti = b.cikti {
                 exit(await SVGOlcum.calistir(klasor: klasor, cikti: cikti))
@@ -72,6 +75,9 @@ struct AnaGorunum: View {
             }
         }
     }
+
+    /// Görüntü ayrı büyük pencereden alınacak: asıl pencere boş kalır (iki okuyucu aynı durumu sürmesin).
+    private var bosKalir: Bool { !ekranPenceresi && Baslatma.simdiki.buyukPencere != nil }
 
     /// Kenar çubuğu ve seçili bölüm, bölümün zemini üstünde.
     private var anaDuzen: some View {
@@ -183,26 +189,22 @@ struct KurtarmaGorunumu: View {
                     } label: {
                         Label("Finder'da göster", systemImage: "folder")
                     }
-                    .buttonStyle(.glass)
-                    .controlSize(.large)
+                    .buttonStyle(.tema(.cam(), zeminde: true, yukseklik: 36, yazi: 13))
                     Button(action: yenidenDene) {
                         HStack(spacing: 8) {
                             if aciliyor { ProgressView().controlSize(.small) }
                             Text("Yeniden dene")
                         }
-                        .font(.system(size: 13, weight: .semibold))
                     }
-                    .buttonStyle(.glassProminent)
-                    .tint(Tema.Renk.dugme)
-                    .controlSize(.large)
+                    .buttonStyle(.tema(.dolu, zeminde: true, yukseklik: 36, yazi: 13))
                     .keyboardShortcut(.defaultAction)
                     .disabled(aciliyor)
                     .help("Inkpot kapanıp yeniden açılır ve güvenlik yedeğine dönmeyi yeniden dener")
                 }
                 if acilamadi {
                     Text("Inkpot kendini yeniden açamadı. Kapatıp açınca yeniden dener.")
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(Tema.Renk.ikincil)
+                        .font(Tema.Yazi.arayuz(12.5))
+                        .foregroundStyle(Tema.Renk.zeminIkincil)
                         .transition(.opacity)
                 }
             }
@@ -245,8 +247,7 @@ struct EskiSurecBeklemeGorunumu: View {
                     Button("Yüklemeden vazgeç") {
                         calis { vazgecilemedi = !(await vazgec()) }
                     }
-                    .buttonStyle(.glass)
-                    .controlSize(.large)
+                    .buttonStyle(.tema(.cam(), zeminde: true, yukseklik: 36, yazi: 13))
                     .disabled(calisiyor)
                     .help("Bekleyen yüklemeyi kaldırır ve şimdiki kitaplığını açar")
                     Button {
@@ -256,19 +257,16 @@ struct EskiSurecBeklemeGorunumu: View {
                             if calisiyor { ProgressView().controlSize(.small) }
                             Text("Yeniden dene")
                         }
-                        .font(.system(size: 13, weight: .semibold))
                     }
-                    .buttonStyle(.glassProminent)
-                    .tint(Tema.Renk.dugme)
-                    .controlSize(.large)
+                    .buttonStyle(.tema(.dolu, zeminde: true, yukseklik: 36, yazi: 13))
                     .keyboardShortcut(.defaultAction)
                     .disabled(calisiyor)
                     .help("Önceki Inkpot'un kapanmasını yeniden bekler, sonra yedeği yükler")
                 }
                 if vazgecilemedi {
                     Text(yuklemedenVazgecilemediNotu)
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(Tema.Renk.ikincil)
+                        .font(Tema.Yazi.arayuz(12.5))
+                        .foregroundStyle(Tema.Renk.zeminIkincil)
                         .transition(.opacity)
                 }
             }
@@ -300,7 +298,7 @@ struct AcilisHatasiGorunumu: View {
                  baslik: "Veri klasörü açılamadı",
                  aciklama: "Inkpot metinlerini ve resimlerini şu klasörde saklar:\n\(klasor)\nKlasörün yazılabilir olduğundan emin olup uygulamayı yeniden aç.") {
             Button("Çık") { NSApplication.shared.terminate(nil) }
-                .buttonStyle(.glass)
+                .buttonStyle(.tema(.cam(), zeminde: true, yukseklik: 36, yazi: 13))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { ArkaPlan().ignoresSafeArea() }

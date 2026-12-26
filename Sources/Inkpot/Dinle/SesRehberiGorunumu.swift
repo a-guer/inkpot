@@ -45,7 +45,7 @@ struct SesRehberiGorunumu: View {
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(Tema.Renk.de)
                 Text(rehber.baslik)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(Tema.Yazi.arayuz(15, .semibold))
                     .foregroundStyle(Tema.Renk.murekkep)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -53,7 +53,7 @@ struct SesRehberiGorunumu: View {
             .accessibilityAddTraits(.isHeader)
 
             Text(rehber.metin)
-                .font(.system(size: 13))
+                .font(Tema.Yazi.arayuz(13))
                 .foregroundStyle(Tema.Renk.ikincil)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -62,13 +62,13 @@ struct SesRehberiGorunumu: View {
                 ForEach(Array(rehber.adimlar(olcun: olcun).enumerated()), id: \.offset) { i, adim in
                     HStack(alignment: .firstTextBaseline, spacing: 9) {
                         Text("\(i + 1)")
-                            .font(.system(size: 10.5, weight: .bold))
+                            .font(Tema.Yazi.arayuz(10.5, .bold))
                             .monospacedDigit()
                             .foregroundStyle(Tema.Renk.murekkep)
                             .frame(width: 16, height: 16)
                             .background(Circle().fill(Tema.Renk.murekkep.opacity(0.09)))
                         Text(adim)
-                            .font(.system(size: 13))
+                            .font(Tema.Yazi.arayuz(13))
                             .foregroundStyle(Tema.Renk.murekkep)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -78,18 +78,13 @@ struct SesRehberiGorunumu: View {
 
             Button(action: sistemAyarlariniAc) {
                 Text("Sistem Ayarları'nı aç")
-                    .font(.system(size: 13, weight: .semibold))
-                    .padding(.horizontal, 4)
             }
-            .buttonStyle(.glassProminent)
-            .tint(Tema.Renk.dugme)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
+            .buttonStyle(.tema(.dolu, yukseklik: 34, yatayPay: 16, yazi: 13))
             .padding(.top, 2)
             .help("Erişilebilirlik › Seslendirilen İçerik")
 
             Text("Ses inince Inkpot kendiliğinden fark eder.")
-                .font(.system(size: 11.5))
+                .font(Tema.Yazi.arayuz(11.5))
                 .foregroundStyle(Tema.Renk.soluk)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -119,6 +114,8 @@ struct SesRehberiKatmani: View {
     let kapat: () -> Void
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
     @FocusState private var odakta: Bool
+    /// Rehberin ölçülen yüksekliği; ilk karede tahmin.
+    @State private var yukseklik: CGFloat = 300
 
     var body: some View {
         GeometryReader { g in
@@ -132,10 +129,14 @@ struct SesRehberiKatmani: View {
                     let r = g[capa]
                     let gen = SesRehberiGorunumu.genislik
                     let x = min(max(r.midX - gen / 2, 12), max(g.size.width - gen - 12, 12))
+                    // Dinle ekranın altındaysa (sayfa ayağı, alt denetimler) rehber düğmenin üstüne açılır.
+                    let altta = katmanAltaAcilir(capaUst: r.minY, capaAlt: r.maxY, alan: g.size.height,
+                                                 katman: yukseklik, aralik: 10, pay: 12)
                     SesRehberiGorunumu(rehber: rehber, olcun: olcun)
-                        .offset(x: x, y: r.maxY + 10)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { yukseklik = $0 }
+                        .offset(x: x, y: altta ? r.maxY + 10 : max(r.minY - 10 - yukseklik, 12))
                         .transition(hareketiAzalt ? .opacity
-                                    : .scale(scale: 0.96, anchor: .top).combined(with: .opacity))
+                                    : .scale(scale: 0.96, anchor: altta ? .top : .bottom).combined(with: .opacity))
                 }
             }
         }

@@ -1,0 +1,140 @@
+#if os(macOS)
+import CoreGraphics
+import Foundation
+import Testing
+import InkpotCore
+@testable import Inkpot
+
+@Suite struct TemaDeposuTests {
+    /// Her test kendi ayar alanında: gerçek ayarlara dokunulmaz.
+    private func alan() throws -> (d: UserDefaults, ad: String) {
+        let ad = "inkpot-tema-\(UUID().uuidString)"
+        return (try #require(UserDefaults(suiteName: ad)), ad)
+    }
+
+    @Test func kayitYokkenAksam() throws {
+        let (d, ad) = try alan()
+        defer { d.removePersistentDomain(forName: ad) }
+        #expect(TemaDeposu(d).secili == .aksam)
+        #expect(d.object(forKey: Ayarlar.temaAnahtari) == nil)
+    }
+
+    @Test func bilinmeyenKayitAksam() throws {
+        let (d, ad) = try alan()
+        defer { d.removePersistentDomain(forName: ad) }
+        d.set("mermer", forKey: Ayarlar.temaAnahtari)
+        #expect(TemaDeposu(d).secili == .aksam)
+        d.set(42, forKey: Ayarlar.temaAnahtari)
+        #expect(TemaDeposu(d).secili == .aksam)
+    }
+
+    @Test @MainActor func secimSaklanir() throws {
+        let (d, ad) = try alan()
+        defer { d.removePersistentDomain(forName: ad) }
+        let depo = TemaDeposu(d)
+        for t in TemaKimligi.allCases {
+            depo.sec(t)
+            #expect(depo.secili == t)
+            #expect(d.string(forKey: "tema") == t.rawValue)
+            #expect(TemaDeposu(d).secili == t)
+        }
+    }
+
+    @Test @MainActor func geriYuklemedenSonraYenilenir() throws {
+        let (d, ad) = try alan()
+        defer { d.removePersistentDomain(forName: ad) }
+        let depo = TemaDeposu(d)
+        depo.sec(.sahne)
+        Ayarlar.uygula(YedekAyarlari(tema: .afis), d)
+        #expect(depo.secili == .sahne)
+        depo.yenile()
+        #expect(depo.secili == .afis)
+        #expect(Ayarlar.yedekAyarlari(d).tema == .afis)
+        // Yedekte tema yoksa varsayılana döner.
+        Ayarlar.uygula(YedekAyarlari(), d)
+        depo.yenile()
+        #expect(depo.secili == .aksam)
+        #expect(Ayarlar.yedekAyarlari(d).tema == nil)
+    }
+
+    /// Ekran görüntüsü ve örnek kitaplık: ne `--tema` ne de sonraki seçimler ayara yazılır.
+    @Test @MainActor func geciciTemaSaklanmaz() throws {
+        let (d, ad) = try alan()
+        defer { d.removePersistentDomain(forName: ad) }
+        let depo = TemaDeposu(d)
+        depo.gecici(.pul)
+        #expect(depo.secili == .pul)
+        depo.sec(.kitap)
+        #expect(depo.secili == .kitap)
+        #expect(d.object(forKey: "tema") == nil)
+    }
+
+    @Test func okTuslariylaKomsuTema() {
+        // Akşam Pul / Açık kitap Afiş / Sahne
+        #expect(temaKomsusu(.aksam, yon: .sag, sutun: 2) == .pul)
+        #expect(temaKomsusu(.aksam, yon: .asagi, sutun: 2) == .kitap)
+        #expect(temaKomsusu(.kitap, yon: .asagi, sutun: 2) == .sahne)
+        #expect(temaKomsusu(.afis, yon: .yukari, sutun: 2) == .pul)
+        #expect(temaKomsusu(.aksam, yon: .sol, sutun: 2) == nil)
+        #expect(temaKomsusu(.sahne, yon: .sag, sutun: 2) == nil)
+        #expect(temaKomsusu(.afis, yon: .asagi, sutun: 2) == nil)
+    }
+}
+
+@Suite struct PencereMantigiTests {
+    @Test func genisPenceredeKartYanda() {
+        #expect(kartKipi(pencereGenisligi: 1080) == .yanda)
+        #expect(kartKipi(pencereGenisligi: 1440) == .yanda)
+        #expect(kartKipi(pencereGenisligi: 1079.5) == .kipsel)
+        #expect(kartKipi(pencereGenisligi: 900) == .kipsel)
+        // Henüz ölçülmedi.
+        #expect(kartKipi(pencereGenisligi: 0) == .kipsel)
+        #expect(kartKipi(pencereGenisligi: .infinity) == .kipsel)
+    }
+
+    @Test func katmanYeriVarsaAltaAcilir() {
+        // Üstteki çubuk: altta bol yer.
+        #expect(katmanAltaAcilir(capaUst: 20, capaAlt: 60, alan: 800, katman: 300, aralik: 10, pay: 12))
+        // Alttaki çubuk: altta yer yok, üstte var.
+        #expect(!katmanAltaAcilir(capaUst: 740, capaAlt: 780, alan: 800, katman: 300, aralik: 10, pay: 12))
+        // Hiçbir yana sığmıyor: geniş yan.
+        #expect(katmanAltaAcilir(capaUst: 100, capaAlt: 140, alan: 400, katman: 900, aralik: 10, pay: 12))
+        #expect(!katmanAltaAcilir(capaUst: 260, capaAlt: 300, alan: 400, katman: 900, aralik: 10, pay: 12))
+    }
+}
+
+@Suite struct TemaBayraklariTests {
+    @Test func temaVePencereOkunur() {
+        let b = Baslatma(argumanlar: ["Inkpot", "--ornek", "--ekran", "oku", "--cikti", "/tmp/a.png",
+                                      "--tema", "kitap", "--pencere", "1440x900"])
+        #expect(b.tema == .kitap)
+        #expect(b.pencere == CGSize(width: 1440, height: 900))
+        #expect(b.buyukPencere == CGSize(width: 1440, height: 900))
+    }
+
+    @Test func gecersizDegerlerYokSayilir() {
+        let b = Baslatma(argumanlar: ["Inkpot", "--tema", "mermer", "--pencere", "genis", "--ornek"])
+        #expect(b.tema == nil)
+        #expect(b.pencere == nil)
+        #expect(b.ornek)
+        #expect(Baslatma.boyut("100x900") == nil)
+        #expect(Baslatma.boyut("900") == nil)
+        #expect(Baslatma.boyut("900X600") == CGSize(width: 900, height: 600))
+    }
+
+    @Test func buyukPencereYalnizEkranModunda() {
+        #expect(Baslatma(argumanlar: ["Inkpot", "--pencere", "1440x900"]).buyukPencere == nil)
+        #expect(Baslatma(argumanlar: ["Inkpot", "--ekran", "ayarlar", "--cikti", "/tmp/a.png",
+                                      "--pencere", "1440x900"]).buyukPencere == nil)
+        #expect(Baslatma(argumanlar: ["Inkpot", "--ekran", "kart-uzun", "--cikti", "/tmp/a.png"]).buyukPencere
+            == CGSize(width: 1280, height: 900))
+        #expect(Baslatma(argumanlar: ["Inkpot", "--ekran", "kart", "--cikti", "/tmp/a.png"]).buyukPencere == nil)
+    }
+
+    @Test @MainActor func gorunumSekmesi() {
+        let b = Baslatma(argumanlar: ["Inkpot", "--ekran", "ayarlar", "--cikti", "/tmp/a.png", "--ayar-bolumu", "gorunum"])
+        #expect(b.ayarSekmesi == .gorunum)
+        #expect(AyarlarGorunumu.sekmeler == AyarBolumu.allCases)
+    }
+}
+#endif

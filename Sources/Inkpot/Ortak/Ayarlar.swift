@@ -10,6 +10,9 @@ struct Ayarlar: Equatable, Sendable {
     /// İlk açılış taramasının durumu (R2-18). Yoksa (Plan 1 kullanıcısı) `tarama.json`'dan türetilir.
     static let taramaAnahtari = "taramaDurumu"
 
+    /// Seçili tema (`TemaKimligi.rawValue`; `TemaDeposu` okur ve yazar). Yoksa ya da tanınmıyorsa Akşam.
+    static let temaAnahtari = "tema"
+
     static let eszamanliAraligi = AyarDosyasi.eszamanliAraligi
     static let sinirAraligi = AyarDosyasi.sinirAraligi
     static let sinirAdimi = 10
@@ -71,12 +74,13 @@ struct Ayarlar: Equatable, Sendable {
                 ? Double(yaziBoyutu(d.double(forKey: yaziBoyutuAnahtari)) ?? OkumaOlculeri.varsayilan) : nil,
             sesKimligi: d.string(forKey: sesAnahtari).flatMap { $0.isEmpty ? nil : $0 },
             konusmaHizi: d.string(forKey: hizAnahtari).flatMap(KonusmaHizi.init(rawValue:)),
-            olcun: d.string(forKey: olcunAnahtari).flatMap(Olcun.init(rawValue:)))
+            olcun: d.string(forKey: olcunAnahtari).flatMap(Olcun.init(rawValue:)),
+            tema: d.string(forKey: temaAnahtari).flatMap(TemaKimligi.init(rawValue:)))
     }
 
     /// Geri yüklenen yedeğin ayarları (açılışta, Depo ve `UygulamaDurumu` kurulmadan önce). `nil` olan her
     /// alanın anahtarı **silinir**: yedekte olmayan tarama durumu, geri yüklenen `tarama.json`'dan türetilir;
-    /// ses, hız ve ölçün varsayılana döner. Aralık dışı değerler sınırlara kırpılır. Anahtar Zinciri'ne dokunulmaz.
+    /// ses, hız, ölçün ve tema varsayılana döner. Aralık dışı değerler sınırlara kırpılır. Anahtar Zinciri'ne dokunulmaz.
     static func uygula(_ y: YedekAyarlari, _ d: UserDefaults = .standard) {
         func yaz(_ deger: Any?, _ anahtar: String) {
             if let deger { d.set(deger, forKey: anahtar) } else { d.removeObject(forKey: anahtar) }
@@ -91,6 +95,7 @@ struct Ayarlar: Equatable, Sendable {
         yaz(y.sesKimligi.flatMap { $0.isEmpty ? nil : $0 }, sesAnahtari)
         yaz(y.konusmaHizi?.rawValue, hizAnahtari)
         yaz(y.olcun?.rawValue, olcunAnahtari)
+        yaz(y.tema?.rawValue, temaAnahtari)
     }
 
     /// Okuyucunun boyutlarından en yakını (19/21/23/26); sonlu olmayan değer `nil`.
