@@ -40,21 +40,42 @@ struct KitapOku: TemaOkuDuzeni {
 
 // MARK: - Metnin sayfası
 
+/// Sayfanın görünen altı. Kaydırdıkça değişir; yalnız maskeyi, kenar resimlerinin görünürlüğünü ve "devamı var"
+/// işaretini yeniler (metin ve resimlerin yerleri yeniden hesaplanmaz).
+@MainActor
+@Observable
+final class KitapGorus {
+    /// Görünen alanın altı, metnin koordinatlarında (pt).
+    var alt: CGFloat = .infinity
+    /// Metindeki sözcüklerin y ortaları ve satır yüksekliği.
+    var satirlar: [CGFloat] = []
+    var satirYuksekligi: CGFloat = 44
+
+    /// Görünen son bütün satırın altı; bütün satırlar görünüyorsa nil.
+    var sonSatir: CGFloat? { kitapGorunenAlt(satirlar: satirlar, satirYuksekligi: satirYuksekligi, gorunen: alt) }
+}
+
 private struct KitapMetinSayfasi: View {
     let o: OkuBaglami
     let duzen: KitapDuzeni
+    @State private var gorus = KitapGorus()
 
     /// Metnin göründüğü yer: sayfanın üstünden ayak satırına kadar.
     private var kaydirmaBoyu: CGFloat { max(duzen.solSayfa.height - duzen.metinIci.alt, 120) }
 
     var body: some View {
         VStack(spacing: 0) {
-            OkuKaydirma(o, solma: 44) {
-                KitapSayfaIcerigi(o: o, duzen: duzen)
+            // Altta kesik satır ve yarım resim zaten gizlidir (`KitapGorus`); geniş bir solma gerekmez.
+            OkuKaydirma(o, solma: 8) {
+                KitapSayfaIcerigi(o: o, duzen: duzen, gorus: gorus, kaydirmaBoyu: kaydirmaBoyu)
                     .frame(minHeight: kaydirmaBoyu, alignment: .top)
             }
             .frame(height: kaydirmaBoyu)
             .mask { ustSolma }
+            .overlay(alignment: .bottom) {
+                KitapDevami(gorus: gorus)
+                    .offset(y: 9)
+            }
             KitapAyak(o: o, genislik: duzen.ayak.width)
                 .kartBulaniklastir(3, saydamlik: 0.5)
                 .padding(.top, 10)
@@ -74,21 +95,63 @@ private struct KitapMetinSayfasi: View {
     }
 }
 
+/// Aşağıda devamı var: ayak satırının üstünde küçük bir ok.
+private struct KitapDevami: View {
+    let gorus: KitapGorus
+
+    var body: some View {
+        let devam: Bool = gorus.sonSatir != nil
+        Image(systemName: "chevron.compact.down")
+            .font(.system(size: 20, weight: .medium))
+            .foregroundStyle(Tema.Renk.soluk)
+            .opacity(devam ? 0.8 : 0)
+            .animation(Tema.Hareket.solma, value: devam)
+            .kartBulaniklastir(3, saydamlik: 0.5)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Metnin maskesi: görünen son bütün satırda biter.
+private struct KitapSatirMaskesi: View {
+    let gorus: KitapGorus
+
+    var body: some View {
+        let alt: CGFloat? = gorus.sonSatir
+        GeometryReader { g in
+            Rectangle()
+                .frame(height: max(alt ?? g.size.height, 0))
+                .animation(Tema.Hareket.dokunus, value: alt)
+        }
+    }
+}
+
 /// Kaydırılan içerik: başlık, bölüm satırı, metin ve kenar resimleri. Resimler içeriğin parçasıdır: satırıyla birlikte
 /// kayar, yalnız satırı yer değiştirirse yer değiştirir.
 private struct KitapSayfaIcerigi: View {
     let o: OkuBaglami
     let duzen: KitapDuzeni
+    let gorus: KitapGorus
+    let kaydirmaBoyu: CGFloat
+    /// Başlık bloğunun boyu.
+    @State private var basBoyu: CGFloat = 0
+
+    /// Kaydırılmamış sayfanın altı, metnin koordinatlarında; resimler ayak satırına değmesin diye biraz yukarıda.
+    private var ilkEkran: CGFloat { kaydirmaBoyu - duzen.metinIci.ust - basBoyu - 4 }
 
     private var bicim: OkuMetniBicimi {
         let yazi: CGFloat = duzen.okumaYazisi
+        let halka: HalkaRengi = o.seciliParca.map { SozcukGorunumu.halka($0) } ?? .notr
+        let secili = OkuMetniBicimi.Secili(zemin: KitapRenk.sozcukZemini(halka), kose: 0, pay: 1, altCizgi: true)
         return OkuMetniBicimi(katsayi: yazi / OkumaOlculeri.varsayilan, satirKati: 44.0 / 25.0,
-                              paragrafKati: 26.0 / 25.0, enGenis: duzen.metinSutunu, resim: .yok, altCizgi: 2.5)
+                              paragrafKati: 26.0 / 25.0, enGenis: duzen.metinSutunu, resim: .yok, altCizgi: 2.5,
+                              secili: secili, butunKonumlar: true)
     }
 
     var body: some View {
         VStack(spacing: 0) {
             KitapSayfaBasi(o: o, duzen: duzen)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { basBoyu = $0 }
             metin
         }
         .padding(.top, duzen.metinIci.ust)
@@ -119,13 +182,36 @@ private struct KitapSayfaIcerigi: View {
     private var metin: some View {
         let ogeler: [KitapKenarOgesi] = kitapKenarOgeleri(parcalar: Array(o.govde),
                                                           secili: o.kartYanda ? o.acikKart : nil)
+        let bicim: OkuMetniBicimi = self.bicim
+        let satir: CGFloat = bicim.olcu(o.yaziBoyutu).satirYuksekligi
+        let gorus: KitapGorus = self.gorus
         return OkuMetni(o, bicim: bicim)
             .frame(width: duzen.metinSutunu, alignment: .topLeading)
+            // Son satırın yanındaki resme yer.
+            .padding(.bottom, 20)
             // Bütün sayfanın genişliği ve metne ayrılan yer: kenar resimleri bu çerçevenin içindedir.
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .mask { KitapSatirMaskesi(gorus: gorus) }
+            .onGeometryChange(for: CGFloat.self) { g in
+                (g.bounds(of: .scrollView)?.maxY ?? 100_000).rounded()
+            } action: { gorus.alt = $0 }
             .okuSozcukKonumlari { yerler, boyut in
-                KitapKenarResimleri(o: o, ogeler: ogeler, sozcukler: yerler, boyut: boyut, duzen: duzen)
+                KitapKenarResimleri(o: o, ogeler: ogeler, sozcukler: yerler, boyut: boyut, duzen: duzen, gorus: gorus,
+                                    ilkEkran: ilkEkran, satirYuksekligi: satir)
+                    .onChange(of: Self.satirlar(yerler), initial: true) { _, yeni in gorus.satirlar = yeni }
+                    .onChange(of: satir, initial: true) { _, yeni in gorus.satirYuksekligi = yeni }
             }
+    }
+
+    /// Satırların y ortaları: bir sözcük kutusundan az farklı olanlar tek satırdır.
+    private static func satirlar(_ yerler: [Int: CGRect]) -> [CGFloat] {
+        var sonuc: [CGFloat] = []
+        let ortalar: [CGFloat] = yerler.values.map { $0.midY.rounded() }
+        for y in ortalar.sorted() {
+            if let son = sonuc.last, y - son <= 8 { continue }
+            sonuc.append(y)
+        }
+        return sonuc
     }
 }
 

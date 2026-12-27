@@ -50,7 +50,7 @@ private func denetle(_ yerler: [KitapKenarYeri], _ alan: KitapKenarAlani, _ not:
     @Test func taslakOlculeri() {
         let d = KitapDuzeni(pencere: CGSize(width: 1440, height: 900), seciliSekme: 0)
         #expect(!d.tekSayfa)
-        #expect(d.ustSatir == CGRect(x: 96, y: 10, width: 1320, height: 44))
+        #expect(d.ustSatir == CGRect(x: 96, y: 4, width: 1320, height: 44))
         #expect(d.solSayfa == CGRect(x: 80, y: 64, width: 640, height: 796))
         #expect(d.sagSayfa == CGRect(x: 720, y: 64, width: 640, height: 796))
         #expect(d.yiginUst == CGRect(x: 77, y: 68, width: 1286, height: 796))
@@ -221,7 +221,7 @@ private func denetle(_ yerler: [KitapKenarYeri], _ alan: KitapKenarAlani, _ not:
         #expect(y.map(\.resim.width) == [50, 92, 66, 66, 78, 78, 50])
         // Yeri olan resim satırının tam hizasında; sıkışan aşağı itilir.
         #expect(y[0].resim.midY == 66 && y[1].resim.midY == 110 && y[2].resim.midY == 268 && y[3].resim.midY == 268)
-        #expect(y[4].resim.minY == y[2].altyazi.maxY + 8)
+        #expect(y[4].resim.minY == y[2].altyazi.maxY + 16)
         #expect(y[0].resim.midX == -70 && y[1].resim.midX == 442)
         #expect(y[0].altyazi == CGRect(x: -118, y: 94, width: 96, height: 20))
     }
@@ -313,8 +313,8 @@ private func denetle(_ yerler: [KitapKenarYeri], _ alan: KitapKenarAlani, _ not:
     }
 
     @Test func sikisincaKuculurSonraOgrenilenDuser() {
-        // Alan her kenarda dört en küçük resme yeter (4·63 + 3·8 = 276).
-        let alan = KitapKenarAlani(serit: 96, ara: 22, sutun: 372, yukseklik: 280)
+        // Alan her kenarda dört en küçük resme (4·63 + 3·16 = 300), üç rahat resme (3·87 + 2·16 = 293) yeter.
+        let alan = KitapKenarAlani(serit: 96, ara: 22, sutun: 372, yukseklik: 304)
         func yer(_ n: Int, _ olcu: (Int) -> KitapKenarOlcusu) -> [KitapKenarYeri] {
             kitapKenarYerleri(ogeler: (0..<n).map { oge("k\($0)", $0, olcu($0)) },
                               konumlar: Dictionary(uniqueKeysWithValues: (0..<n).map { ($0, CGPoint(x: CGFloat($0 * 97 % 372), y: CGFloat(20 + $0 * 240 / n))) }),
@@ -329,13 +329,18 @@ private func denetle(_ yerler: [KitapKenarYeri], _ alan: KitapKenarAlani, _ not:
         let onBir = yer(11) { $0 == 1 || $0 == 4 ? .oturdu : $0 == 6 ? .tanidik : $0 == 10 ? .secili : .yeni }
         denetle(onBir, alan, "on bir")
         #expect(Set(onBir.map(\.oge.parca)) == [0, 2, 3, 5, 7, 8, 9, 10])
+        // Tanıdık ve oturmuş kelimeler rahat boya yer kalmayacaksa düşer: sekizden altısı durur, oturan önce gider.
+        let rahat = yer(8) { $0 == 2 ? .oturdu : .tanidik }
+        denetle(rahat, alan, "rahat")
+        #expect(rahat.map(\.oge.parca) == [0, 1, 3, 4, 5, 6])
+        #expect(rahat.allSatisfy { $0.resim.width >= 64 })
         // Eşit önemde sayfada sonra gelen düşer.
         #expect(yer(10) { _ in .yeni }.map(\.oge.parca) == Array(0..<8))
     }
 
     @Test func biriDolarsaOburKenarKullanilir() {
         // Hepsi sütunun solunda; yine de sığdığı sürece hiçbiri düşmez.
-        for n in 1...16 {
+        for n in 1...14 {
             let y = kitapKenarYerleri(ogeler: (0..<n).map { oge("k\($0)", $0) },
                                       konumlar: Dictionary(uniqueKeysWithValues: (0..<n).map { ($0, CGPoint(x: 5, y: CGFloat($0) * 35)) }),
                                       alan: taslakAlani)
@@ -416,12 +421,70 @@ private func denetle(_ yerler: [KitapKenarYeri], _ alan: KitapKenarAlani, _ not:
             let y = kitapKenarYerleri(ogeler: ogeler, konumlar: konumlar, alan: alan)
             denetle(y, alan, "\(tur)")
             // Sığan kadarı durur; düşenlerin hiçbiri kalanlardan önemli değildir.
-            #expect(y.count == min(n, 2 * max(0, Int((alan.yukseklik.rounded(.down) + 8) / 71))), "\(tur)")
+            // En çok en küçük boyun, en az rahat boyun kapasitesi kadar resim.
+            let h = alan.yukseklik.rounded(.down) + 16
+            #expect(y.count <= min(n, 2 * max(0, Int(h / 79))) && y.count >= min(n, 2 * Int(h / 103)), "\(tur)")
             let duran = Set(y.map(\.oge.parca))
             if let enAz = y.map(\.oge.olcu).min() {
                 #expect(ogeler.allSatisfy { duran.contains($0.parca) || $0.olcu <= enAz }, "\(tur)")
             }
         }
+    }
+
+    // MARK: Görünen alan
+
+    @Test func sonButunSatir() {
+        let s: [CGFloat] = [22, 66, 110, 180, 180, 224]
+        func alt(_ g: CGFloat) -> CGFloat? { kitapGorunenAlt(satirlar: s, satirYuksekligi: 44, gorunen: g) }
+        #expect(alt(1000) == nil && alt(.infinity) == nil)
+        // Son satırın yalnız boş payı görünmüyor: yine bütün.
+        #expect(alt(241) == nil)
+        #expect(alt(239) == 202)
+        #expect(alt(150) == 132)
+        // Hiçbir satır sığmıyorsa sayfa boş görünmez.
+        #expect(alt(20) == 20)
+        #expect(kitapGorunenAlt(satirlar: [], satirYuksekligi: 44, gorunen: 10) == nil)
+        #expect(kitapGorunenAlt(satirlar: [.nan], satirYuksekligi: 44, gorunen: 10) == nil)
+    }
+
+    /// Uzun sayfa: ilk ekranın resimleri bütün, kalanlar altında; hiçbir resim ilk ekranın sınırını kesmez.
+    @Test func ilkEkrandaYarimResimYok() {
+        var r = SabitUretec(tohum: 21)
+        for tur in 0..<400 {
+            let n = Int.random(in: 1...24, using: &r)
+            let alan = KitapKenarAlani(serit: 96, ara: 22, sutun: 372, yukseklik: CGFloat.random(in: 300...1400, using: &r))
+            let ekran = CGFloat.random(in: 250...700, using: &r)
+            let ogeler = (0..<n).map { oge("k\($0)", $0, [.oturdu, .tanidik, .yeni][Int.random(in: 0...2, using: &r)]) }
+            let konumlar = Dictionary(uniqueKeysWithValues: (0..<n).map {
+                ($0, CGPoint(x: CGFloat.random(in: 0...372, using: &r), y: CGFloat.random(in: 0...alan.yukseklik, using: &r)))
+            })
+            let y = kitapKenarYerleri(ogeler: ogeler, konumlar: konumlar, alan: alan, ilkEkran: ekran, satirYuksekligi: 44)
+            denetle(y, alan, "\(tur)")
+            guard ekran < alan.yukseklik else {
+                #expect(y == kitapKenarYerleri(ogeler: ogeler, konumlar: konumlar, alan: alan), "\(tur)")
+                continue
+            }
+            for yer in y {
+                let satirGorunur = konumlar[yer.oge.parca]!.y + 16 <= ekran
+                #expect(satirGorunur ? yer.altyazi.maxY <= ekran : yer.resim.minY >= ekran, "\(tur)")
+            }
+        }
+    }
+
+    // MARK: Alıntı
+
+    @Test func alintiKelimeninCumlesi() {
+        let b = belirtecle("A Title\n\nIt is raining hard, but her\nyellow raincoat keeps her dry. “Who wants?” Go!\n\nEnd")
+        func a(_ k: String) -> KitapAlintisi? { kitapAlintisi(parca: b.firstIndex { $0.metin == k }!, belirtecler: b) }
+        #expect(a("raincoat") == KitapAlintisi(once: "It is raining hard, but her yellow ", kelime: "raincoat", sonra: " keeps her dry."))
+        #expect(a("It")?.once == "")
+        #expect(a("Who") == KitapAlintisi(once: "“", kelime: "Who", sonra: " wants?”"))
+        // Tek sözcük alıntı değildir; paragraf sınırı aşılmaz.
+        #expect(a("End") == nil)
+        #expect(a("Title")?.sonra == "")
+        #expect(kitapAlintisi(parca: 9999, belirtecler: b) == nil)
+        let uzun = belirtecle(String(repeating: "word ", count: 80) + "end.")
+        #expect(kitapAlintisi(parca: 0, belirtecler: uzun) == nil)
     }
 
     // MARK: İçindekiler

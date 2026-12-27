@@ -28,7 +28,7 @@ struct KitapKitaplik: View {
     }
 
     private var solSayfa: some View {
-        ScrollView {
+        KitapKaydirma {
             VStack(alignment: .leading, spacing: 0) {
                 acilisSeridi
                 KitapKapakResmi(durum: k.durum, boyut: duzen.kitaplikResmi)
@@ -39,13 +39,10 @@ struct KitapKitaplik: View {
             .padding(.horizontal, duzen.kartIci.yan)
             .padding(.bottom, 24)
         }
-        .scrollIndicators(.never)
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollEdgeEffectHidden(true, for: .all)
     }
 
     private var tekSayfa: some View {
-        ScrollView {
+        KitapKaydirma {
             VStack(alignment: .leading, spacing: 0) {
                 acilisSeridi
                 KitapYeniSayfa(k: k, punto: 38, tekSatir: true)
@@ -58,9 +55,7 @@ struct KitapKitaplik: View {
             .padding(.horizontal, duzen.kartIci.yan)
             .padding(.bottom, 24)
         }
-        .scrollIndicators(.never)
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollEdgeEffectHidden(true, for: .all)
+        .padding(.bottom, 8)
     }
 
     /// Geri yüklemenin açılış notu; yoksa yer kaplamaz.
@@ -83,6 +78,40 @@ struct KitapKitaplik: View {
     }
 }
 
+/// Sayfanın içinde kayan alan: içerik kâğıdın kenarında kesilmez, devamı olan yönde solar; bütünü görünürken solma yoktur.
+private struct KitapKaydirma<Icerik: View>: View {
+    let icerik: Icerik
+    @State private var kenar = Kenarlar()
+
+    private struct Kenarlar: Equatable {
+        var ust = false
+        var alt = false
+    }
+
+    init(@ViewBuilder icerik: () -> Icerik) { self.icerik = icerik() }
+
+    var body: some View {
+        ScrollView { icerik }
+            .scrollIndicators(.never)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollEdgeEffectHidden(true, for: .all)
+            .onScrollGeometryChange(for: Kenarlar.self) { g in
+                Kenarlar(ust: g.visibleRect.minY > 2, alt: g.visibleRect.maxY < g.contentSize.height - 2)
+            } action: { _, yeni in
+                withAnimation(Tema.Hareket.solma) { kenar = yeni }
+            }
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: .bottom)
+                        .frame(height: kenar.ust ? 24 : 0)
+                    Rectangle()
+                    LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: kenar.alt ? 44 : 0)
+                }
+            }
+    }
+}
+
 // MARK: - Yeni bir sayfa aç
 
 /// Başlık, davet, web bağlantısı ve iki düğme. `tekSatir`: dar pencerede bağlantı ve düğmeler yan yana.
@@ -102,7 +131,7 @@ private struct KitapYeniSayfa: View {
             baslik
             KitaplikDurumSatiri(k: k, davet: Self.davet, boyut: davetBoyu, renk: Tema.Renk.ikincil)
                 .lineSpacing(4)
-                .padding(.top, 8)
+                .padding(.top, 12)
             KitaplikNotSatiri(k: k)
                 .padding(.top, 10)
             if tekSatir {
@@ -114,7 +143,7 @@ private struct KitapYeniSayfa: View {
                 .padding(.top, 12)
             } else {
                 KitapBaglantiAlani(k: k)
-                    .padding(.top, 20)
+                    .padding(.top, 26)
                 dugmeler
                     .padding(.top, 20)
             }
@@ -137,12 +166,25 @@ private struct KitapYeniSayfa: View {
 
     private var dugmeler: some View {
         HStack(spacing: 10) {
-            KitaplikYapistirDugmesi(k: k)
+            // Ortak düğmelerin işi, taslağın simgeleri ve tek renk yazısıyla.
+            Button(action: k.yapistir) { etiket("Yapıştır ⌘V", simge: "list.clipboard") }
                 .buttonStyle(KitapDugmesi(tur: .dolu, yatayPay: 20))
-            KitaplikDosyaDugmesi(k: k)
+                .help("Panodaki metni Kitaplık'a ekle (⌘V)")
+                .accessibilityLabel(Text("Yapıştır"))
+            Button(action: k.dosyaSec) { etiket("Dosya seç", simge: "doc") }
                 .buttonStyle(KitapDugmesi(tur: .cerceve, yatayPay: 20))
+                .help("Metin dosyası ya da e-kitap seç (.txt, .md, .epub); pencereye de bırakabilirsin")
         }
         .fixedSize()
+    }
+
+    private func etiket(_ metin: String, simge: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: simge)
+                .font(.system(size: 15, weight: .medium))
+                .accessibilityHidden(true)
+            Text(verbatim: metin)
+        }
     }
 }
 
@@ -174,13 +216,15 @@ private struct KitapBaglantiAlani: View {
         let cizgi: Color = odakta && !kapali ? Tema.Renk.sayilabilir : Tema.Renk.murekkep
         return HStack(spacing: 10) {
             Image(systemName: "link")
-                .font(.system(size: 17, weight: .medium))
+                .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Tema.Renk.murekkep)
+                .frame(width: 20)
                 .accessibilityHidden(true)
             alan
             getir
         }
-        .frame(height: 50)
+        .padding(.bottom, 2)
+        .frame(height: 52)
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(cizgi)
@@ -241,8 +285,6 @@ private struct KitapIcindekilerSayfasi: View {
     let k: KitaplikBaglami
     let duzen: KitapDuzeni
 
-    private static let solma: CGFloat = 28
-
     var body: some View {
         let liste = duzen.icindekiler(adet: k.ogeler.count)
         VStack(alignment: .leading, spacing: 0) {
@@ -251,26 +293,13 @@ private struct KitapIcindekilerSayfasi: View {
                 .padding(.top, 40)
                 .padding(.horizontal, duzen.kartIci.yan)
             // Kaydırma alanı sayfa genişliğindedir: satırın üstüne gelme zemini yanlardan kesilmez.
-            ScrollView {
+            KitapKaydirma {
                 KitapIcindekilerListesi(k: k, duzen: duzen)
                     .padding(.horizontal, duzen.kartIci.yan)
-                    .padding(.bottom, Self.solma)
+                    .padding(.bottom, 8)
             }
-            .scrollIndicators(.never)
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollEdgeEffectHidden(true, for: .all)
-            .mask { altSolma }
         }
         .padding(.bottom, 14)
-    }
-
-    /// Liste sayfanın altında kesilmez, solar; son satır bu payın üstünde biter.
-    private var altSolma: some View {
-        VStack(spacing: 0) {
-            Rectangle()
-            LinearGradient(colors: [Color.black, Color.black.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: Self.solma)
-        }
     }
 }
 
@@ -311,6 +340,13 @@ private struct KitapIcindekilerListesi: View {
         }
     }
 
+    /// Boş defter satırları iki sayfalı kitapta sayfanın dibine kadar iner; tek sayfada üç satır yeter.
+    private var bosSatir: Int {
+        guard !duzen.tekSayfa else { return 3 }
+        let kalan: CGFloat = duzen.icindekiler(adet: 0).gorunenYukseklik - 130
+        return min(max(Int(kalan / 104) + 1, 2), 8)
+    }
+
     private var bosListe: some View {
         VStack(alignment: .leading, spacing: 0) {
             cizgi
@@ -325,10 +361,10 @@ private struct KitapIcindekilerListesi: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, 26)
-            ForEach(0..<3, id: \.self) { i in
+            ForEach(0..<bosSatir, id: \.self) { i in
                 cizgi
-                    .opacity(0.8 - 0.25 * Double(i))
-                    .padding(.bottom, 103)
+                    .opacity(0.85 - 0.6 * Double(i) / Double(max(bosSatir - 1, 1)))
+                    .padding(.bottom, i == bosSatir - 1 ? 0 : 103)
             }
         }
         .accessibilityElement(children: .contain)
@@ -351,12 +387,17 @@ private struct KitapSatiri: View {
         VStack(alignment: .leading, spacing: 0) {
             KitaplikOgeDugmesi(oge) { satir }
                 .buttonStyle(KitapSatirBicimi())
-            if oge.kolayVar {
-                KitaplikSurumSecimi(oge: oge)
-                    .frame(maxWidth: min(max(olcu.metin.width, 220), 320))
-                    .padding(.leading, olcu.metin.minX)
-                    .padding(.bottom, 14)
-            }
+                // Seçim satırın içinde, başlığın altında ayrılan yerde durur (düğmenin içinde değil üstünde): satır öbürleri
+                // kadar kalır.
+                .overlay(alignment: .bottomLeading) {
+                    if oge.kolayVar {
+                        KitaplikSurumSecimi(oge: oge)
+                            .frame(maxWidth: min(max(olcu.metin.width, 200), 280))
+                            .frame(height: Self.secimBoyu)
+                            .padding(.leading, olcu.metin.minX)
+                            .padding(.bottom, dikeyPay)
+                    }
+                }
         }
         .overlay(alignment: .top) {
             Rectangle()
@@ -365,6 +406,9 @@ private struct KitapSatiri: View {
                 .accessibilityHidden(true)
         }
     }
+
+    private static let secimBoyu: CGFloat = 38
+    private var dikeyPay: CGFloat { oge.kolayVar ? 9 : 6 }
 
     private var satir: some View {
         HStack(spacing: 0) {
@@ -376,7 +420,7 @@ private struct KitapSatiri: View {
                 .frame(width: olcu.yuzde.width, alignment: .trailing)
                 .padding(.leading, olcu.yuzde.minX - olcu.metin.maxX)
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, dikeyPay)
         .frame(minHeight: olcu.satirYuksekligi)
         .contentShape(Rectangle())
     }
@@ -390,6 +434,7 @@ private struct KitapSatiri: View {
                 .multilineTextAlignment(.leading)
                 .environment(\.locale, ingilizceYerel)
             Text(verbatim: oge.kaynakSatiri)
+                .padding(.top, -2)
                 .font(KitapYazi.duz(17))
                 .foregroundStyle(Tema.Renk.soluk)
                 .lineLimit(1)
@@ -400,6 +445,7 @@ private struct KitapSatiri: View {
                     .lineLimit(1)
             }
         }
+        .padding(.bottom, oge.kolayVar ? Self.secimBoyu + 5 : 0)
         .fixedSize(horizontal: false, vertical: true)
     }
 
