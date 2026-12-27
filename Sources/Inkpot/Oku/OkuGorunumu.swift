@@ -39,6 +39,11 @@ private struct OkuEkrani: View {
     /// E-kitabın bölüm listesi açık mı (pencere içi katman, R4-17). Ekran görüntüsünde `oku-kitap-bolumler` açık başlar.
     @State private var bolumListesiAcik = Baslatma.simdiki.ekran == .okuKitapBolumler
 
+    private struct TanimaDurumu: Equatable {
+        let hazir: Bool
+        let serit: SeritDurumu?
+    }
+
     private var sayfa: Int { metin.acikSayfa }
 
     /// Ekran görüntüsü modunda `--yazi` (yoksa varsayılan); ayarlara yazılmaz.
@@ -87,7 +92,14 @@ private struct OkuEkrani: View {
         let model = oturum.model(metin, sayfa: sayfa, durum: durum)
         let o = baglam(model)
         let ustSinir = TemaOku.ustSinir
+        let yay = !hareketiAzalt && model.cozum.cozum != nil
         okuyucu(o)
+            // Sayfa tanınınca resimler yay ile belirir ("Hareketi azalt"ta solma), durum şeridi solar. Kendi hareketi olan
+            // değişiklik (sayfa çevirme) onunla sürer.
+            .transaction(value: TanimaDurumu(hazir: model.cozum.cozum != nil, serit: model.serit)) { t in
+                guard t.animation == nil else { return }
+                t.animation = yay ? .spring(response: 0.25, dampingFraction: 0.8) : Tema.Hareket.solma
+            }
             // Kipsel kart açıkken sayfa ve araç çubuğu kendi içlerinde bulanıklaşır; tıklama ve fare
             // kartın zeminine (sıcak örtü) gider.
             .environment(\.kartAcik, kipselKart)

@@ -48,6 +48,10 @@ enum KolayDurumu: Equatable {
 
 /// Açık sayfanın durumu. Okunan alanlar (`cozum`, `kolay`, `ustunde`, `baloncuk`…) değişince yalnız onları okuyan
 /// görünümler yenilenir.
+///
+/// Alanlar `withAnimation` içinde yazılmaz: o sırada bekleyen başka bir güncelleme varsa SwiftUI onu değer yazılmadan önce
+/// işler, görünüm eski değeri okur ve yenisinden haberi olmaz (tanınan sayfa resimsiz kalıyordu). Hareketi değeri çizen
+/// görünümler `.animation(_:value:)` ile verir.
 @MainActor
 @Observable
 final class SayfaModeli {
@@ -55,8 +59,6 @@ final class SayfaModeli {
     let sayfa: Int
     @ObservationIgnored private let durum: UygulamaDurumu
     @ObservationIgnored private let ilkMetin: Metin
-    /// "Hareketi azalt" (sürücü verir): çözüm gelince resimler yay yerine solarak belirir.
-    @ObservationIgnored var hareketiAzalt = false
 
     fileprivate(set) var cozum: CozumDurumu = .bekliyor
     fileprivate(set) var deneme = 0
@@ -196,7 +198,7 @@ final class SayfaModeli {
     }
 
     func tekrarDene() {
-        withAnimation(Tema.Hareket.solma) { cozum = .cozuluyor }
+        cozum = .cozuluyor
         deneme += 1
     }
 
@@ -247,7 +249,7 @@ final class SayfaModeli {
         guard !Task.isCancelled else { return }
         // Kolay sürüm yok: asıl metin hemen görünür, kolaylaştırma arkada sürer.
         ilkYukleme = false
-        withAnimation(Tema.Hareket.solma) { kolay = .hazirlaniyor }
+        kolay = .hazirlaniyor
         // Kolay modda hızlı sayfa çevirmede her geçilen sayfa için Sonnet işi başlamasın (K5): istek kısa bir
         // beklemeden sonra gider; sayfa çevrilince görev iptal olur. Önbellek yolu bekletilmez.
         try? await Task.sleep(for: .milliseconds(400))
@@ -263,13 +265,11 @@ final class SayfaModeli {
             guard !Task.isCancelled else { return }
             // Örnek kitaplıkta `ayarYok` "Örnek kitaplıkta kapalı" olur (çekirdekte seçilir).
             let not = SakinNotlar.kolaylastirma(h, ayarlarTamam: durum.ayarlarTamam, ornek: durum.ornekModu)
-            withAnimation(Tema.Hareket.solma) { kolay = .not(not) }
+            kolay = .not(not)
             if h == .baglantiYok { durum.baglantiBekleniyor = true }
         } catch {
             guard !Task.isCancelled else { return }
-            withAnimation(Tema.Hareket.solma) {
-                kolay = .not(SakinNotlar.kolaylastirma(.bicim, ayarlarTamam: durum.ayarlarTamam))
-            }
+            kolay = .not(SakinNotlar.kolaylastirma(.bicim, ayarlarTamam: durum.ayarlarTamam))
         }
     }
 
@@ -278,12 +278,12 @@ final class SayfaModeli {
     private func kolayHazir(_ k: KolaySayfa) {
         kolayKaydi = k
         kolay = .hazir(k)
-        if k.ayni { withAnimation(Tema.Hareket.solma) { zatenKolayNotu = true } }
+        if k.ayni { zatenKolayNotu = true }
         kolaySonrakiniHazirla()
     }
 
     func kolayTekrarDene() {
-        withAnimation(Tema.Hareket.solma) { kolay = .hazirlaniyor }
+        kolay = .hazirlaniyor
         kolayDeneme += 1
     }
 
@@ -325,28 +325,23 @@ final class SayfaModeli {
         let gosterge = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(250))
             guard !Task.isCancelled, cozum == .bekliyor else { return }
-            withAnimation(Tema.Hareket.solma) { cozum = .cozuluyor }
+            cozum = .cozuluyor
         }
         defer { gosterge.cancel() }
         do {
             let c = try await durum.servis.sayfaCozumu(metin: metin, sayfa: sayfa)
-            // Resimler yay ile belirir (SVGResmi: 0,25 sn, 0,6 → 1); hareketi azaltta solma.
-            withAnimation(hareketiAzalt ? Tema.Hareket.solma : .spring(response: 0.25, dampingFraction: 0.8)) {
-                cozum = .hazir(c)
-            }
+            cozum = .hazir(c)
             yoklamaAdimi = nil
             ekranBaloncugu()
             sonrakiniHazirla()
         } catch is CancellationError {
             return
         } catch let h as YZHatasi {
-            withAnimation(Tema.Hareket.solma) {
-                switch h {
-                case .ayarYok: cozum = .ayar(yetkisiz: false)
-                case .yetkisiz: cozum = .ayar(yetkisiz: true)
-                case .baglantiYok: cozum = .baglantiYok
-                default: cozum = .hata
-                }
+            switch h {
+            case .ayarYok: cozum = .ayar(yetkisiz: false)
+            case .yetkisiz: cozum = .ayar(yetkisiz: true)
+            case .baglantiYok: cozum = .baglantiYok
+            default: cozum = .hata
             }
             if h == .baglantiYok {
                 durum.baglantiBekleniyor = true
@@ -355,7 +350,7 @@ final class SayfaModeli {
                 yoklamaAdimi = nil
             }
         } catch {
-            withAnimation(Tema.Hareket.solma) { cozum = .hata }
+            cozum = .hata
         }
     }
 
@@ -568,7 +563,6 @@ struct SayfaSurucusu: View {
     let model: SayfaModeli
     @Environment(UygulamaDurumu.self) private var durum
     @Environment(\.kartAcik) private var kartAcik
-    @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
         let kimlik = model.icerik().kimlik
@@ -577,10 +571,8 @@ struct SayfaSurucusu: View {
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
             .onAppear {
-                model.hareketiAzalt = hareketiAzalt
                 model.basla()
             }
-            .onChange(of: hareketiAzalt) { _, yeni in model.hareketiAzalt = yeni }
             // Sayfa çevrilince ya da Oku'dan çıkınca.
             .onDisappear { model.bitir() }
             // Asıl ↔ Kolay: gösterilen sürüm değişince ziyaret biter (R3-24).
@@ -600,7 +592,7 @@ struct SayfaSurucusu: View {
             .onChange(of: durum.acikCeviri.map { VurguKaydi(aralik: $0.aralik, kaynak: $0.kaynak) },
                       initial: true) { _, yeni in
                 if let yeni { model.vurguAraligi = yeni }
-                withAnimation(Tema.Hareket.solma) { model.vurguGorunur = yeni != nil }
+                model.vurguGorunur = yeni != nil
             }
             // Gösterilen sürüm değişti (arkadan gelen kolay sayfa, Asıl ↔ Kolay): baloncuk kapanır, vurgu solmadan
             // bırakılır (eski belirteç sıraları yeni metinde başka sözcükleri gösterir).
@@ -631,7 +623,7 @@ struct SayfaSurucusu: View {
                 guard model.zatenKolayNotu else { return }
                 try? await Task.sleep(for: .seconds(4))
                 guard !Task.isCancelled else { return }
-                withAnimation(Tema.Hareket.solma) { model.zatenKolayNotu = false }
+                model.zatenKolayNotu = false
             }
             // Kipsel kart açılınca açık ya da bekleyen baloncuk kapanır (örtünün üstünde keskin kalmasın).
             .onChange(of: kartAcik) { _, acik in

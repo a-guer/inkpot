@@ -85,6 +85,7 @@ struct CumleVurgusu: View {
         }
         .compositingGroup()
         .opacity(gorunur && !capalar.isEmpty ? 0.08 : 0)
+        .animation(Tema.Hareket.solma, value: gorunur)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

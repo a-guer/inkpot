@@ -66,6 +66,12 @@ cek() {
   echo "::warning::$ad ekran görüntüsü alınamadı ($((SECONDS - t0)) sn)"; eksik=$((eksik + 1))
 }
 
+# Yalnız EKRAN_SUZ=^tekrar$ ile: Kitap'ta açık kartla aynı çekim 60 kez. Günlükteki "resim <n>" hep aynı olmalı; küçük sayı,
+# sayfa tanındığı hâlde çizilmediğini gösterir (2026-12-27: dört açılıştan birinde).
+if [ "${EKRAN_SUZ:-}" = '^tekrar$' ]; then
+  for _ in $(seq 60); do cek tekrar kart ornek --tema kitap --pencere 1440x900; done
+fi
+
 # Kitaplık ve Ayarlar (boş ve dolu, açık ve koyu)
 cek kitaplik kitaplik bos
 cek kitaplik-koyu kitaplik bos --koyu

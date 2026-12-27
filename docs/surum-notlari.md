@@ -17,6 +17,8 @@ Eski krem görünümün yerini Akşam aldı.
   eskisi gibi sayfanın üstüne gelir.
 - Kasaba ve akşam yürüyüşü her temada gecedir; kelimelerin renkleri aynı şeyi söyler.
 
+**Düzeltme:** sayfa açılırken tanınan kelimelerin resimleri bazen hiç gelmiyordu.
+
 ## 0.1.0
 
 İlk sürüm: İngilizce okurken kelime öğreten, resimli bir macOS 26 uygulaması.
