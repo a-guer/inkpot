@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 import Testing
 @testable import InkpotCore
@@ -309,7 +312,10 @@ private func duz(_ n: Int) -> String { (0..<n).map { "word\($0)" }.joined(separa
     @Test func taslaktaki13Cizgi() {
         let d = sahneCizgileri(cumleSayisi: 13, simdiki: 4, yukseklik: 186)
         #expect(d.count == 13)
-        #expect(d.map(\.durum) == Array(repeating: .gecmis, count: 4) + [.simdi] + Array(repeating: .gelecek, count: 8))
+        var beklenen = [SahneCizgisi.Durum](repeating: .gelecek, count: 13)
+        for n in 0..<4 { beklenen[n] = .gecmis }
+        beklenen[4] = .simdi
+        #expect(d.map(\.durum) == beklenen)
         #expect(d[0].cerceve == CGRect(x: 0, y: 0, width: 12, height: 6))
         #expect(d[4].cerceve == CGRect(x: 0, y: 60, width: 26, height: 6))
         #expect(d[4].saydamlik == 1 && d[0].saydamlik == 0.35 && d[12].saydamlik == 0.18)

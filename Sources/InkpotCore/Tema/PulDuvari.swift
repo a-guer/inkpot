@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// Pul duvarı: okuma sayfasının sağındaki alanda sütunlara dizilmiş `adet` pul. Ölçüler pt; köken alanın

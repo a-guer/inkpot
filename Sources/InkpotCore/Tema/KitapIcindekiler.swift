@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// Kitaplık'ın sağ sayfasındaki "İçindekiler" listesinin ölçüleri (pt).

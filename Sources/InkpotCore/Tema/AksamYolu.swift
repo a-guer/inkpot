@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// Akşam sahnesinin renkleri (`0xRRGGBB`), taslaktan. Yazı ve denetim renkleri `TemaPaleti`'ndedir.

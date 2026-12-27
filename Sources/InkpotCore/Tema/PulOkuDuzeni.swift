@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// Pul temasında Oku ekranının çerçeveleri. Ölçüler pt; köken pencere içeriğinin sol üst köşesi, y aşağı.

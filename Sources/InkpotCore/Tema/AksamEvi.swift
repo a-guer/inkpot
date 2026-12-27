@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// Bir evin yanan pencere sayısı: `yuvarla(yüzde / 100 × toplam)`, yarım yukarı. Anlayış henüz bilinmiyorsa

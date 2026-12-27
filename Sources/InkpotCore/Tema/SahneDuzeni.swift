@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 // Sahne temasının ölçüleri. Birim görünüm noktası (pt), köken sol üst köşe. Taslak: 1440×900.

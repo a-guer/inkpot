@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// Öğrenilmiş kelimenin pulundaki posta damgası: iç içe iki daire ve sağında üç dalgalı çizgi. Ölçüler pt,

@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// Pul teması ölçülerinin ortak süzgeci: bir kenarı sıfır, eksi, sayı değil ya da bir milyon pt'den büyük olan

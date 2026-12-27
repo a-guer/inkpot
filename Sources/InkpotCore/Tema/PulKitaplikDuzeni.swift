@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// Pul temasında Kitaplık'ın kart ızgarası ve bir kartın içi. Ölçüler pt, y aşağı; ızgaranın kökeni ilk satırın

@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// Akşam'ın bütün bölümlerde ortak iskeleti: üst satır, altta rıhtım çubuğu (dock), arada içerik (pt).

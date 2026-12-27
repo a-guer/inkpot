@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// Geçiş durağı: 0–1 arası konum ve renk (`0xRRGGBB`).

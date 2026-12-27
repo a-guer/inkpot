@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 // Kitaplığın afiş duvarı: boşluksuz, değişik boylu kutular (docs/tasarim/temalar/afis-kitaplik.png). Birim pt,

@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 // Afiş temasının yerleşim aritmetiği. Birim her yerde pt, başlangıç sol üst, y aşağı doğru. Sayılar 1440×900

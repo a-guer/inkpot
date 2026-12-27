@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Testing
 import Foundation
 @testable import InkpotCore
@@ -444,7 +447,9 @@ private let bozukOlculer: [CGSize] = [
         for b in bozukOlculer {
             let d = afisDuvari(genislik: b.width, ekranYuksekligi: b.height, metinSayisi: 5)
             #expect(d.kutular.count == 5 && d.yukseklik.isFinite && d.yukseklik >= 520)
-            #expect((d.kutular.map(\.cerceve) + [d.getir]).allSatisfy { $0.width >= 299 && $0.height >= 239 && $0.minX >= 0 })
+            let kutular: [CGRect] = d.kutular.map(\.cerceve) + [d.getir]
+            let saglam = kutular.allSatisfy { (k: CGRect) -> Bool in k.width >= 299 && k.height >= 239 && k.minX >= 0 }
+            #expect(saglam)
         }
         let a = afisDuvari(genislik: 1500, ekranYuksekligi: 800, metinSayisi: 23)
         #expect(a == afisDuvari(genislik: 1500, ekranYuksekligi: 800, metinSayisi: 23))

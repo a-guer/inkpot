@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// Karttaki "nasıl kurulmuş" satırının ölçüsü (pt): parçalar yan yana, aralarında "+".
