@@ -147,7 +147,7 @@ private let bozukOlculer: [CGSize] = [
         for boyut in afisler {
             let alan = CGRect(origin: .zero, size: boyut)
             let kelimeAlani = afisKelimeAlani(boyut: boyut)
-            for h in [34 * 0.95, 101, kelimeAlani.height, 5000] {
+            for h: CGFloat in [34 * 0.95, 101, kelimeAlani.height, 5000] {
                 for ek in onEkler {
                     let y = afisIcYerlesimi(boyut: boyut, kelimeYuksekligi: h, onEkEni: ek)
                     let e: Comment = "\(boyut) kelime \(h) ek \(ek)"
