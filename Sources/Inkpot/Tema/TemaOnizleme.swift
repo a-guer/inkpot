@@ -157,7 +157,7 @@ struct TemaOnizleme: View {
             Tema.Renk.sabit(0x0F1216).frame(width: en * 0.08)
             ZStack(alignment: .topLeading) {
                 Tema.Renk.sabit(koyu ? 0x1F4FB0 : 0x2F6BE4)
-                kelime(19, "bicycle").foregroundStyle(.white).offset(x: 9, y: 9)
+                kelime(17, "bicycle").foregroundStyle(.white).offset(x: 9, y: 9)
                 nokta(.white, 52).offset(x: en * 0.17, y: boy * 0.42)
             }
             .frame(width: en * 0.48)

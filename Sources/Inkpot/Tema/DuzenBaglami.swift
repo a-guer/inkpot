@@ -180,7 +180,7 @@ private struct KabukKapali: ViewModifier {
     func body(content: Content) -> some View {
         content
             .disabled(kapali)
-            .opacity(kapali ? 0.45 : 1)
+            .opacity(kapali ? 0.7 : 1)
             .accessibilityHidden(kapali)
             .animation(Tema.Hareket.uygun(hareketiAzalt), value: kapali)
     }

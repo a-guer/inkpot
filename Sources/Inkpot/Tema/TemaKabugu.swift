@@ -40,6 +40,8 @@ import SwiftUI
 //
 //   `d.satirlar`: Oku, Kasaba, Hikâye, Kitaplık; `BolumDugmesi(satir) { … }` ile çizilir (rozet ve nokta senin).
 //   `KenarNotlari(d:)` (ya da `KenarSayaci` + `KenarNotu`) bir yerde durmalıdır. Gezinmeye `.kabukKapali(d)`.
+//   Kipsel kartın örtüsü içeriğin dışına taşıp bütün pencereyi kaplar: içerik kırpılmaz (`clipped`, `clipShape`) ve
+//   gezinmenin üstünde durur (yığında sonra gelir ya da kart açıkken `zIndex`).
 //   `icerik`: açık bölüm; verdiğin alanı doldurur. Oku ve Kitaplık senin görünümlerindir; Hikâye ortak ekrandır: zemin
 //   üstünde `zeminYazi` ile yazar, kendi dış payı 26/28/28'dir.
 //   Pencerenin sol üstünde trafik ışıkları vardır: yaklaşık 96 × 40 pt boş kalır. Pencere en az 900 × 600.
