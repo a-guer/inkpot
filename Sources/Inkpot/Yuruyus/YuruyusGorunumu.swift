@@ -70,9 +70,6 @@ private func yerRengi(_ a: Sayilabilirlik?) -> AnyShapeStyle {
     }
 }
 
-/// Kelimelerin yazıldığı dil (tireleme ve VoiceOver okunuşu).
-private let ingilizceYerel = Locale(identifier: "en")
-
 /// Fare olayı bir çift (ya da üçlü) tıklamanın devamı mı. "Göster"e çift tıklanınca ikinci tıklama
 /// yerine gelen "Hatırladım"a; son kartta "Hatırladım"a çift tıklanınca "Kasabaya dön"e düşer. Kullanıcının
 /// sistemdeki çift tıklama hızına göre ölçülür. Klavye ve VoiceOver olaylarında her zaman false

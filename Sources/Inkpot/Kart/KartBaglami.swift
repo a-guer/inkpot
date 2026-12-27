@@ -89,7 +89,7 @@ struct KartBaglami {
         let cizim = kart.map { durum.cizimDurumu(.kelime(anahtar, anlam: $0.anlam)) } ?? .yok
         let halka = kart.map { halkaRengi(sayilabilirlik: $0.sayilabilirlik, duzensiz: $0.duzensiz, tur: tur) } ?? .notr
         // Kasabadaki yer: türü belli değilse ya da kasabaya girmeyen türse nil (satır yok).
-        let kasabaYeri = turBelli ? tur.flatMap { kasabaYeri(tur: $0, sayilabilirlik: kart?.sayilabilirlik) } : nil
+        let yeri = turBelli ? tur.flatMap { kasabaYeri(tur: $0, sayilabilirlik: kart?.sayilabilirlik) } : nil
 
         self.yer = yer
         self.anahtar = anahtar
@@ -103,12 +103,12 @@ struct KartBaglami {
         okunus = kart.map { okunuslar($0, olcun: durum.seslendirici.olcun) } ?? KartOkunuslari(ana: nil, diger: nil)
         artikel = KartMantigi.artikel(lemma: anahtar.lemma, halka: halka, okunus: kart?.okunus)
         kasaba = kart.flatMap { kart in
-            guard let yeri = kasabaYeri,
+            guard let yeri,
                   let satir = kartYeriSatiri(yeri, cizimVar: kayit?.guncelCizim != nil, parcacik: anahtar.parcacik,
                                              duzensiz: kart.duzensiz) else { return nil }
             return Kasaba(satir: satir, renk: KartMantigi.yerRengi(yeri, duzensiz: kart.duzensiz))
         }
-        kasabaBeklenir = kasabaYeri != nil
+        kasabaBeklenir = yeri != nil
         cizilir = KartMantigi.cizilir(tur)
         kurulusBeklenir = kurulusPaneliBeklenir(anahtar, cizilir: KartMantigi.cizilir(tur))
         tuglalar = kart.map { KartMantigi.tuglalar($0.parcalar) } ?? []
