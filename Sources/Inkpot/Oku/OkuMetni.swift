@@ -55,6 +55,8 @@ struct OkuMetniBicimi: Equatable {
     /// Yazı rengi; nil: `Tema.Renk.murekkep`.
     var renk: Color? = nil
     var resim: Resim = .daire()
+    /// Köşeli (`.kare`) resmin arkasındaki kâğıt; nil: çizimlerin krem kâğıdı.
+    var resimKagidi: Color? = nil
     /// Resimli sözcüğün altında kendi renginde çizgi (kalınlık); nil: yok.
     var altCizgi: CGFloat? = nil
     var secili: Secili? = nil
@@ -182,7 +184,8 @@ private struct OkuAkisi: View {
             }
             // Resimler akıştan sonra: düzen onları sözcüklerin üstüne koyar, kelimeleri itmez.
             ForEach(resimliler, id: \.parca.id) { r in
-                SozcukResmi(parca: r.parca, bicim: bicim.resim, fare: model.fare, tikla: { o.kartAc(r.parca) })
+                SozcukResmi(parca: r.parca, bicim: bicim.resim, kagit: bicim.resimKagidi, fare: model.fare,
+                            tikla: { o.kartAc(r.parca) })
                     .akisResmi(oge: r.oge, boyut: r.boyut)
                     .transition(hareketiAzalt ? .opacity
                                 : .scale(scale: 0.6, anchor: .bottom).combined(with: .opacity))

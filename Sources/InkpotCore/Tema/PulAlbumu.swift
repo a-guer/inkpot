@@ -48,3 +48,19 @@ public func pulBasligi(_ n: Int) -> String {
     default: "\(binlik(n)) pul birikti"
     }
 }
+
+/// Kitaplık'ın büyük başlığı, duvarla çelişmeden: `birikmis` damgalı, `toplam` duvardaki bütün pullar. Damgalı pul
+/// varken taslaktaki cümle ("214 pul birikti"); hiç damga yokken duvar doluysa sayı duvarınkidir ("Albümünde 12 pul
+/// var"), albüm boşsa davet. Eksi sayılar 0, `birikmis`ten küçük `toplam` ona eşit sayılır.
+public func pulBasligi(birikmis: Int, toplam: Int) -> String {
+    let b = max(0, birikmis), t = max(b, toplam)
+    if b == 0, t > 1 { return "Albümünde \(binlik(t)) pul var" }
+    if b == 1, t > 1 { return "İlk pulun damgalandı" }
+    return pulBasligi(t == 1 ? 1 : b)
+}
+
+/// Başlığın altındaki cümle. Pullar var ama hiçbiri damgalı değilken yalnız damgayı anlatır: pullar albümdedir.
+public func pulAltBasligi(birikmis: Int, toplam: Int) -> String {
+    birikmis < 1 && toplam > 0 ? "Öğrendiğin kelimenin puluna damga vurulur."
+        : "Öğrendiğin kelime damgasını yer, albümüne yapışır."
+}
