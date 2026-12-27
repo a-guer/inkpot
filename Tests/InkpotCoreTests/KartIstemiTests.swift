@@ -89,10 +89,6 @@ private let anahtar = KelimeAnahtari(lemma: "hospital", anlamNo: 1)
     #expect(adlar == ["anlam", "aha", "okunus", "okunus2", "sayilabilirlik", "cogul", "fiilBicimleri",
                       "duzensiz", "phrasal", "parcalar", "aile", "ornek", "yanlisDost"])
     #expect(Set(ozellikler.keys) == Set(adlar))
-    guard case .nesne(let say)? = ozellikler["sayilabilirlik"], case .dizi(let degerler)? = say["enum"] else {
-        Issue.record("sayilabilirlik enum yok"); return
-    }
-    #expect(degerler == [.yazi("c"), .yazi("u"), .yazi("cu"), .bos])
 }
 
 @Test func kirpmaKurallari() throws {

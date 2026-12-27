@@ -29,38 +29,40 @@ public enum KartIstemi {
             "required": gerekli(["anahtar", "metin", "anlam"]),
             "additionalProperties": .mantik(false),
         ])
-        let ornek = nesne([
-            "type": .dizi([yazi("object"), yazi("null")]),
+        // Null olabilen alanlar anyOf ile: API tür dizisini ("type": ["string", "null"]) enum ile birlikte
+        // reddeder (400); hepsi aynı biçimde yazılır.
+        func yaDaNull(_ d: JSONDegeri) -> JSONDegeri { nesne(["anyOf": .dizi([d, nesne(["type": yazi("null")])])]) }
+        let ornek = yaDaNull(nesne([
+            "type": yazi("object"),
             "properties": nesne(["en": metin, "tr": metin]),
             "required": gerekli(["en", "tr"]),
             "additionalProperties": .mantik(false),
-        ])
-        let phrasal = nesne([
-            "type": .dizi([yazi("object"), yazi("null")]),
+        ]))
+        let phrasal = yaDaNull(nesne([
+            "type": yazi("object"),
             "properties": nesne(["ayrilabilir": nesne(["type": yazi("boolean")]),
                                  "kaliplar": nesne(["type": yazi("array"), "items": metin])]),
             "required": gerekli(["ayrilabilir", "kaliplar"]),
             "additionalProperties": .mantik(false),
-        ])
+        ]))
         return nesne([
             "type": yazi("object"),
             "properties": nesne([
                 "anlam": metin,
                 "aha": metin,
-                "sayilabilirlik": nesne([
-                    "type": .dizi([yazi("string"), yazi("null")]),
-                    "enum": .dizi([yazi("c"), yazi("u"), yazi("cu"), .bos]),
-                ]),
+                "sayilabilirlik": yaDaNull(nesne([
+                    "type": yazi("string"), "enum": .dizi([yazi("c"), yazi("u"), yazi("cu")]),
+                ])),
                 "okunus": metin,
-                "okunus2": nesne(["type": .dizi([yazi("string"), yazi("null")])]),
-                "cogul": nesne(["type": .dizi([yazi("string"), yazi("null")])]),
+                "okunus2": yaDaNull(metin),
+                "cogul": yaDaNull(metin),
                 "fiilBicimleri": nesne(["type": yazi("array"), "items": metin]),
                 "duzensiz": nesne(["type": yazi("boolean")]),
                 "parcalar": nesne(["type": yazi("array"), "items": parca]),
                 "aile": nesne(["type": yazi("array"), "items": metin]),
                 "ornek": ornek,
                 "phrasal": phrasal,
-                "yanlisDost": nesne(["type": .dizi([yazi("string"), yazi("null")])]),
+                "yanlisDost": yaDaNull(metin),
             ]),
             "required": gerekli(["anlam", "aha", "okunus", "okunus2", "sayilabilirlik", "cogul", "fiilBicimleri",
                                   "duzensiz", "phrasal", "parcalar", "aile", "ornek", "yanlisDost"]),
