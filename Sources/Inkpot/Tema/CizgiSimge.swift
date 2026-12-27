@@ -140,6 +140,7 @@ struct CizgiSekli: Shape {
     }
 }
 
+@MainActor
 extension Label where Title == Text, Icon == CizgiSimge {
     /// Taslağın çizgi simgesiyle etiket.
     init(_ ad: String, cizgi: CizgiSimgesi, boyut: CGFloat = 18) {
