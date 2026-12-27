@@ -525,4 +525,24 @@ private let bozukOlculer: [CGSize] = [
         #expect(pulBasligi(0) == "Albümün ilk puluna hazır")
         #expect(pulBasligi(-3) == pulBasligi(0))
     }
+
+    /// Başlık dolu duvarla çelişmez: damga yokken sayı duvarınkidir.
+    @Test func baslikDuvarlaCelismez() {
+        #expect(pulBasligi(birikmis: 0, toplam: 0) == "Albümün ilk puluna hazır")
+        #expect(pulBasligi(birikmis: 0, toplam: 1) == "İlk pulun albümde")
+        #expect(pulBasligi(birikmis: 0, toplam: 2) == "Albümünde 2 pul var")
+        #expect(pulBasligi(birikmis: 0, toplam: 1234) == "Albümünde 1.234 pul var")
+        #expect(pulBasligi(birikmis: 1, toplam: 1) == "İlk pulun albümde")
+        #expect(pulBasligi(birikmis: 1, toplam: 25) == "İlk pulun damgalandı")
+        #expect(pulBasligi(birikmis: 214, toplam: 300) == "214 pul birikti")
+        #expect(pulBasligi(birikmis: -3, toplam: -1) == "Albümün ilk puluna hazır")
+        #expect(pulBasligi(birikmis: 5, toplam: 0) == "5 pul birikti")
+    }
+
+    @Test func altBaslik() {
+        #expect(pulAltBasligi(birikmis: 0, toplam: 12) == "Öğrendiğin kelimenin puluna damga vurulur.")
+        for (b, t) in [(0, 0), (1, 1), (214, 300)] {
+            #expect(pulAltBasligi(birikmis: b, toplam: t) == "Öğrendiğin kelime damgasını yer, albümüne yapışır.")
+        }
+    }
 }

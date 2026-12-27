@@ -198,6 +198,8 @@ struct OkunanVurgusu: View {
 struct SozcukResmi: View {
     let parca: OkumaParcasi
     let bicim: OkuMetniBicimi.Resim
+    /// Köşeli resmin kâğıdı; nil: krem.
+    var kagit: Color? = nil
     let fare: OkumaFaresi
     let tikla: () -> Void
     @State private var geldi = false
@@ -233,7 +235,7 @@ struct SozcukResmi: View {
             SVGResmi(parca.resim, boyut: boyut, yerTutucu: false)
         case .daire, .kare, .yok:
             SVGResmi(parca.resim, boyut: boyut, cerceve: false, yerTutucu: false, sekil: bicim.sekil,
-                     bitti: { geldi = $0 })
+                     kagit: kagit, bitti: { geldi = $0 })
                 .background {
                     if geldi {
                         bicim.sekil.sekil(pay: bicim.cerceve)

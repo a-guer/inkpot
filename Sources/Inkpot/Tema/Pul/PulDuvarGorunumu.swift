@@ -1,0 +1,117 @@
+#if os(macOS)
+import InkpotCore
+import SwiftUI
+
+/// Okuma sayfasının sağındaki pul duvarı: resmi olan bütün kelimeler, en yenisi önde. Pula tıklayınca kelimenin kartı
+/// duvarın üstünde açılır. Az pul varken kalan yerler albümün boş yuvalarıdır; çok pulda duvar kayar.
+struct PulDuvarGorunumu: View {
+    let durum: UygulamaDurumu
+    let alan: CGSize
+    let acik: KelimeAnahtari?
+    let ac: (KelimeAnahtari) -> Void
+    @State private var defter = PulDefteri()
+
+    init(durum: UygulamaDurumu, alan: CGSize, acik: KelimeAnahtari?, ac: @escaping (KelimeAnahtari) -> Void) {
+        self.durum = durum
+        self.alan = alan
+        self.acik = acik
+        self.ac = ac
+    }
+
+    var body: some View {
+        let pullar = defter.guncel(durum).pullar
+        let duvar = PulDuvari(alan: alan, adet: pullar.count)
+        let kalip = PulKalibi(olcu: duvar.pul)
+        let boy = max(duvar.toplamYukseklik, alan.height)
+        ScrollView {
+            ZStack(alignment: .topLeading) {
+                if !duvar.bosYuvalar.isEmpty {
+                    PulBosYerler(kalip: kalip, yerler: duvar.bosYuvalar.map { duvar.cerceve($0).origin },
+                                 renk: Tema.Renk.zeminYazi)
+                        .frame(width: alan.width, height: boy)
+                }
+                izgara(pullar, duvar, kalip)
+            }
+            .frame(maxWidth: .infinity, minHeight: boy, alignment: .topLeading)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicators(.never)
+        .overlay {
+            if pullar.isEmpty { bosNotu }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Pul albümü"))
+    }
+
+    private func izgara(_ pullar: [PulOgesi], _ duvar: PulDuvari, _ kalip: PulKalibi) -> some View {
+        let sutun = GridItem(.fixed(duvar.pul.width), spacing: duvar.aralikX, alignment: .topLeading)
+        return LazyVGrid(columns: Array(repeating: sutun, count: duvar.sutun), alignment: .leading,
+                         spacing: duvar.aralikY) {
+            ForEach(pullar) { pul in
+                PulDugmesi(kalip: kalip, pul: pul, secili: acik == pul.id, ac: { ac(pul.id) })
+            }
+        }
+        .padding(.top, PulDuvari.ustPay)
+        .padding(.bottom, PulDuvari.altPay)
+        .padding(.leading, duvar.cerceve(0).minX)
+    }
+
+    /// Hiç pul yokken boş yuvaların üstündeki sakin not.
+    private var bosNotu: some View {
+        Text("Resmi çizilen her kelime buraya pul olarak yapışır.")
+            .font(Tema.Yazi.arayuz(15, .medium))
+            .foregroundStyle(Tema.Renk.zeminYazi)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: 240)
+            .padding(.horizontal, 22)
+            .padding(.vertical, 16)
+            .background(Tema.Renk.zemin, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Tema.Renk.zeminYazi.opacity(0.22), lineWidth: 1)
+            }
+            .allowsHitTesting(false)
+    }
+}
+
+/// Duvardaki pul: tıklayınca kart. Üstüne gelince pul hafifçe kalkar ("Hareketi azalt"ta yalnız parlar).
+private struct PulDugmesi: View {
+    let kalip: PulKalibi
+    let pul: PulOgesi
+    let secili: Bool
+    let ac: () -> Void
+
+    var body: some View {
+        Button(action: ac) {
+            PulPulu(kalip: kalip, oge: pul)
+        }
+        .buttonStyle(PulKalkisi())
+        .accessibilityLabel(Text(verbatim: pul.damgali ? "\(pul.id.lemma), damgalı" : pul.id.lemma))
+        .accessibilityHint(Text("Kelime kartını açar"))
+        .accessibilityAddTraits(secili ? .isSelected : [])
+    }
+}
+
+private struct PulKalkisi: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Govde(etiket: configuration.label, basili: configuration.isPressed)
+    }
+
+    private struct Govde: View {
+        let etiket: ButtonStyleConfiguration.Label
+        let basili: Bool
+        @State private var uzerinde = false
+        @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
+
+        var body: some View {
+            etiket
+                .contentShape(Rectangle())
+                .brightness(basili ? -0.05 : (uzerinde && hareketiAzalt ? 0.03 : 0))
+                .scaleEffect(hareketiAzalt ? 1 : (basili ? 0.98 : (uzerinde ? 1.03 : 1)))
+                .onHover { uzerinde = $0 }
+                .animation(Tema.Hareket.dokunus, value: uzerinde)
+                .animation(Tema.Hareket.dokunus, value: basili)
+        }
+    }
+}
+#endif
