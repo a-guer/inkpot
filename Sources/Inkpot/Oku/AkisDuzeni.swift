@@ -17,7 +17,18 @@ struct AkisResmiAnahtari: LayoutValueKey {
     static let defaultValue: AkisResmi? = nil
 }
 
+/// Öğenin iki yanındaki ek boşluk (seçili sözcük) ve resminin ek uzaklığı.
+struct AkisPayi: Equatable, Sendable {
+    var yan: CGFloat = 0
+    var ust: CGFloat = 0
+}
+
+struct AkisPayiAnahtari: LayoutValueKey {
+    static let defaultValue = AkisPayi()
+}
+
 extension View {
+    func akisPayi(_ pay: AkisPayi) -> some View { layoutValue(key: AkisPayiAnahtari.self, value: pay) }
     func akisTuru(_ tur: AkisTuru) -> some View { layoutValue(key: AkisTuruAnahtari.self, value: tur) }
     func akisResmi(oge: Int, boyut: CGFloat) -> some View {
         layoutValue(key: AkisResmiAnahtari.self, value: AkisResmi(oge: oge, boyut: boyut))
@@ -102,6 +113,9 @@ struct AkisDuzeni: Layout {
         func satirUstu(_ s: Int) -> CGFloat { y.satirUstleri.indices.contains(s) ? y.satirUstleri[s] : 0 }
         func sol(_ s: Int) -> CGFloat { bounds.minX + (ortala ? y.ortaKayma(satir: s, alan: bounds.width) : 0) }
 
+        let paylar: [AkisPayi] = cache.akisAltlari.map { subviews[$0][AkisPayiAnahtari.self] }
+        let kaymalar = yanPayKaymalari(y.konumlar, paylar: paylar.map(\.yan))
+
         for (i, altSira) in cache.akisAltlari.enumerated() {
             let alt = subviews[altSira]
             let k = y.konumlar[i]
@@ -112,7 +126,7 @@ struct AkisDuzeni: Layout {
                 continue
             }
             let ust = bounds.minY + satirUstu(k.satir) + (L - boyut.height) / 2
-            alt.place(at: CGPoint(x: sol(k.satir) + k.x, y: ust), anchor: .topLeading, proposal: ProposedViewSize(boyut))
+            alt.place(at: CGPoint(x: sol(k.satir) + k.x + kaymalar[i], y: ust), anchor: .topLeading, proposal: ProposedViewSize(boyut))
         }
 
         // Resim: alt kenarı sözcüğün yazı kutusunun üstünde (`resimAltKenari`), sözcüğe ortalı + kayma.
@@ -125,9 +139,10 @@ struct AkisDuzeni: Layout {
                 continue
             }
             let kutuUstu = bounds.minY + satirUstu(k.satir) + (L - cache.yukseklikler[oge]) / 2
-            let merkez = sol(k.satir) + k.x + cache.genislikler[oge] / 2 + r.kayma
-            alt.place(at: CGPoint(x: merkez, y: kutuUstu + olcu.resimAltKenari), anchor: .bottom,
-                      proposal: ProposedViewSize(width: r.boyut, height: r.boyut))
+            let merkez = sol(k.satir) + k.x + kaymalar[oge] + cache.genislikler[oge] / 2 + r.kayma
+            let boyut = olcu.yukseltilmisResim(r.boyut, ust: paylar[oge].ust)
+            alt.place(at: CGPoint(x: merkez, y: kutuUstu + olcu.resimAltKenari - paylar[oge].ust), anchor: .bottom,
+                      proposal: ProposedViewSize(width: boyut, height: boyut))
         }
     }
 }

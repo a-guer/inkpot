@@ -151,8 +151,22 @@ enum Tema {
         /// Halkanın dolgusu: iki türlüde çapraz ikiye bölünmüş mavi / kehribar (sol üst mavi), ötekilerde tek renk.
         static func halkaDolgusu(_ r: HalkaRengi, acikKart: Bool = false) -> AnyShapeStyle {
             guard r == .ikili else { return AnyShapeStyle(halkaTonu(r, acikKart: acikKart)) }
-            let mavi = halkaTonu(.sayilabilir, acikKart: acikKart), kehribar = halkaTonu(.sayilamaz, acikKart: acikKart)
-            return AnyShapeStyle(LinearGradient(
+            return ikiYarim(halkaTonu(.sayilabilir, acikKart: acikKart), halkaTonu(.sayilamaz, acikKart: acikKart))
+        }
+        /// Metindeki resmin halkası. Afiş'te açık görünümde afişin kendi canlı rengi (halka yazı değildir, koyulaşması
+        /// gerekmez); öbür temalarda `halkaDolgusu`.
+        static func resimHalkasi(_ r: HalkaRengi) -> AnyShapeStyle {
+            guard tema == .afis, r != .notr else { return halkaDolgusu(r) }
+            func canli(_ r: HalkaRengi, _ koyu: RenkCifti) -> Color { ikili(AfisRenkleri.renkler(r).zemin.acik, koyu.koyu) }
+            switch r {
+            case .ikili: return ikiYarim(canli(.sayilabilir, palet.sayilabilir), canli(.sayilamaz, palet.sayilamaz))
+            case .sayilamaz: return AnyShapeStyle(canli(r, palet.sayilamaz))
+            case .duzensiz: return AnyShapeStyle(canli(r, palet.duzensiz))
+            case .sayilabilir, .notr: return AnyShapeStyle(canli(.sayilabilir, palet.sayilabilir))
+            }
+        }
+        private static func ikiYarim(_ mavi: Color, _ kehribar: Color) -> AnyShapeStyle {
+            AnyShapeStyle(LinearGradient(
                 stops: [.init(color: mavi, location: 0), .init(color: mavi, location: 0.5),
                         .init(color: kehribar, location: 0.5), .init(color: kehribar, location: 1)],
                 startPoint: .topLeading, endPoint: .bottomTrailing))

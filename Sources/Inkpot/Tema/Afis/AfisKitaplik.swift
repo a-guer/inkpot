@@ -56,7 +56,7 @@ private struct AfisMetinKutusu: View {
 
     var body: some View {
         let y = afisKutuIci(boyut: boyut, yuzdeEni: AfisYazi.devEni(yuzde ?? "%93"),
-                            yaziDairedeOkunur: renk.yaziDairedeOkunur)
+                            yaziDairedeOkunur: renk.yaziDairedeOkunur, surumlu: oge.kolayVar)
         ZStack(alignment: .topLeading) {
             KitaplikOgeDugmesi(oge) { icerik(y) }
                 .buttonStyle(AfisAlanBicimi())
@@ -106,18 +106,24 @@ private struct AfisMetinKutusu: View {
                 .minimumScaleFactor(0.75)
                 .multilineTextAlignment(.leading)
                 .environment(\.locale, ingilizceYerel)
-            Text(verbatim: kaynak)
-                .font(AfisYazi.metin(15, 600))
-                .monospacedDigit()
-                .lineLimit(1)
+            // Taslaktaki gibi tarihsiz. E-kitabın bölümleri çözülürken yüzdenin notu da burada; sığmazsa hiç görünmez.
+            ViewThatFits(in: .horizontal) {
+                if oge.yuzde != nil, let not = oge.yuzdeNotu {
+                    kaynak("\(kaynakAdi) · \(not)").fixedSize()
+                }
+                kaynak(kaynakAdi).minimumScaleFactor(0.8)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// E-kitabın bölümleri çözülürken yüzdenin notu da burada.
-    private var kaynak: String {
-        guard oge.yuzde != nil, let not = oge.yuzdeNotu else { return oge.kaynakSatiri }
-        return "\(oge.kaynakSatiri) · \(not)"
+    private var kaynakAdi: String { kaynakSatiri(oge.metin, tarihli: false) }
+
+    private func kaynak(_ metin: String) -> some View {
+        Text(verbatim: metin)
+            .font(AfisYazi.metin(15, 600))
+            .monospacedDigit()
+            .lineLimit(1)
     }
 }
 
@@ -325,11 +331,9 @@ private struct AfisBosAfis: View {
             Tema.Renk.cift(renk.zemin)
             Path(ellipseIn: CGRect(x: boyut.width * 0.22, y: -cap * 0.12, width: cap, height: cap))
                 .fill(Tema.Renk.cift(renk.daire))
-            Image(systemName: "books.vertical")
-                .font(.system(size: cap * 0.32, weight: .bold))
+            AfisSimgesi(ad: .kitaplik, boyut: cap * 0.5)
                 .foregroundStyle(AfisRengi.siyah)
                 .position(x: boyut.width * 0.22 + cap * 0.40, y: cap * 0.38)
-                .accessibilityHidden(true)
             if yazili { yazi }
         }
         .frame(width: boyut.width, height: boyut.height)
@@ -338,10 +342,15 @@ private struct AfisBosAfis: View {
 
     private var yazi: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Rafların\nseni bekliyor")
-                .font(AfisYazi.dev(punto))
-                .tracking(AfisYazi.devAralik * punto)
-                .fixedSize()
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(["Rafların", "seni bekliyor"], id: \.self) { satir in
+                    Text(verbatim: satir)
+                        .font(AfisYazi.dev(punto))
+                        .tracking(AfisYazi.devAralik * punto)
+                        .fixedSize()
+                        .frame(height: punto)
+                }
+            }
             Text("Getirdiğin her metin burada bir afiş olur ve kaldığın yerden açılır.")
                 .font(AfisYazi.metin(16, 550))
                 .fixedSize(horizontal: false, vertical: true)

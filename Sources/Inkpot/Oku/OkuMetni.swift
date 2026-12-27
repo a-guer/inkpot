@@ -37,8 +37,16 @@ struct OkuMetniBicimi: Equatable {
         var kose: CGFloat = 6
         /// Zeminin sözcüğün iki yanına taşması (satırı kaydırmaz).
         var pay: CGFloat = 3
-        /// Zeminin üstten ve alttan bu kadar daha taşması.
-        var dikeyPay: CGFloat = 0
+        /// Satırda sözcüğün iki yanında açılan yer, satır kırılırken hesaba katılır (0: satır kaymaz).
+        var yer: CGFloat = 0
+        /// `yer` gibi, ama satırlar yeniden kırılmaz: aynı satırdaki sonraki sözcükler sağa kayar, metin en çok bunun iki
+        /// katı kadar `enGenis`i aşar.
+        var bosluk: CGFloat = 0
+        /// Zeminin her zamanki yüksekliğine (fare vurgusunun kutusu) ek: üstte ve altta.
+        var ust: CGFloat = 0
+        var alt: CGFloat = 0
+        /// Seçili sözcüğün resmi için `resimUst`; nil: ötekilerle aynı.
+        var resimUst: CGFloat? = nil
         /// Seçiliyken sözcüğün alt çizgisi de kalır (`OkuMetniBicimi.altCizgi`).
         var altCizgi = false
     }
@@ -59,12 +67,16 @@ struct OkuMetniBicimi: Equatable {
     /// Yazı rengi; nil: `Tema.Renk.murekkep`.
     var renk: Color? = nil
     var resim: Resim = .daire()
-    /// Köşeli (`.kare`) resmin arkasındaki kâğıt; nil: çizimlerin krem kâğıdı.
+    /// Çerçeveli (`.kare`, halkalı `.daire`) resmin arkasındaki kâğıt; nil: çizimlerin krem kâğıdı.
     var resimKagidi: Color? = nil
     /// Resim ile sözcük arasına eklenen boşluk, 23 pt yazıda (`OkumaOlculeri.resimBoslugu`).
     var resimBoslugu: CGFloat = 0
     /// Tanınan kelimede resmin küçülme payı (`OkumaOlculeri.resimKuculmesi`).
     var resimKuculmesi: Double = 1
+    /// Resmin sözcükten ek uzaklığı (pt, yazıyla büyümez); üst satıra değecekse resim o kadar küçülür.
+    var resimUst: CGFloat = 0
+    /// Çerçeveli resmin yumuşak gölgesi.
+    var resimGolgesi = true
     /// Resimli sözcüğün altında kendi renginde çizgi (kalınlık); nil: yok.
     var altCizgi: CGFloat? = nil
     var secili: Secili? = nil
@@ -186,6 +198,7 @@ private struct OkuAkisi: View {
             v.kaynak == o.icerik.kimlik ? cumleVurgusu(ic.ogeler, parcalar: ic.parcalar, aralik: v.aralik) : nil
         } ?? []
         let secili = o.kartYanda ? o.seciliParca?.id : nil
+        let kayanSecili: Int? = (bicim.secili?.bosluk ?? 0) > 0 ? secili : nil
         let resimliler: [ResimliOge] = bicim.resim == .yok ? [] : ic.ogeler.indices.compactMap { i in
             guard let p = ic.ogeler[i].parca, ic.parcalar.indices.contains(p),
                   let b = SozcukGorunumu.resimBoyutu(ic.parcalar[p], olcu) else { return nil }
@@ -198,10 +211,12 @@ private struct OkuAkisi: View {
                             cumlede: vurguOgeleri.contains(i), secili: secili)
                     .bitenSatir(oge.tur == .sozcuk || oge.tur == .noktalama ? bicim.satirSonu : nil)
                     .akisTuru(oge.tur)
+                    .akisPayi(pay(oge, ic, secili: secili))
             }
             // Resimler akıştan sonra: düzen onları sözcüklerin üstüne koyar, kelimeleri itmez.
             ForEach(resimliler, id: \.parca.id) { r in
-                SozcukResmi(parca: r.parca, bicim: bicim.resim, kagit: bicim.resimKagidi, fare: model.fare,
+                SozcukResmi(parca: r.parca, bicim: bicim.resim, kagit: bicim.resimKagidi,
+                            golge: bicim.resimGolgesi, fare: model.fare,
                             tikla: { o.kartAc(r.parca) })
                     // Resim satırıyla birlikte: altındaki yazı kutusunun payı kadar erken.
                     .bitenSatir(bicim.satirSonu.map { $0 + olcu.kutu - olcu.resimAltKenari })
@@ -215,8 +230,16 @@ private struct OkuAkisi: View {
         // Durum değişince (ör. bakılan kelime yeniden büyür) resim boyutu yay ile değişir; sözcükler
         // yerinde kalır. "Hareketi azalt"ta solma.
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: o.durum.ogrenmeSurumu)
+        // Seçili sözcüğün yanına boşluk açan biçimde satırın kayması.
+        .animation(hareketiAzalt ? nil : Tema.Hareket.solma, value: kayanSecili)
         .environment(\.locale, ingilizceYerel)
         .environment(\.okumaOlculeri, olcu)
+    }
+
+    private func pay(_ oge: AkisOgesi, _ ic: Icerik, secili: Int?) -> AkisPayi {
+        guard let secili, let s = bicim.secili, let i = oge.parca, ic.parcalar.indices.contains(i),
+              ic.parcalar[i].id == secili else { return AkisPayi(ust: bicim.resimUst) }
+        return AkisPayi(yan: s.bosluk, ust: s.resimUst ?? bicim.resimUst)
     }
 
     @ViewBuilder

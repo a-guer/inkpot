@@ -80,7 +80,7 @@ private struct AfisKartAfisi: View {
         let yer = CGRect(x: 20, y: 20, width: boyut.width - 40, height: max(p.y.kelime.minY - 20 - 14, 120))
         return AfisKartKagidi(k: k, dar: boyut.width < 560)
             .frame(width: yer.width, height: yer.height)
-            .background(Tema.Renk.sayfa)
+            .background(Tema.Renk.sayfa, ignoresSafeAreaEdges: [])
             .afisYeri(yer)
     }
 }
@@ -168,7 +168,7 @@ private struct AfisAnlamSatiri: View {
         if let kart = k.kart {
             // Sığıyorsa taslaktaki tek satır; uzun anlamda IPA altına iner.
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 16) {
+                HStack(spacing: 16) {
                     anlam(kart.anlam, p.y.anlamPuntosu).fixedSize()
                     okunus(p.y.anlamPuntosu * 0.625).fixedSize()
                 }
@@ -252,8 +252,9 @@ private struct AfisKartSeridi: View {
     private var parcalar: some View {
         let t = k.tuglalar
         let enler: [CGFloat] = t.map { AfisSeritYazisi.en($0.metin, $0.anlam) }
-        let serit = afisSeridi(boyut: CGSize(width: parcaEni, height: boyut.height), metinEnleri: enler)
-        return AfisSeritDizisi(serit: serit, yukseklik: boyut.height, artili: true) { i in
+        let serit = afisSeridi(boyut: CGSize(width: parcaEni, height: boyut.height), metinEnleri: enler,
+                               afisEni: boyut.width)
+        return AfisSeritDizisi(serit: serit, yukseklik: boyut.height) { i in
             parca(t[i], serit)
         }
         .accessibilityElement(children: .contain)
@@ -263,6 +264,8 @@ private struct AfisKartSeridi: View {
     private func parca(_ t: Tugla, _ serit: AfisSeridi) -> some View {
         HStack(spacing: 12) {
             KartParcaSimgesi(k: k, tugla: t, boyut: serit.resim.rounded(), sekil: .daire, kagit: AfisRengi.beyaz)
+                // Taslaktaki gibi beyaz daire çizimden biraz küçüktür: küçük simge dairesini doldurur.
+                .clipShape(Circle().inset(by: (serit.resim * 0.08).rounded()))
                 .environment(\.colorScheme, .light)
                 .environment(\.okumaResmi, false)
             AfisSeritMetni(ust: t.metin, alt: t.anlam, punto: serit.sozcukPuntosu)
@@ -297,7 +300,7 @@ private struct AfisKartSeridi: View {
         HStack(spacing: 26) {
             ForEach(0..<2, id: \.self) { _ in
                 HStack(spacing: 12) {
-                    Circle().fill(AfisRengi.beyaz.opacity(0.16)).frame(width: 84, height: 84)
+                    Circle().fill(AfisRengi.beyaz.opacity(0.16)).frame(width: 70, height: 70).padding(7)
                     Rectangle().fill(AfisRengi.beyaz.opacity(0.16)).frame(width: 64, height: 18)
                 }
             }

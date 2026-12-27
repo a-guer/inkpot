@@ -243,6 +243,24 @@ func akisYerlestir(genislikler: [CGFloat], turler: [AkisTuru], enGenis: CGFloat,
                          satirGenislikleri: satirGenislikleri)
 }
 
+/// Öğelerin yatay kayması: payı olan öğe (seçili sözcük) iki yanında `paylar[i]` kadar boşluk açar, aynı satırda ondan
+/// sonrakiler sağa kayar. Satır kırılması değişmez.
+func yanPayKaymalari(_ konumlar: [AkisYerlesimi.Konum], paylar: [CGFloat]) -> [CGFloat] {
+    precondition(konumlar.count == paylar.count)
+    var sonuc = Array(repeating: CGFloat(0), count: konumlar.count)
+    var satir = -1
+    var birikim: CGFloat = 0
+    for i in konumlar.indices where konumlar[i].gorunur {
+        if konumlar[i].satir != satir {
+            satir = konumlar[i].satir
+            birikim = 0
+        }
+        sonuc[i] = birikim + paylar[i]
+        birikim += 2 * paylar[i]
+    }
+    return sonuc
+}
+
 // MARK: - Resimler
 
 /// Bir resmin isteği: sözcüğün satırı, sözcüğün yatay merkezi ve resmin istenen boyutu.
@@ -447,5 +465,10 @@ struct OkumaOlculeri: Equatable, Sendable {
 
     /// Resmin üst kenarı ile üst satırın yazı kutusunun alt kenarı arasındaki boşluk.
     func ustSatiraPay(resim: CGFloat) -> CGFloat { satirYuksekligi - kutu + altBosluk - resim + resimAltKenari }
+
+    /// Sözcükten `ust` kadar uzaklaştırılan resmin boyutu: üst satıra değecek kısmı kadar küçülür.
+    func yukseltilmisResim(_ boyut: CGFloat, ust: CGFloat) -> CGFloat {
+        max(0, boyut - max(0, ust - max(0, ustSatiraPay(resim: boyut))))
+    }
 }
 #endif

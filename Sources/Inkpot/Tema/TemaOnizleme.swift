@@ -156,9 +156,14 @@ struct TemaOnizleme: View {
         HStack(spacing: 0) {
             Tema.Renk.sabit(0x0F1216).frame(width: en * 0.08)
             ZStack(alignment: .topLeading) {
-                Tema.Renk.sabit(koyu ? 0x1F4FB0 : 0x2F6BE4)
-                kelime(17, "bicycle").foregroundStyle(.white).offset(x: 9, y: 9)
-                nokta(.white, 52).offset(x: en * 0.17, y: boy * 0.42)
+                // Taslaktaki afiş: taşan açık daire, resim, altta dev kelime ve siyah şerit.
+                Tema.Renk.sabit(koyu ? 0x2A66F0 : 0x2B6BFF)
+                Circle().fill(Tema.Renk.sabit(koyu ? 0x8FB6F2 : 0x9CC3FF))
+                    .frame(width: boy * 0.72, height: boy * 0.72)
+                    .offset(x: en * 0.13, y: -boy * 0.08)
+                nokta(.white, boy * 0.44).offset(x: en * 0.21, y: boy * 0.08)
+                kelime(16, "bicycle").tracking(-0.7).foregroundStyle(.white).offset(x: 7, y: boy * 0.57)
+                Tema.Renk.sabit(0x0F1216).frame(height: boy * 0.16).offset(y: boy * 0.84)
             }
             .frame(width: en * 0.48)
             .clipped()

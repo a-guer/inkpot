@@ -191,7 +191,7 @@ private struct AksamSayfa: View {
         OkuMetniBicimi(satirKati: 78.0 / 23.0, paragrafKati: 0.17, enGenis: 760, agirlik: 375, renk: AksamTon.metin,
                        resim: .daire(halka: 2.5),
                        secili: OkuMetniBicimi.Secili(zemin: AksamTon.sari.opacity(0.24), kose: 9, pay: 4,
-                                                            dikeyPay: 3),
+                                                            ust: 3, alt: 3),
                        satirSonu: 16)
     }
 }
