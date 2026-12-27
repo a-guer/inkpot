@@ -1,5 +1,6 @@
 #if os(macOS)
 import Foundation
+import Observation
 import Testing
 import InkpotCore
 @testable import Inkpot
@@ -96,6 +97,24 @@ private final class KayitMotoru: KonusmaMotoru {
         s.sayfayiOku(sayfa, baslangic: bas)
         #expect(m.konusmalar.last?.sesKimligi == "en.basit")
         #expect(m.konusmalar.last?.hiz == 0.5)
+    }
+
+    /// Okunan sözcük değişince yalnız `okunan`ı izleyen uyanır; düğmenin baktığı durum kıpırdamaz.
+    @Test func okunanSozcukDurumuUyandirmaz() {
+        final class Sayac: @unchecked Sendable { var n = 0 }
+        let (s, m) = kur([basit])
+        s.sayfayiOku(sayfa, baslangic: 0)
+        #expect(s.dinlemeDurumu == .okunuyor)
+        let durum = Sayac(), sozcuk = Sayac()
+        withObservationTracking { _ = s.dinlemeDurumu } onChange: { durum.n += 1 }
+        withObservationTracking { _ = s.okunan } onChange: { sozcuk.n += 1 }
+        m.oku("regenjas")
+        #expect(s.okunan == sira("regenjas") && s.okunan == s.dinleme.okunan)
+        #expect(durum.n == 0 && sozcuk.n == 1)
+        s.duraklat()
+        #expect(s.dinlemeDurumu == .duraklatildi && durum.n == 1)
+        s.durdur()
+        #expect(s.okunan == nil && s.dinlemeDurumu == .durgun)
     }
 
     /// Başlıktan ibaret sayfa (gövde başı = belirteç sayısı): sessizce hiçbir şey olmaz.

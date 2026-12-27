@@ -8,10 +8,15 @@ struct PulDuvarGorunumu: View {
     let durum: UygulamaDurumu
     let alan: CGSize
     let acik: KelimeAnahtari?
+    /// Açık kartın duvarın üstünde kapladığı yer (alanın koordinatında); kart kapalıyken nil.
+    let kart: CGRect?
     let ac: (KelimeAnahtari) -> Void
     @State private var defter = PulDefteri()
+    @State private var kaydirma: CGFloat = 0
 
-    init(durum: UygulamaDurumu, alan: CGSize, acik: KelimeAnahtari?, ac: @escaping (KelimeAnahtari) -> Void) {
+    init(durum: UygulamaDurumu, alan: CGSize, acik: KelimeAnahtari?, kart: CGRect?,
+         ac: @escaping (KelimeAnahtari) -> Void) {
+        self.kart = kart
         self.durum = durum
         self.alan = alan
         self.acik = acik
@@ -23,6 +28,7 @@ struct PulDuvarGorunumu: View {
         let duvar = PulDuvari(alan: alan, adet: pullar.count)
         let kalip = PulKalibi(olcu: duvar.pul)
         let boy = duvar.icerikYuksekligi
+        let gizli = Set(kart.map { duvar.gizlenen($0.offsetBy(dx: 0, dy: kaydirma)) } ?? [])
         ScrollView {
             ZStack(alignment: .topLeading) {
                 if !duvar.bosYuvalar.isEmpty {
@@ -30,13 +36,19 @@ struct PulDuvarGorunumu: View {
                                  renk: Tema.Renk.zeminYazi)
                         .frame(width: alan.width, height: boy)
                 }
-                izgara(pullar, duvar, kalip)
+                izgara(pullar, duvar, kalip, gizli)
             }
             .frame(maxWidth: .infinity, minHeight: boy, alignment: .topLeading)
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollIndicators(.never)
         .scrollTargetBehavior(PulSatirDuragi(duvar: duvar))
+        // Sıra sıra izlenir (duvar zaten sıra başında durur): kayarken her karede yeniden çizilmez.
+        .onScrollGeometryChange(for: CGFloat.self) { [duvar] g in
+            duvar.kaydirmaYeri(g.contentOffset.y + g.contentInsets.top)
+        } action: { _, yeni in
+            kaydirma = yeni
+        }
         // Duvar bütün sıralarla biter: sonraki sıranın dişleri altta görünmez.
         .frame(height: duvar.gorunenYukseklik)
         .frame(height: alan.height, alignment: .top)
@@ -47,12 +59,16 @@ struct PulDuvarGorunumu: View {
         .accessibilityLabel(Text("Pul albümü"))
     }
 
-    private func izgara(_ pullar: [PulOgesi], _ duvar: PulDuvari, _ kalip: PulKalibi) -> some View {
+    private func izgara(_ pullar: [PulOgesi], _ duvar: PulDuvari, _ kalip: PulKalibi,
+                        _ gizli: Set<Int>) -> some View {
         let sutun = GridItem(.fixed(duvar.pul.width), spacing: duvar.aralikX, alignment: .topLeading)
         return LazyVGrid(columns: Array(repeating: sutun, count: duvar.sutun), alignment: .leading,
                          spacing: duvar.aralikY) {
-            ForEach(pullar) { pul in
+            ForEach(Array(pullar.enumerated()), id: \.element.id) { sira, pul in
                 PulDugmesi(kalip: kalip, pul: pul, secili: acik == pul.id, ac: { ac(pul.id) })
+                    // Kartın altında kalan pula klavye ve VoiceOver gitmez.
+                    .disabled(gizli.contains(sira))
+                    .accessibilityHidden(gizli.contains(sira))
             }
         }
         .padding(.top, PulDuvari.ustPay)

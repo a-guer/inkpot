@@ -96,6 +96,17 @@ public struct SahneKonumu: Equatable, Sendable {
         bekleyen = nil
     }
 
+    /// "Bütün sayfa"dan dönüş: panelde sayfanın `bas`…`son` kısmı (0…1) görünüyor. Şimdiki cümle orada başlıyorsa kalır;
+    /// değilse görünen kısmın başındaki cümleye gider ve true döner. `sayi`: sayfanın belirteç sayısı.
+    @discardableResult
+    public mutating func gorunenYereGit(bas: Double, son: Double, sayi: Int) -> Bool {
+        guard let c = cumle, bas.isFinite, son.isFinite, sayi > 0 else { return false }
+        // Panelin yeri yükseklikten, cümleninki belirteçten: küçük fark cümleyi değiştirmesin.
+        let pay = 0.02, yer = OkumaYeri.oran(belirtec: sira == 0 ? 0 : c.aralik.lowerBound, sayi: sayi)
+        guard yer < bas - pay || yer > son + pay else { return false }
+        return belirteceGit(OkumaYeri.belirtec(oran: bas, sayi: sayi) ?? 0)
+    }
+
     /// `belirtec`'i içeren cümleye gider (`sahneCumleSirasi`); dinleme okunan sözcükle, "Bütün sayfa" dokunulan
     /// kelimeyle çağırır. Cümle değiştiyse true; geçersiz belirteçte ya da aynı cümlede false ve hiçbir şey değişmez.
     @discardableResult

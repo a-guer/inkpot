@@ -14,6 +14,8 @@ struct SahneOku: TemaOkuDuzeni {
     /// Son gezinmenin yönü: yeni cümlenin hangi yandan geleceği.
     @State private var yon = 1
     @State private var butunSayfa = false
+    /// "Bütün sayfa"da kaydırılan yerin cümlesi: panel kapanınca sahne oradan sürer.
+    @State private var panelKonumu: SahneKonumu?
     /// Kartın ayrıntı paneli (geniş pencerede). Ekran görüntüsünde "Daha fazla" açık istenmişse açık başlar.
     @State private var ayrinti = KelimeKarti.fazlaBaslar
     @State private var olcum = SahneOlcum()
@@ -30,7 +32,7 @@ struct SahneOku: TemaOkuDuzeni {
         }
         .okuYatayOk(o) { fark in butunSayfa ? false : git(fark) }
         .onChange(of: kaynak, initial: true) { tazele() }
-        .onChange(of: o.okunan) { _, yeni in okunaniIzle(yeni) }
+        .background { SahneOkunanIzleyici(o: o, degisti: { okunaniIzle($0) }) }
         .onChange(of: o.seciliParca?.id) { _, yeni in secileneGit(yeni) }
         .onChange(of: yer, initial: true) { yeriBildir() }
         .onAppear { SahneKitaplik.sonMetin = o.metin.id }
@@ -50,7 +52,7 @@ struct SahneOku: TemaOkuDuzeni {
                 .okuBosTiklama(o)
                 .accessibilityHidden(true)
             if butunSayfa {
-                SahneSayfaPaneli(o: o)
+                SahneSayfaPaneli(o: o, gorundu: { panelGorundu(bas: $0, son: $1) })
                     .sahneYeri(s.sayfaPaneli)
                     .transition(.opacity)
             } else {
@@ -130,7 +132,24 @@ struct SahneOku: TemaOkuDuzeni {
     }
 
     private func sayfaPaneliniCevir() {
-        withAnimation(Tema.Hareket.uygun(hareketiAzalt)) { butunSayfa.toggle() }
+        withAnimation(Tema.Hareket.uygun(hareketiAzalt)) {
+            if butunSayfa, let panelKonumu { konum = panelKonumu }
+            panelKonumu = nil
+            butunSayfa.toggle()
+        }
+    }
+
+    /// Panelin görünen kısmı (0…1). Sahnedeki cümle hâlâ görünüyorsa yer değişmez; Dinle de aynı cümleden başlar.
+    private func panelGorundu(bas: Double, son: Double) {
+        guard butunSayfa, konum.sayfa == o.sayfa else { return }
+        var yeni = konum
+        let degisti = yeni.gorunenYereGit(bas: bas, son: son, sayi: o.belirtecler.count)
+        panelKonumu = degisti ? yeni : nil
+        dinlemeBasiYaz(yeni)
+    }
+
+    private func dinlemeBasiYaz(_ k: SahneKonumu) {
+        o.durum.dinlemeBasi = k.sira > 0 ? k.cumle?.aralik.lowerBound : nil
     }
 
     // MARK: İzleme
@@ -156,6 +175,7 @@ struct SahneOku: TemaOkuDuzeni {
         let birakilan = ilk ? OkumaYeri.belirtec(oran: o.model.yer, sayi: o.belirtecler.count) : nil
         if let b = o.okunan ?? o.seciliParca?.id ?? birakilan { yeni.belirteceGit(b) }
         konum = yeni
+        panelKonumu = nil
     }
 
     private func okunaniIzle(_ belirtec: Int?) {
@@ -185,16 +205,28 @@ struct SahneOku: TemaOkuDuzeni {
         Yer(sayfa: konum.sayfa, sira: konum.sira, sayi: konum.cumleler.count, kimlik: o.icerik.kimlik)
     }
 
-    /// Görülen oran (okuma ilerlemesi) ve Dinle'nin başlayacağı yer.
+    /// Görülen cümle (okuma ilerlemesi), okurun yeri ve Dinle'nin başlayacağı yer.
     private func yeriBildir() {
-        o.durum.dinlemeBasi = konum.sira > 0 ? konum.cumle?.aralik.lowerBound : nil
-        guard konum.sayfa == o.sayfa, !konum.cumleler.isEmpty else { return }
-        o.model.yer = OkumaYeri.oran(belirtec: konum.sira > 0 ? konum.cumle?.aralik.lowerBound ?? 0 : 0, sayi: o.belirtecler.count)
-        let oran = Double(konum.sira + 1) / Double(konum.cumleler.count)
+        dinlemeBasiYaz(konum)
+        guard konum.sayfa == o.sayfa, let c = konum.cumle else { return }
+        // İlk cümle sayfanın başından sayılır: gövdeden önceki gizli başlık da görülmüştür (öbür temalardaki gibi).
+        let bas = konum.sira > 0 ? c.aralik.lowerBound : 0
+        o.model.yer = OkumaYeri.oran(belirtec: bas, sayi: o.belirtecler.count)
         let o = self.o
-        o.goruldu(oran)
-        // Asıl ↔ Kolay geçişinde ziyaret aynı adımda sıfırlanır: oran sonraki adımda bir kez daha bildirilir.
-        Task { @MainActor in o.goruldu(oran) }
+        // Asıl ↔ Kolay geçişinde ziyaret aynı adımda sıfırlanır: cümle sonraki adımda, yeni ziyarete yazılır.
+        Task { @MainActor in o.goruldu(belirtecler: min(bas, c.aralik.upperBound)...c.aralik.upperBound) }
+    }
+}
+
+/// Okunan sözcüğü sahnenin gövdesi dışında izler: her sözcükte bütün sahne yeniden kurulmaz.
+private struct SahneOkunanIzleyici: View {
+    let o: OkuBaglami
+    let degisti: (Int?) -> Void
+
+    var body: some View {
+        Color.clear
+            .onChange(of: o.okunan) { _, yeni in degisti(yeni) }
+            .accessibilityHidden(true)
     }
 }
 

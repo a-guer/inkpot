@@ -70,7 +70,7 @@ private struct OkuEkrani: View {
             parcalar: icerik.parcalar, belirtecler: icerik.belirtecler,
             govdeBasi: sayfa == 0 ? govdeBaslangici(belirtecler: icerik.belirtecler, baslik: metin.baslik) : 0,
             icerik: icerik,
-            dinleme: durum.seslendirici.dinleme.durum, okunan: durum.seslendirici.dinleme.okunan,
+            dinleme: durum.seslendirici.dinlemeDurumu,
             dinle: { durum.dinleDugmesineBasildi() },
             kolayModu: model.kolayModu, kolayHazirlaniyor: model.kolayHazirlaniyor,
             kolayGosteriliyor: model.gosterilenKolay.map { !$0.ayni } ?? false,
@@ -155,7 +155,16 @@ private struct OkuEkrani: View {
         // Açık kipsel kart pencere genişleyince yana geçerse odak kartla gitmesin: okuyucunun klavyesi canlı kalır.
         .onChange(of: kartKipi, initial: true) { eski, yeni in
             durum.kartYanda = yeni == .yanda
-            if eski == .kipsel, yeni == .yanda, kartAcik { odagaDon() }
+            guard eski != yeni, kartAcik else { return }
+            if yeni == .yanda {
+                odagaDon()
+            } else {
+                // Pencere daraldı, yandaki kart sayfanın üstüne geldi: kart yeni açılmış gibi okuma duraklar (altında
+                // susturulamazdı), arkada kalan katmanlar kapanır.
+                durum.seslendirici.duraklat()
+                durum.ceviriyiKapat()
+                bolumListesiAcik = false
+            }
         }
         // Ses indi (rehber artık "ses yok" değil): açık rehber kapanır, bir daha kendiliğinden açılmaz.
         .onChange(of: durum.seslendirici.rehber) { _, yeni in

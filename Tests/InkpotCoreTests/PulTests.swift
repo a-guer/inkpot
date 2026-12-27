@@ -327,6 +327,19 @@ private let bozukOlculer: [CGSize] = [
         #expect(d.ortusen(.infinite) == Array(0..<43))
     }
 
+    /// Taslaktaki kart (402×476, duvarın ortası): ortadaki dokuz pul gizlenir, kenarı görünenler gizlenmez.
+    @Test func kartinAltindakiPullar() {
+        let d = PulDuvari(alan: CGSize(width: 700, height: 800), adet: 43)
+        let kart = CGRect(x: 149, y: 162, width: 402, height: 476)
+        let gizli = d.gizlenen(kart)
+        #expect(gizli == [6, 7, 8, 11, 12, 13, 16, 17, 18])
+        // Bir sıra kaymış duvar.
+        let adim = d.cerceve(5).minY - d.cerceve(0).minY
+        #expect(d.gizlenen(kart.offsetBy(dx: 0, dy: adim)) == gizli.map { $0 + 5 })
+        #expect(d.gizlenen(.zero).isEmpty)
+        #expect(d.gizlenen(CGRect(x: 0, y: 0, width: d.cerceve(0).midX - 5, height: 160)).isEmpty)
+    }
+
     @Test func bozukAlan() {
         for o in bozukOlculer {
             let d = PulDuvari(alan: o, adet: 7)

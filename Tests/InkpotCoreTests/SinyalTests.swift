@@ -190,6 +190,33 @@ private final class SahteSaat: @unchecked Sendable {
         #expect(s.map(\.anahtar) == [Self.k("boek"), Self.k("fiets")])
     }
 
+    /// Cümle cümle gösteren düzen (Sahne), boyları farklı cümlelerle: yalnız gösterilen cümlelerin sözcükleri geçer.
+    @Test func gosterilenCumleler() {
+        let sayfa = "It rains. On Monday morning she rides her old bicycle to the big school. The teacher writes long words on the board. Everybody goes home."
+        let b = belirtecle(sayfa)
+        let p = b.enumerated().map { i, x in
+            OkumaParcasi(id: i, metin: x.metin, kelimeMi: x.kelimeMi, anahtar: x.kelimeMi ? Self.k("\(i)") : nil, tur: .isim)
+        }
+        let c = sahneCumleleri(belirtecler: b)
+        #expect(c.count == 4)
+        func sozcukler(_ s: [SahneCumlesi]) -> [KelimeAnahtari] {
+            s.flatMap { $0.aralik.filter { b[$0].kelimeMi }.map { Self.k("\($0)") } }
+        }
+        // Yalnız kısa ilk cümle: iki sözcük, sayfanın dörtte biri değil.
+        var z = SayfaZiyareti(baslangic: an(11))
+        z.gosterildi(c[0].aralik)
+        #expect(z.gecilenler(p, bitis: an(11).addingTimeInterval(60)).map(\.anahtar) == sozcukler([c[0]]))
+        // Geri gelinen sayfa son cümleden açılır: öncekiler görülmüş sayılmaz.
+        var geri = SayfaZiyareti(baslangic: an(11))
+        geri.gosterildi(c[3].aralik)
+        #expect(geri.gecilenler(p, bitis: an(11).addingTimeInterval(60)).map(\.anahtar) == sozcukler([c[3]]))
+        geri.gosterildi(c[1].aralik)
+        #expect(geri.gecilenler(p, bitis: an(11).addingTimeInterval(60)).map(\.anahtar) == sozcukler([c[1], c[3]]))
+        // "Bütün sayfa" kaydırılınca oranla birleşir.
+        geri.gorundu(1)
+        #expect(geri.gecilenler(p, bitis: an(11).addingTimeInterval(60)).count == p.filter(\.kelimeMi).count)
+    }
+
     @Test func gorunurOranYariyi() {
         let p = parcalar(10)
         var z = SayfaZiyareti(baslangic: an(11))

@@ -284,6 +284,31 @@ private func duz(_ n: Int) -> String { (0..<n).map { "word\($0)" }.joined(separa
         #expect(k.sira == 2)
     }
 
+    /// "Bütün sayfa"dan dönüş: cümle görünüyorsa yer değişmez, kaydırılıp gidildiyse görünen yere gelinir.
+    @Test func butunSayfadanDonus() {
+        let b = belirtecle((0..<20).map { "Sentence \($0) has five words." }.joined(separator: " "))
+        let c = sahneCumleleri(belirtecler: b)
+        var k = SahneKonumu()
+        k.goster(metin: "a", sayfa: 0, sayfaSayisi: 1, cumleler: c)
+        k.sirayaGit(1)
+        let ilk = k
+        let ayni = k.gorunenYereGit(bas: 0, son: 0.4, sayi: b.count)
+        #expect(!ayni && k == ilk)
+        let asagi = k.gorunenYereGit(bas: 0.6, son: 1, sayi: b.count)
+        #expect(asagi && k.sira == 12)
+        // Panel açılırken cümleye kaydırılır: yeri tam baştadır.
+        let yer = OkumaYeri.oran(belirtec: k.cumle!.aralik.lowerBound, sayi: b.count)
+        let acilis = k.gorunenYereGit(bas: yer, son: yer + 0.4, sayi: b.count)
+        #expect(!acilis && k.sira == 12)
+        let basa = k.gorunenYereGit(bas: 0, son: 0.4, sayi: b.count)
+        #expect(basa && k.sira == 0)
+        let bozuk = k.gorunenYereGit(bas: .nan, son: 1, sayi: b.count)
+        #expect(!bozuk)
+        var bos = SahneKonumu()
+        let yok = bos.gorunenYereGit(bas: 0.5, son: 1, sayi: 0)
+        #expect(!yok)
+    }
+
     @Test func bosDurum() {
         var k = SahneKonumu()
         let s11 = k.ileri()

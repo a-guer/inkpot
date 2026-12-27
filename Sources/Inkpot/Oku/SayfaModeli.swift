@@ -412,12 +412,16 @@ final class SayfaModeli {
 final class ZiyaretKaydi {
     private var ziyaret: SayfaZiyareti?
     private var enBuyukOran = 0.0
+    private var gosterilenler: [ClosedRange<Int>] = []
     private var kap: CGFloat = 0
     private var icerik: CGFloat = 0
 
     func basla() {
         var z = SayfaZiyareti(baslangic: Date())
         z.gorundu(enBuyukOran)
+        for g in gosterilenler { z.gosterildi(g) }
+        // Ziyaret kurulduktan sonrakiler doğrudan ona yazılır.
+        gosterilenler = []
         ziyaret = z
     }
 
@@ -425,6 +429,7 @@ final class ZiyaretKaydi {
     /// kısım yeni sürümün yerleşimi ölçüldükten sonra (bir sonraki adımda) işlenir.
     func yenidenBasla() {
         enBuyukOran = 0
+        gosterilenler = []
         basla()
         Task { @MainActor [weak self] in self?.kaydirmadanGorunen() }
     }
@@ -433,6 +438,11 @@ final class ZiyaretKaydi {
         guard oran.isFinite else { return }
         enBuyukOran = max(enBuyukOran, oran)
         ziyaret?.gorundu(oran)
+    }
+
+    /// Cümle cümle gösteren düzen (Sahne): yalnız ekrana gelen belirteçler görülmüş sayılır.
+    func goruldu(belirtecler: ClosedRange<Int>) {
+        if ziyaret == nil { gosterilenler.append(belirtecler) } else { ziyaret?.gosterildi(belirtecler) }
     }
 
     func kapDegisti(_ y: CGFloat) {
@@ -461,6 +471,7 @@ final class ZiyaretKaydi {
         defer {
             ziyaret = nil
             enBuyukOran = 0
+            gosterilenler = []
         }
         return ziyaret
     }

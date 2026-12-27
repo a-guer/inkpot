@@ -69,6 +69,12 @@ private struct SahneKartResmi: View {
         return false
     }
 
+    /// Küçük dairede notun yazısı ve düğmesi sığmaz: eylemi olan notta dairenin tamamı düğmedir.
+    private var kucukEylem: KartNotu? {
+        guard cap < 130, case .not(let not) = k.resim, not.eylem != nil else { return nil }
+        return not
+    }
+
     var body: some View {
         if resimsiz {
             Text(k.lemma)
@@ -78,10 +84,38 @@ private struct SahneKartResmi: View {
                 .frame(width: cap * 0.86, height: cap)
                 .environment(\.locale, ingilizceYerel)
                 .accessibilityHidden(true)
+        } else if let not = kucukEylem, let eylem = not.eylem {
+            Group {
+                switch eylem {
+                case .ayarlariAc: SettingsLink { eylemEtiketi(eylem, "gearshape") }
+                case .yenidenDene: Button(action: k.yenidenCiz) { eylemEtiketi(eylem, "arrow.clockwise") }
+                }
+            }
+            .buttonStyle(SahneBasma())
+            .help(not.metin)
+            .accessibilityHint(Text(not.metin))
         } else {
             KartResmiGorunumu(k: k, boyut: cap,
                               bicim: KartResimBicimi(halka: 0, kagit: SahneRenk.kagit(renkDuzeni), golge: false))
         }
+    }
+
+    private func eylemEtiketi(_ eylem: KartEylemi, _ simge: String) -> some View {
+        VStack(spacing: 6) {
+            Image(systemName: simge)
+                .font(.system(size: 20, weight: .medium))
+                .accessibilityHidden(true)
+            Text(eylem.metin)
+                .font(Tema.yazi(.onest, 12.5, [.wght: 600]))
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+        }
+        .foregroundStyle(Tema.Renk.murekkep)
+        .padding(.horizontal, 12)
+        .frame(width: cap, height: cap)
+        .background(SahneRenk.kagit(renkDuzeni), in: Circle())
+        .contentShape(Circle())
     }
 }
 
@@ -407,6 +441,13 @@ private struct SahneSagDugmeler: View {
 /// Sayfanın tamamı, kaydırılan cam panelde; sözcükler resimleriyle. Altında sayfa ve sayfa düğmeleri.
 struct SahneSayfaPaneli: View {
     let o: OkuBaglami
+    /// Sayfanın görünen kısmı değişti: başı ve sonu, içeriğin oranı (0…1).
+    let gorundu: (Double, Double) -> Void
+
+    private struct Gorunen: Equatable {
+        let bas: Double
+        let son: Double
+    }
 
     var body: some View {
         let sekil = RoundedRectangle(cornerRadius: Tema.Kose.yuzey, style: .continuous)
@@ -420,6 +461,15 @@ struct SahneSayfaPaneli: View {
             .padding(.horizontal, 48)
             .padding(.bottom, 32)
             .background { Color.clear.okuBosTiklama(o) }
+        }
+        .onScrollGeometryChange(for: Gorunen?.self) { g in
+            guard g.contentSize.height > 0, g.containerSize.height > 0 else { return nil }
+            let bas = Double((g.contentOffset.y + g.contentInsets.top) / g.contentSize.height)
+            let kap = Double(g.containerSize.height / g.contentSize.height)
+            func yuvarla(_ x: Double) -> Double { (min(1, max(0, x)) * 200).rounded() / 200 }
+            return Gorunen(bas: yuvarla(bas), son: yuvarla(bas + kap))
+        } action: { _, yeni in
+            if let yeni { gorundu(yeni.bas, yeni.son) }
         }
         .clipShape(sekil)
         .sahneCam(sekil, .panel)

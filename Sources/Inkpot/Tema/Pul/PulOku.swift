@@ -7,6 +7,8 @@ import SwiftUI
 /// `PulOkuDuzeni`.
 struct PulOku: TemaOkuDuzeni {
     let o: OkuBaglami
+    /// Açık kartın ölçülen boyu.
+    @State private var kartBoyu = CGSize.zero
 
     init(o: OkuBaglami) { self.o = o }
 
@@ -21,7 +23,8 @@ struct PulOku: TemaOkuDuzeni {
                     .frame(width: duzen.sayfa.width, height: duzen.sayfa.height)
                     .offset(x: duzen.sayfa.minX, y: duzen.sayfa.minY)
                 if let duvar = duzen.duvar {
-                    PulDuvarGorunumu(durum: o.durum, alan: duvar.size, acik: o.acikKart, ac: { o.kartAc($0) })
+                    PulDuvarGorunumu(durum: o.durum, alan: duvar.size, acik: o.acikKart,
+                                     kart: o.kartYanda ? kartYeri(duzen, duvar) : nil, ac: { o.kartAc($0) })
                         .frame(width: duvar.width, height: duvar.height)
                         .offset(x: duvar.minX, y: duvar.minY)
                     kart(duzen)
@@ -35,8 +38,16 @@ struct PulOku: TemaOkuDuzeni {
     private func kart(_ duzen: PulOkuDuzeni) -> some View {
         let yer = duzen.kart(icerikYuksekligi: 100_000)
         return OkuKarti(o)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { kartBoyu = $0 }
             .frame(width: yer.width, height: yer.height)
             .offset(x: yer.minX, y: yer.minY)
+    }
+
+    /// Kartın duvarın koordinatındaki yeri.
+    private func kartYeri(_ duzen: PulOkuDuzeni, _ duvar: CGRect) -> CGRect {
+        let yer = duzen.kart(icerikYuksekligi: 100_000)
+        return CGRect(x: yer.midX - kartBoyu.width / 2 - duvar.minX, y: yer.midY - kartBoyu.height / 2 - duvar.minY,
+                      width: kartBoyu.width, height: kartBoyu.height)
     }
 }
 

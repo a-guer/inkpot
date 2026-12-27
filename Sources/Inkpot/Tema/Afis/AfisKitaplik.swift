@@ -231,8 +231,18 @@ private struct AfisGetirIcerigi: View {
         .padding(pay)
     }
 
-    /// Davet ya da süren iş.
+    /// Davet, süren iş ya da not. Not davetin yerinde durur: alçak pencerede kutunun altında yeri yoktur, kesilirdi.
+    @ViewBuilder
     private var durum: some View {
+        if k.not != nil, !k.kitapAciliyor, !k.indiriliyor {
+            KitaplikNotSatiri(k: k)
+                .frame(minHeight: 25, alignment: .topLeading)
+        } else {
+            davet
+        }
+    }
+
+    private var davet: some View {
         let metin: String = k.kitapAciliyor ? KitaplikMetni.epubAciliyor
             : (k.indiriliyor ? "Sayfa indiriliyor…" : "Yapıştır, dosya bırak ya da bağlantı ver.")
         return HStack(spacing: 8) {
@@ -250,9 +260,7 @@ private struct AfisGetirIcerigi: View {
 
     @ViewBuilder
     private var altNot: some View {
-        if k.not != nil {
-            KitaplikNotSatiri(k: k)
-        } else if k.baglantiKapali {
+        if k.baglantiKapali {
             Text("Bağlantı alanı örnek kitaplıkta kapalı.")
                 .font(AfisYazi.metin(13, 500))
                 .foregroundStyle(Tema.Renk.ikincil)

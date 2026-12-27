@@ -58,8 +58,9 @@ struct OkuBaglami {
 
     // Dinleme
     let dinleme: Dinleme.Durum
-    /// Sesli okunan sözcüğün belirteç sırası.
-    let okunan: Int?
+    /// Sesli okunan sözcüğün belirteç sırası. Değer olarak taşınmaz: her sözcükte yalnız bunu gövdesinde okuyan görünüm
+    /// yenilenir, temanın geri kalanı (duvar, afiş) durur.
+    var okunan: Int? { durum.seslendirici.okunan }
     let dinle: () -> Void
 
     // Kolay sürüm
@@ -165,9 +166,9 @@ struct OkuBaglami {
         }
     }
 
-    /// Kaydırmasız düzende sayfanın görülen oranı (0…1): "geçti" sinyali için. `OkuKaydirma` kendisi bildirir; sayfayı
-    /// parça parça gösteren tema (Sahne) ilerledikçe çağırır.
-    func goruldu(_ oran: Double) { model.ziyaret.goruldu(oran) }
+    /// Kaydırmasız düzende ekrana gelen belirteçler: "geçti" sinyali için. `OkuKaydirma` gördüğünü kendisi bildirir;
+    /// sayfayı parça parça gösteren tema (Sahne) her parçada çağırır.
+    func goruldu(belirtecler: ClosedRange<Int>) { model.ziyaret.goruldu(belirtecler: belirtecler) }
 }
 
 // MARK: - Klavye

@@ -40,7 +40,8 @@ struct AyarlarGorunumu: View {
             if istek != nil { sekme = .veri }
         }
         // Hep koyu temada Ayarlar da koyudur (renkler tek takımdır).
-        .preferredColorScheme(TemaDeposu.ortak.secili.hepKoyu ? .dark : nil)
+        // `preferredColorScheme(nil)` açık pencereyi her zaman geri çevirmez; ana pencere gibi NSWindow'dan verilir.
+        .background(PencereKoyulugu(koyu: TemaDeposu.ortak.secili.hepKoyu))
     }
 }
 

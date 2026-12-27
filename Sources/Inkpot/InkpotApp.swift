@@ -156,7 +156,7 @@ private struct OkumaMenusu: View {
     let durum: UygulamaDurumu?
 
     var body: some View {
-        Button(dinleDugmesi(durum?.seslendirici.dinleme.durum ?? .durgun).ad) {
+        Button(dinleDugmesi(durum?.seslendirici.dinlemeDurumu ?? .durgun).ad) {
             durum?.dinleDugmesineBasildi()
         }
         .disabled(!(durum?.dinlenebilir ?? false))

@@ -42,8 +42,7 @@ struct PencereAyari: NSViewRepresentable {
             pencere.titleVisibility = .hidden
             pencere.titlebarAppearsTransparent = true
             pencere.styleMask.insert(.fullSizeContentView)
-            let gorunum = koyu ? NSAppearance.Name.darkAqua : nil
-            if pencere.appearance?.name != gorunum { pencere.appearance = gorunum.flatMap { NSAppearance(named: $0) } }
+            pencere.koyuluk(koyu)
             pencere.toolbar?.isVisible = !pencere.styleMask.contains(.fullScreen)
         }
     }
@@ -62,6 +61,42 @@ struct PencereAyari: NSViewRepresentable {
         guard let pencere = bildirim.object as? NSWindow,
               pencere.toolbar?.identifier == aracCubuguKimligi else { return }
         pencere.toolbar?.isVisible = true
+    }
+}
+
+/// Yalnız pencerenin koyuluğu (Ayarlar penceresi): `koyu` ise hep koyu, değilse sistemi izler.
+struct PencereKoyulugu: NSViewRepresentable {
+    let koyu: Bool
+
+    func makeNSView(context: Context) -> Gorunum { Gorunum(koyu: koyu) }
+
+    func updateNSView(_ nsView: Gorunum, context: Context) {
+        nsView.koyu = koyu
+        nsView.window?.koyuluk(koyu)
+    }
+
+    final class Gorunum: NSView {
+        var koyu: Bool
+
+        init(koyu: Bool) {
+            self.koyu = koyu
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError() }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            window?.koyuluk(koyu)
+        }
+    }
+}
+
+private extension NSWindow {
+    func koyuluk(_ koyu: Bool) {
+        let ad = koyu ? NSAppearance.Name.darkAqua : nil
+        if appearance?.name != ad { appearance = ad.flatMap { NSAppearance(named: $0) } }
     }
 }
 #endif

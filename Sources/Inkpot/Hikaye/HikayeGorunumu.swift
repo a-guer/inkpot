@@ -214,7 +214,7 @@ private struct OkunanKareTakibi: View {
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
-        let okunanKare = durum.seslendirici.dinleme.okunan.flatMap { altyaziKaresi(hikaye, belirtec: $0) }
+        let okunanKare = durum.seslendirici.okunan.flatMap { altyaziKaresi(hikaye, belirtec: $0) }
         Color.clear
             .accessibilityHidden(true)
             .onChange(of: okunanKare) { _, yeni in
@@ -285,7 +285,7 @@ private struct HikayeBasligi: View {
     /// Dinle: Oku araç çubuğundaki Dinle gibi; okurken belirgin ve yanında dalgalanan hoparlör. Ad ve simge
     /// `dinleDugmesi`'nden. Ses rehberi bu düğmenin altına çapalanır (`.hikaye`).
     private var dinleDugmesiGorunumu: some View {
-        let dinleme = durum.seslendirici.dinleme.durum
+        let dinleme = durum.seslendirici.dinlemeDurumu
         let d = dinleDugmesi(dinleme)
         let okunuyor = dinleme == .okunuyor
         return Button { durum.hikayeDinle() } label: {
@@ -339,7 +339,7 @@ private struct KareIzgarasi: View {
         let gruplar = altyaziParcalari(hikaye, kelimeler: durum.kelimeler) {
             hikayeDestegi(anlik.durum($0.id, siklik: siklik))
         }
-        let okunan = durum.seslendirici.dinleme.okunan
+        let okunan = durum.seslendirici.okunan
         let okunanKare = okunan.flatMap { altyaziKaresi(hikaye, belirtec: $0) }
         LazyVGrid(columns: Self.sutunlar, alignment: .leading, spacing: 18) {
             ForEach(1...HikayeKurali.kareSayisi, id: \.self) { no in

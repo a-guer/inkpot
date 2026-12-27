@@ -51,6 +51,8 @@ private struct AfisOkuAfisi: View {
         ZStack {
             AfisKapaliPoster(o: o, ozet: ozet, boyut: boyut)
                 .allowsHitTesting(!o.kartYanda)
+                // Kartın altındaki düğmeler klavyeyle de gezilmez.
+                .disabled(o.kartYanda)
                 .accessibilityHidden(o.kartYanda)
             if o.kartYanda, let anahtar = o.acikKart {
                 YandakiKart(anahtar: anahtar, kapat: o.kartKapat) { k in

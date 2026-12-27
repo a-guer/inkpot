@@ -217,6 +217,19 @@ import InkpotCore
         z.basla()
         #expect(z.bitir()?.gorunurOran == 0)
     }
+
+    /// Sahne'nin cümlesi: ziyaretten önce gelen de sayılır, yeni ziyarete (Asıl ↔ Kolay) ve sonrakine taşınmaz.
+    @Test @MainActor func gosterilenCumleTasinmaz() throws {
+        let z = ZiyaretKaydi()
+        z.goruldu(belirtecler: 0...2)
+        z.basla()
+        z.goruldu(belirtecler: 5...6)
+        #expect(z.bitir()?.gosterilenler == [0, 1, 2, 5, 6])
+        z.basla()
+        z.goruldu(belirtecler: 0...2)
+        z.yenidenBasla()
+        #expect(z.bitir()?.gosterilenler == [])
+    }
 }
 
 @Suite struct TemaYerlesimTests {

@@ -106,6 +106,15 @@ public struct PulDuvari: Equatable, Sendable {
                       width: pul.width, height: pul.height)
     }
 
+    /// Üstüne gelen dikdörtgenin (kart) en az yarısını örttüğü pullar: klavye ve VoiceOver bunlara gitmez. Kenarı açıkta
+    /// kalan pul tıklanır kalır.
+    public func gizlenen(_ r: CGRect) -> [Int] {
+        ortusen(r).filter {
+            let c = cerceve($0), o = c.intersection(r)
+            return o.width * o.height >= c.width * c.height / 2
+        }
+    }
+
     /// Dikdörtgenle (içerik koordinatında) ortak alanı olan pulların artan sıraları; kenar kenara değmek
     /// sayılmaz. Pencere koordinatındaki dikdörtgen (`PulOkuDuzeni.kart`) önce `duvar.origin` çıkarılıp kaydırma
     /// miktarı eklenerek çevrilir. Çok pulda yalnız görünenleri çizmek ve açık kartın örttüğü pulları VoiceOver'dan gizlemek için;
