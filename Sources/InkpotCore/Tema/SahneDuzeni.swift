@@ -35,7 +35,8 @@ public struct SahneYazisi: Equatable, Sendable {
 
 /// `karakter` uzunluğundaki cümlenin `genislik`×`yukseklik` alana sığan en büyük puntosu (50'den 26'ya).
 /// Onest 600, harf aralığı −0,035 em içindir; satır sayısı bilerek biraz fazla tahmin edilir (satır sonundaki
-/// boşluk ve vurgu dolgusu için pay). Geçersiz alanda 26 ve `sigar == false`.
+/// boşluk ve vurgu dolgusu için pay). Tek sözcüğün satıra sığdığına bakmaz: `genislik`'ten geniş birimi (uzun web
+/// adresi) görünüm harften kırmalıdır. Geçersiz alanda 26 ve `sigar == false`.
 public func sahneYazisi(karakter: Int, genislik: CGFloat, yukseklik: CGFloat) -> SahneYazisi {
     let g = genislik.isFinite ? max(genislik, 1) : 1
     let y = yukseklik.isFinite ? max(yukseklik, 0) : 0
@@ -83,7 +84,8 @@ public func sahneDengeliGenislik(genislikler: [CGFloat], bosluk: CGFloat, enGeni
 
 // MARK: - Oku sahnesi
 
-/// Oku sahnesinin çerçeveleri. `butunSayfa` dışındakiler birbirine değmez ve hepsi pencerenin içindedir.
+/// Oku sahnesinin çerçeveleri; hepsi pencerenin içindedir. `halka`'nın içindeki `daire` ve öbürlerinin yerine geçen
+/// `butunSayfa` dışında birbirlerine değmezler.
 public struct SahneDuzeni: Equatable, Sendable {
     /// Sol üst: pencere düğmeleri ve "Inkpot".
     public let marka: CGRect
@@ -118,12 +120,12 @@ public struct SahneDuzeni: Equatable, Sendable {
     public let butunSayfa: CGRect
     /// Cümlenin yazısı.
     public let yazi: SahneYazisi
-    /// Cümle en küçük puntoda da `cumle`'ye sığmıyor.
+    /// Cümle, yer açıldıktan sonra da `cumle`'ye sığmıyor (tahminde punto 26'dır, ölçümde daha büyük olabilir).
     public let kayar: Bool
 }
 
 /// Oku sahnesini yerleştirir. `karakter` şimdiki cümlenin uzunluğu (`metin.count`). `olculenYukseklik` verilirse
-/// (görünüm metni `yazi` ile ölçmüşse) tahmin yerine o kullanılır; geçersizse yok sayılır.
+/// (görünüm metni `yazi` ile ölçmüşse) tahmin yerine o kullanılır, `yazi` değişmez; geçersizse yok sayılır.
 ///
 /// Daire ve cümlenin üst kenarı olağan cümlelerde yalnız pencereye bağlıdır: cümle değişince resim zıplamaz.
 /// Uzun cümlede sırayla punto küçülür, daire 120'ye dek küçülür, komşu cümleler gizlenir, metin kayar.
@@ -166,7 +168,6 @@ public func sahneDuzeni(pencere: CGSize, karakter: Int, olculenYukseklik: CGFloa
     }
     var komsuVar = true
     var yazi = sahneYazisi(karakter: karakter, genislik: g, yukseklik: alan(cap, komsuVar: true))
-    let olculen = olculenYukseklik.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
     if !yazi.sigar {
         cap = max(120, cap - (yazi.yukseklik - alan(cap, komsuVar: true)).rounded(.up))
         yazi = sahneYazisi(karakter: karakter, genislik: g, yukseklik: alan(cap, komsuVar: true))
@@ -175,8 +176,13 @@ public func sahneDuzeni(pencere: CGSize, karakter: Int, olculenYukseklik: CGFloa
             yazi = sahneYazisi(karakter: karakter, genislik: g, yukseklik: alan(cap, komsuVar: false))
         }
     }
+    // Ölçüm tahmini aşarsa (büyük harfli metin) yer aynı sırayla açılır; punto değişmez, yoksa ölçüm hiç durulmazdı.
+    let boy = olculenYukseklik.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? yazi.yukseklik
+    if komsuVar, boy > alan(cap, komsuVar: true) {
+        cap = max(120, cap - (boy - alan(cap, komsuVar: true)).rounded(.up))
+        komsuVar = boy <= alan(cap, komsuVar: true)
+    }
     let enCok = alan(cap, komsuVar: komsuVar)
-    let boy = olculen ?? yazi.yukseklik
     let halka = CGRect(x: (w - cap) / 2 - 10, y: ust, width: cap + 20, height: cap + 20)
     let cumle = CGRect(x: x, y: halka.maxY + (komsuVar ? komsulu : aralik), width: g, height: min(boy, enCok))
 

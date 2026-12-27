@@ -100,6 +100,7 @@ private let sahneBaglaclari: Set<String> = [
 /// paragrafına eşitse o paragraf atlanır (`govdeBaslangici`).
 ///
 /// - Gövdedeki her sözcük ve sayı tam bir cümlededir.
+/// - Kural çevirideki gibi kısaltma ve ondalık tanımaz: `Mr. Smith`, `3.5 km`, `U.S.` noktadan bölünür.
 /// - Sözcüksüz parça (`1.`, `3.50`'nin `50.`si) paragrafındaki komşusuna katılır; komşusu yoksa sayı kendi
 ///   cümlesidir, yalnız noktalama (`* * *`) düşer.
 /// - `sahneEnCokKelime`'den uzun cümle ortasına en yakın noktalı virgül, virgül, tire, satır sonu ya da bağlaçta

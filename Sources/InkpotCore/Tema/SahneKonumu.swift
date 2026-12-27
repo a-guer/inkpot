@@ -26,6 +26,7 @@ public struct SahneKonumu: Equatable, Sendable {
     public private(set) var cumleler: [SahneCumlesi] = []
     /// Şimdiki cümlenin sırası; cümle yoksa 0.
     public private(set) var sira = 0
+    /// `ileri`/`geri`'nin istediği sayfa; sayfa gelince de durur, sayfa içinde kıpırdayınca ya da başka sayfada düşer.
     private var bekleyen: Bekleyen?
 
     /// Boş sahne: ileri ve geri `.kal` verir.
@@ -44,7 +45,8 @@ public struct SahneKonumu: Equatable, Sendable {
 
     /// Gösterilen sayfayı bildirir; aynı girdiyle yinelenmesi bir şey değiştirmez.
     /// - Aynı metnin aynı sayfası (Asıl ↔ Kolay, yeni çözüm): sıra korunur, yeni cümle sayısına sığdırılır.
-    /// - `ileri`/`geri`'nin istediği sayfa: ilk ya da son cümlesi. Sayfa önce boş gelirse istek cümleler gelene dek bekler.
+    /// - `ileri`/`geri`'nin istediği sayfa: ilk ya da son cümlesi. İstek okur sayfada kıpırdayana dek geçerlidir: sayfa
+    ///   önce boş ya da asıl metinle gelip sonra değişirse (diskten gelen kolay sürüm) yer yine ilk ya da son cümledir.
     /// - Başka sayfa ya da metin: ilk cümle.
     public mutating func goster(metin: String, sayfa: Int, sayfaSayisi: Int, cumleler: [SahneCumlesi]) {
         let sayi = max(sayfaSayisi, 0)
@@ -58,7 +60,6 @@ public struct SahneKonumu: Equatable, Sendable {
         let son = max(cumleler.count - 1, 0)
         if ayniMetin, let b = bekleyen, b.sayfa == yeni {
             sira = b.sondan ? son : 0
-            if !cumleler.isEmpty { bekleyen = nil }
         } else if ayniYer {
             sira = min(sira, son)
         } else {

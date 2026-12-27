@@ -216,6 +216,23 @@ private func duz(_ n: Int) -> String { (0..<n).map { "word\($0)" }.joined(separa
         #expect(k.sira == 0)
     }
 
+    @Test func geriGelinenSayfadaKolaySonradanGelirse() {
+        var k = SahneKonumu()
+        k.goster(metin: "m", sayfa: 1, sayfaSayisi: 2, cumleler: c("G h. I j."))
+        let s1 = k.geri()
+        #expect(s1 == .sayfa(0))
+        // Önce asıl metin, sonra diskten daha çok cümleli kolay sürüm: yer hâlâ son cümledir.
+        k.goster(metin: "m", sayfa: 0, sayfaSayisi: 2, cumleler: c("A b. C d."))
+        #expect(k.sira == 1)
+        k.goster(metin: "m", sayfa: 0, sayfaSayisi: 2, cumleler: c("A. B. C. D."))
+        #expect(k.sira == 3)
+        // Okur kıpırdayınca sıra artık onundur.
+        let s2 = k.geri()
+        #expect(s2 == .cumle(2))
+        k.goster(metin: "m", sayfa: 0, sayfaSayisi: 2, cumleler: c("A. B. C. D. E. F."))
+        #expect(k.sira == 2)
+    }
+
     @Test func okunanSozcuguIzler() {
         let b = belirtecle("A b. C d. E f.")
         var k = SahneKonumu()
@@ -375,6 +392,20 @@ private func icinde(_ r: CGRect, _ p: CGSize) -> Bool {
         let uzun = sahneDuzeni(pencere: p, karakter: 57, olculenYukseklik: 5000)
         #expect(uzun.kayar && !carpisir(uzun.cumle, uzun.cipler))
         #expect(sahneDuzeni(pencere: p, karakter: 57, olculenYukseklik: .nan) == sahneDuzeni(pencere: p, karakter: 57))
+    }
+
+    @Test func olculenTahminiAsincaYerAcilir() {
+        // Büyük harfli metin tahminden uzun çıkar: kaymadan önce daire küçülür, sonra komşular gizlenir.
+        for p in pencereler {
+            for olculen in stride(from: 60, through: 900, by: 35) as StrideThrough<CGFloat> {
+                let d = sahneDuzeni(pencere: p, karakter: 57, olculenYukseklik: olculen)
+                #expect(d.yazi == sahneDuzeni(pencere: p, karakter: 57).yazi) // ölçüm puntoyu değiştirmez: döngü yok
+                #expect(d.kayar || d.cumle.height == olculen)
+                if d.kayar { #expect(d.daire.width == 120 && d.oncekiCumle == nil, "\(p) \(olculen)") }
+                if d.oncekiCumle == nil { #expect(d.daire.width == 120, "\(p) \(olculen)") }
+                #expect(!carpisir(d.sonrakiCumle ?? d.cumle, d.cipler) && !carpisir(d.halka, d.oncekiCumle ?? d.cumle))
+            }
+        }
     }
 
     @Test func gecersizPencereEnKucukGibi() {
