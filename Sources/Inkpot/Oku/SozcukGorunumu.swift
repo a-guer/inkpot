@@ -106,7 +106,9 @@ struct SozcukGorunumu: View {
     }
 
     /// Resimli sözcüğün altındaki ince çizgi (resmi satırda değil kenarda duran biçimlerde), sözcüğün renginde.
-    private var altCizgi: CGFloat? { parca.resim != nil && !(secili && bicim.secili != nil) ? bicim.altCizgi : nil }
+    private var altCizgi: CGFloat? {
+        parca.resim != nil && (!secili || bicim.secili?.altCizgi ?? true) ? bicim.altCizgi : nil
+    }
 
     private var dugme: some View {
         Button {

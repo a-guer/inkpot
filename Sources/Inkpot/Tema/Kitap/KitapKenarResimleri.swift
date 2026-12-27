@@ -11,6 +11,10 @@ struct KitapKenarResimleri: View {
     let sozcukler: [Int: CGRect]
     let boyut: CGSize
     let duzen: KitapDuzeni
+    let gorus: KitapGorus
+    /// Kaydırılmamış sayfanın görünen altı ve metnin satır yüksekliği (pt).
+    let ilkEkran: CGFloat
+    let satirYuksekligi: CGFloat
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     private var sutunX: CGFloat { ((boyut.width - duzen.metinSutunu) / 2).rounded() }
@@ -18,7 +22,8 @@ struct KitapKenarResimleri: View {
     private var yerler: [KitapKenarYeri] {
         let x: CGFloat = sutunX
         let konumlar: [Int: CGPoint] = sozcukler.mapValues { CGPoint(x: $0.midX - x, y: $0.midY) }
-        return kitapKenarYerleri(ogeler: ogeler, konumlar: konumlar, alan: duzen.kenarAlani(yukseklik: boyut.height))
+        return kitapKenarYerleri(ogeler: ogeler, konumlar: konumlar, alan: duzen.kenarAlani(yukseklik: boyut.height),
+                                 ilkEkran: ilkEkran, satirYuksekligi: satirYuksekligi)
     }
 
     var body: some View {
@@ -27,6 +32,7 @@ struct KitapKenarResimleri: View {
             ForEach(yerler) { yer in
                 if o.parcalar.indices.contains(yer.oge.parca) {
                     KitapKenarResmi(o: o, yer: yer, parca: o.parcalar[yer.oge.parca])
+                        .modifier(KitapAltindaGizli(gorus: gorus, alt: yer.altyazi.maxY))
                         .offset(x: sutunX + yer.altyazi.minX, y: yer.resim.minY)
                         .transition(.opacity)
                 }
@@ -39,6 +45,20 @@ struct KitapKenarResimleri: View {
         .opacity(o.model.metinGizli ? 0 : 1)
         // Sözcüğün kendisi okunur ve kartı açar; resim onun tekrarıdır.
         .accessibilityHidden(true)
+    }
+}
+
+/// Sayfanın altında yarım resim durmaz: altyazısıyla birlikte bütün sığınca belirir.
+private struct KitapAltindaGizli: ViewModifier {
+    let gorus: KitapGorus
+    let alt: CGFloat
+
+    func body(content: Content) -> some View {
+        let gorunur: Bool = alt <= gorus.alt + 1
+        content
+            .opacity(gorunur ? 1 : 0)
+            .allowsHitTesting(gorunur)
+            .animation(Tema.Hareket.solma, value: gorunur)
     }
 }
 

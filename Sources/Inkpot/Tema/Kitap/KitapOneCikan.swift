@@ -2,7 +2,8 @@
 import InkpotCore
 import SwiftUI
 
-/// Kart kapalıyken karşı sayfa: sayfadan bir kelimenin resmi ve adı, kartla aynı yerlerde. Türkçesi yazılmaz; resme
+/// Kart kapalıyken karşı sayfa: sayfadan bir kelimenin resmi ve adı, kartla aynı yerlerde, altında kelimenin metinde
+/// geçtiği cümle (yalnız İngilizce). Türkçesi yazılmaz; resme
 /// tıklayınca kartı açılır. Sayfada resimli sözcük yoksa (henüz tanınmadı ya da resmi yok) yalnız bir yönlendirme.
 struct KitapOneCikan: View {
     let o: OkuBaglami
@@ -48,10 +49,36 @@ struct KitapOneCikan: View {
                     .font(Tema.Yazi.okunus(17))
                     .foregroundStyle(Tema.Renk.soluk)
                     .environment(\.locale, ingilizceYerel)
-                    .padding(.top, 2)
+                    .padding(.top, 8)
             }
-            Spacer(minLength: 16)
+            Spacer(minLength: 14)
+            alinti(ozet)
+            Spacer(minLength: 14)
             yonlendirme("Bir kelimeye dokun, burada açılsın.")
+        }
+    }
+
+    /// Kelimenin sayfadaki cümlesi, kelime kendi renginde: boş kalan alt yarıyı kitabın kendi sözüyle doldurur.
+    @ViewBuilder
+    private func alinti(_ ozet: KelimeOzeti) -> some View {
+        if let p = ozet.parca, let a = kitapAlintisi(parca: p.id, belirtecler: o.belirtecler) {
+            let punto: CGFloat = (27 * min(max(duzen.olcek, 0.8), 1.15)).rounded()
+            let kelime: Text = Text(verbatim: a.kelime).foregroundStyle(KitapRenk.yazi(ozet.halka))
+            VStack(spacing: 20) {
+                Rectangle()
+                    .fill(KitapRenk.cizgi)
+                    .frame(width: 64, height: 1)
+                    .accessibilityHidden(true)
+                Text("\(Text(verbatim: a.once))\(kelime)\(Text(verbatim: a.sonra))")
+                    .font(KitapYazi.italik(punto))
+                    .foregroundStyle(Tema.Renk.ikincil)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(4)
+                    .lineLimit(5)
+                    .minimumScaleFactor(0.7)
+                    .environment(\.locale, ingilizceYerel)
+            }
+            .frame(maxWidth: 440)
         }
     }
 

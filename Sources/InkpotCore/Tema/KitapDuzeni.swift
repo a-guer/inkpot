@@ -87,7 +87,8 @@ public struct KitapDuzeni: Equatable, Sendable {
         let gen = kenar(pencere.width).rounded(.down), yuk = kenar(pencere.height).rounded(.down)
         let tek = gen < Self.genisEsigi
         tekSayfa = tek
-        ustSatir = CGRect(x: 96, y: 10, width: gen - 120, height: 44)
+        // Pencere düğmelerinin ortası (26) ile aynı hizada.
+        ustSatir = CGRect(x: 96, y: 4, width: gen - 120, height: 44)
 
         // Masa payı: sağda her zaman sekmelere yer kalır.
         let solPay = kitapAra(gen, 1080, 1440, 30, 80), sagPay = kitapAra(gen, 1080, 1440, 72, 80)

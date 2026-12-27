@@ -130,7 +130,12 @@ public enum KitapKenarKurali {
     /// Resim ile altyazısı arası, altyazının yüksekliği, alt alta iki öğe arası.
     public static let altyaziArasi: CGFloat = 3
     public static let altyaziYuksekligi: CGFloat = 20
-    public static let ogeArasi: CGFloat = 8
+    public static let ogeArasi: CGFloat = 16
+    /// Resimlerin havası: oturmuş ve tanıdık kelimeler bu boya yer kalmayacaksa düşer; yeni ve seçili kelime için resimler
+    /// `enAzResim`'e kadar küçülür.
+    public static let rahatResim: CGFloat = 64
+    /// Dolu bir kenarda boş bırakılan pay (yüksekliğin oranı).
+    public static let havaPayi: CGFloat = 0.14
     /// Ölçülerin tam uygulandığı şerit genişliği; darında orantılı küçülür.
     public static let tamSerit: CGFloat = 96
     /// Ortaları bundan az farklı sözcükler aynı satırdadır (ölçülen çerçeveler bir puan oynayabilir).
@@ -147,8 +152,9 @@ public enum KitapKenarKurali {
 ///   kazanıp geri gelirse (seçilince) biri düşer ve başka resimler kenar değiştirebilir.
 /// - **Yer:** resmin ortası satırın ortasında; üsttekiyle çakışan aşağı itilir, alttan taşan küme yukarı
 ///   kayar. Resim ve altyazı şeridin ve `0…yukseklik`'in dışına çıkmaz, hiçbiri çakışmaz.
-/// - **Sıkışma:** kenara sığmayan resimler birlikte, en az 40'a kadar küçülür. En küçük boyda da iki kenara
-///   sığmayan kelimelerin en önemsizi (`olcu`; eşitse sayfada sonra gelen) düşer.
+/// - **Sıkışma:** iki kenar 64'lük (dar şeritte orantılı) resimlerle doluyorsa en önemsiz kelime düşer (`olcu`; eşitse
+///   sayfada sonra gelen): önce oturmuşlar, sonra tanıdıklar. Yeni ve seçili kelime bunun için düşmez; resimler
+///   birlikte, en az 40'a kadar küçülür, o da yetmezse sonuncular düşer.
 /// - 40'tan dar şeritte ya da tek resme yetmeyen yükseklikte boş.
 public func kitapKenarYerleri(ogeler: [KitapKenarOgesi], konumlar: [Int: CGPoint],
                               alan: KitapKenarAlani) -> [KitapKenarYeri] {
@@ -204,16 +210,21 @@ public func kitapKenarYerleri(ogeler: [KitapKenarOgesi], konumlar: [Int: CGPoint
         dolu = secim.dolu
     }
 
-    // İki kenara en küçük boyda sığan en önemli kelimeler kalır.
+    // İki kenara rahat boyda sığan en önemli kelimeler kalır; yeni ve seçili kelimeler en küçük boyda sığdıkça.
+    let seritOrani = min(1, serit / k.tamSerit)
+    let rahatBoy = max((k.rahatResim * seritOrani).rounded(.down), k.enAzResim)
+    let rahat = min(kapasite, max(1, Int((yukseklik + k.ogeArasi) / (rahatBoy + altyazi + k.ogeArasi))))
+    let korunan = sirali.filter { $0.oge.olcu >= .yeni }.count
     let kalan = sirali.indices
         .sorted { (-sirali[$0].oge.olcu.rawValue, $0) < (-sirali[$1].oge.olcu.rawValue, $1) }
-        .prefix(2 * kapasite).sorted()
+        .prefix(min(2 * kapasite, max(2 * rahat, korunan))).sorted()
+    let kenarSiniri = min(kapasite, max(rahat, (kalan.count + 1) / 2))
     // Dolup taşan kenarın öbür kenara en yakın sözcükleri oraya geçer (toplam sığdığı için yer vardır).
     for t in 0...1 {
         let buradakiler = kalan.filter { taraflar[$0] == t }
-        guard buradakiler.count > kapasite else { continue }
+        guard buradakiler.count > kenarSiniri else { continue }
         let yakinlik: (Int) -> CGFloat = { t == 0 ? -sirali[$0].x : sirali[$0].x }
-        for i in buradakiler.sorted(by: { (yakinlik($0), -$0) < (yakinlik($1), -$1) }).prefix(buradakiler.count - kapasite) {
+        for i in buradakiler.sorted(by: { (yakinlik($0), -$0) < (yakinlik($1), -$1) }).prefix(buradakiler.count - kenarSiniri) {
             taraflar[i] = 1 - t
         }
     }
@@ -223,7 +234,6 @@ public func kitapKenarYerleri(ogeler: [KitapKenarOgesi], konumlar: [Int: CGPoint
         let sira = kalan.filter { taraflar[$0] == t }
         guard !sira.isEmpty else { continue }
         // Boylar: önce şeride, sonra yüksekliğe sığdır.
-        let seritOrani = min(1, serit / k.tamSerit)
         var boylar = sira.map { i -> CGFloat in
             let b = sirali[i].oge.boyut
             return b.isFinite ? min(max((b * seritOrani).rounded(.down), k.enAzResim), serit) : k.enAzResim
@@ -234,6 +244,16 @@ public func kitapKenarYerleri(ogeler: [KitapKenarOgesi], konumlar: [Int: CGPoint
         if toplam > resimlere {
             let oran = (resimlere - n * k.enAzResim) / (toplam - n * k.enAzResim)
             boylar = boylar.map { k.enAzResim + ((($0 - k.enAzResim) * oran).rounded(.down)) }
+        } else {
+            // Neredeyse dolu kenarda rahat boya doğru küçülür: araları açılır, resimler satırlarına yakın durur.
+            // Seçili kelimenin resmi büyük kalır.
+            let taban = zip(sira, boylar).map { sirali[$0].oge.olcu == .secili ? $1 : min($1, rahatBoy) }
+            let tabanToplami = taban.reduce(0, +)
+            let hedef = max(tabanToplami, resimlere - yukseklik * k.havaPayi)
+            if toplam > hedef {
+                let oran = (hedef - tabanToplami) / (toplam - tabanToplami)
+                boylar = zip(boylar, taban).map { $1 + (($0 - $1) * oran).rounded(.down) }
+            }
         }
         // Yukarıdan aşağıya it, sonra alttan taşanı yukarı çek.
         var ustler: [CGFloat] = []
@@ -259,4 +279,76 @@ public func kitapKenarYerleri(ogeler: [KitapKenarOgesi], konumlar: [Int: CGPoint
         }
     }
     return kalan.compactMap { yerler[$0] }
+}
+
+// MARK: Görünen alan
+
+/// Kaydırılan sayfanın altında kesik satır görünmesin: son bütün satırın alt kenarı. Bütün satırlar görünüyorsa nil;
+/// hiçbiri bütün sığmıyorsa `gorunen` (kesilir, boş sayfa görünmez).
+/// - `satirlar`: satırların (ya da sözcüklerin; yinelenebilir, sırasız) y ortaları; `gorunen`: görünen alanın altı.
+public func kitapGorunenAlt(satirlar: [CGFloat], satirYuksekligi: CGFloat, gorunen: CGFloat) -> CGFloat? {
+    let yarim = satirYuksekligi / 2
+    var son: CGFloat?, eksik = false
+    for y in satirlar where y.isFinite {
+        if y + yarim - kitapSatirPayi <= gorunen { son = max(son ?? y, y) } else { eksik = true }
+    }
+    guard eksik else { return nil }
+    return son.map { $0 + yarim } ?? gorunen
+}
+
+/// Satır kutusunun yazının altında kalan boş payı (pt): bu kadarı görünmese de satır bütündür.
+private let kitapSatirPayi: CGFloat = 6
+
+/// Uzun sayfada kenar yerleri: kaydırmadan görünen satırların resimleri `ilkEkran`'ın üstünde kalır (altta yarım resim
+/// durmaz), kalanlar altında başlar. Alttaki alana sığmayan resim konmaz. Sayfa `ilkEkran`'a sığıyorsa bölünmez.
+/// - `ilkEkran`: kaydırılmamış sayfanın görünen altı, sütun koordinatlarında (pt).
+public func kitapKenarYerleri(ogeler: [KitapKenarOgesi], konumlar: [Int: CGPoint], alan: KitapKenarAlani,
+                              ilkEkran: CGFloat, satirYuksekligi: CGFloat) -> [KitapKenarYeri] {
+    guard ilkEkran.isFinite, ilkEkran >= 120, ilkEkran < alan.yukseklik else {
+        return kitapKenarYerleri(ogeler: ogeler, konumlar: konumlar, alan: alan)
+    }
+    func ustte(_ o: KitapKenarOgesi) -> Bool {
+        (konumlar[o.parca]?.y ?? 0) + satirYuksekligi / 2 - kitapSatirPayi <= ilkEkran
+    }
+    func bolum(_ y: CGFloat) -> KitapKenarAlani {
+        KitapKenarAlani(serit: alan.serit, ara: alan.ara, sutun: alan.sutun, yukseklik: y)
+    }
+    let ust = kitapKenarYerleri(ogeler: ogeler.filter(ustte), konumlar: konumlar, alan: bolum(ilkEkran))
+    let bas = ilkEkran.rounded(.up) + KitapKenarKurali.ogeArasi
+    let alt = kitapKenarYerleri(ogeler: ogeler.filter { !ustte($0) },
+                                konumlar: konumlar.mapValues { CGPoint(x: $0.x, y: $0.y - bas) },
+                                alan: bolum(alan.yukseklik - bas))
+    return ust + alt.map {
+        KitapKenarYeri(oge: $0.oge, taraf: $0.taraf, resim: $0.resim.offsetBy(dx: 0, dy: bas),
+                       altyazi: $0.altyazi.offsetBy(dx: 0, dy: bas))
+    }
+}
+
+// MARK: Alıntı
+
+/// Öne çıkan kelimenin sayfadaki cümlesi, kelimenin iki yanından bölünmüş (kelime ayrı renkte yazılır).
+public struct KitapAlintisi: Equatable, Sendable {
+    public let once: String
+    public let kelime: String
+    public let sonra: String
+}
+
+/// `parca` belirtecinin cümlesi; paragraf sınırını aşmaz, satır sonları boşluk olur. Tek sözcüklü ya da karşı sayfaya
+/// sığmayacak kadar uzun (> 240 harf) cümlede nil.
+public func kitapAlintisi(parca: Int, belirtecler: [Belirtec]) -> KitapAlintisi? {
+    guard let c = paragrafCumlesi(iceren: parca, belirtecler: belirtecler), c.aralik.contains(parca),
+          c.metin.count <= 240 else { return nil }
+    func duz(_ r: Range<Int>) -> String {
+        String(belirtecler[r].map(\.metin).joined().map { $0.isNewline ? " " : $0 })
+    }
+    var once = String(duz(c.aralik.lowerBound..<parca).drop { $0.isWhitespace })
+    var sonra = duz((parca + 1)..<(c.aralik.upperBound + 1))
+    // Son belirteç sonraki cümlenin açılan tırnağını da taşıyabilir (". “").
+    while let son = sonra.last, son.isWhitespace || "“‘„«([".contains(son)
+        || (son == "\"" && sonra.dropLast().last?.isWhitespace == true) { sonra.removeLast() }
+    // Açılan tırnağı önceki belirteçte kalmış konuşma.
+    let butun = once + sonra
+    if butun.filter({ $0 == "”" }).count > butun.filter({ $0 == "“" }).count { once = "“" + once }
+    guard (once + sonra).contains(where: \.isLetter) else { return nil }
+    return KitapAlintisi(once: once, kelime: belirtecler[parca].metin, sonra: sonra)
 }

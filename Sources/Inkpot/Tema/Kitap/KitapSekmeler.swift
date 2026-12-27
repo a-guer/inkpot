@@ -53,15 +53,18 @@ private struct KitapSekmesiDugmesi: View {
 
     var body: some View {
         BolumDugmesi(satir) {
-            Image(systemName: satir.simge)
-                .font(.system(size: 19, weight: .medium))
-                .foregroundStyle(Color.white)
+            Image(systemName: simge)
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(Color.white.opacity(satir.secili ? 1 : 0.88))
                 .overlay(alignment: .topTrailing) { isaret }
                 .offset(x: simgeKaymasi)
         }
         .buttonStyle(KitapSekmeBicimi(renk: KitapRenk.sekme(satir.id, secili: satir.secili), kitapta: kitapta))
         .help(satir.ad)
     }
+
+    /// Oku'nun simgesi taslaktaki açık kitap.
+    private var simge: String { satir.id == .oku ? "book" : satir.simge }
 
     /// Kasaba'nın bu akşamki lamba sayısı ya da Hikâye'nin bekleyen noktası (VoiceOver düğmenin etiketinden okur).
     @ViewBuilder
@@ -149,7 +152,7 @@ struct KitapUstSatir: View {
     var body: some View {
         HStack(spacing: 18) {
             Text(verbatim: "Inkpot")
-                .font(KitapYazi.serif(25))
+                .font(KitapYazi.serif(25, 430))
                 .foregroundStyle(Tema.Renk.zeminYazi)
                 .accessibilityAddTraits(.isHeader)
                 .allowsHitTesting(false)

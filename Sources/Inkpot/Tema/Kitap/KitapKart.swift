@@ -28,15 +28,23 @@ struct KitapKart: View {
                 KitapKelimeSatiri(k: k, punto: kitapKelimePuntosu(duzen))
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 16)
-                KitapKartYazisi(k: k, genislik: duzen.kartResmi.width)
+                KitapKartYazisi(k: k, genislik: duzen.kartResmi.width, aileli: false)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 12)
+                // Aile satırı taslaktaki gibi sayfanın dibinde, düğmelerin hemen üstünde.
+                if k.kart != nil, !k.aile.isEmpty {
+                    KitapAile(ogeler: k.aile)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, 8)
+                        .transition(.opacity)
+                }
                 KitapKartAyagi(k: k, dar: duzen.kartResmi.width < 460)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.top, duzen.kartIci.ust)
             .padding(.horizontal, duzen.kartIci.yan)
-            .padding(.bottom, 18)
+            // Düğmelerin ortası sol sayfanın ayak satırıyla aynı hizada.
+            .padding(.bottom, 24)
             // Kısa maddede ayak sayfanın altında durur; uzun madde kayar.
             .frame(minHeight: duzen.solSayfa.height, alignment: .top)
         }
@@ -62,7 +70,7 @@ struct KitapKart: View {
                 KitapKartLevhasi(k: k, boyut: Self.kipselLevha, enAz: Self.kipselLevha.height)
                 VStack(spacing: 0) {
                     KitapKelimeSatiri(k: k, punto: 50)
-                    KitapKartYazisi(k: k, genislik: Self.kipselYazi)
+                    KitapKartYazisi(k: k, genislik: Self.kipselYazi, aileli: true)
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 22)
@@ -74,6 +82,8 @@ struct KitapKart: View {
         .padding(.top, 34)
         .padding(.horizontal, 34)
         .padding(.bottom, 24)
+        // Opak sayfa: camın üstünde kartın gölgesi levhanın ve yazıların çevresine de düşüyordu.
+        .background(Tema.Renk.sayfa, in: RoundedRectangle(cornerRadius: Tema.Kose.yuzey, style: .continuous))
     }
 }
 
@@ -205,7 +215,8 @@ private struct KitapKelimeSatiri: View {
     let punto: CGFloat
 
     var body: some View {
-        VStack(spacing: 2) {
+        // Kelimenin kuyruğu (y, p, g) okunuşa değmez.
+        VStack(spacing: 8) {
             HStack(spacing: 10) {
                 KitapKelimeYazisi(artikel: k.artikel, lemma: k.lemma, halka: k.halka, punto: punto)
                     .accessibilityElement(children: .combine)
@@ -226,6 +237,8 @@ private struct KitapKelimeSatiri: View {
 private struct KitapKartYazisi: View {
     let k: KartBaglami
     let genislik: CGFloat
+    /// Aile satırı parçaların altında (kipsel); sayfada ayrıca dibe yazılır.
+    let aileli: Bool
 
     var body: some View {
         if let kart = k.kart {
@@ -236,7 +249,7 @@ private struct KitapKartYazisi: View {
                     KitapParcalar(k: k, genislik: genislik)
                         .padding(.top, 14)
                 }
-                if !k.aile.isEmpty {
+                if aileli, !k.aile.isEmpty {
                     KitapAile(ogeler: k.aile)
                         .padding(.top, 18)
                 }

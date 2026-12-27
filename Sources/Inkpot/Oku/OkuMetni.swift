@@ -39,6 +39,8 @@ struct OkuMetniBicimi: Equatable {
         var pay: CGFloat = 3
         /// Zeminin üstten ve alttan bu kadar daha taşması.
         var dikeyPay: CGFloat = 0
+        /// Seçiliyken sözcüğün alt çizgisi de kalır (`OkuMetniBicimi.altCizgi`).
+        var altCizgi = false
     }
 
     /// Yazı boyu, okurun seçtiği boyutun (varsayılan 23) katı: 50 pt için `50 / 23`.
@@ -69,6 +71,8 @@ struct OkuMetniBicimi: Equatable {
     /// Verilirse kaydırılan sayfanın altında yarım satır görünmez: satır, resimleriyle birlikte, bütünüyle görünür alana
     /// (alt kenarın bu kadar üstüne) girince belirir. `OkuKaydirma`nın solması böyle bir biçimde 0 verilir.
     var satirSonu: CGFloat? = nil
+    /// `okuSozcukKonumlari` yalnız resimlilerin değil bütün sözcüklerin yerini verir (satır sonlarını bilen tema).
+    var butunKonumlar = false
 
     @MainActor
     func olcu(_ yaziBoyutu: CGFloat) -> OkumaOlculeri {
@@ -232,7 +236,7 @@ private struct OkuAkisi: View {
                                    cevir: { model.cumleyiCevir(parca, belirtecler: belirtecler) },
                                    dinle: { durum.buradanDinle(parca: parca.id, belirtecler: belirtecler) }))
                     .anchorPreference(key: OkuSozcukCapalari.self, value: .bounds) {
-                        parca.resim == nil ? [:] : [parca.id: $0]
+                        parca.resim == nil && !bicim.butunKonumlar ? [:] : [parca.id: $0]
                     }
             } else {
                 // Her öğe tam bir alt görünüm olmalı (düzen öğe sırasına göre resim bağlar).

@@ -47,6 +47,16 @@ enum KitapRenk {
         }
     }
 
+    /// Kartı açık sözcüğün metindeki zemini: levhanın rengi; koyuda sayfadan az açık.
+    static func sozcukZemini(_ h: HalkaRengi) -> Color {
+        switch h {
+        case .sayilabilir, .ikili: Tema.Renk.ikili(0xDCE8FA, 0x26374F)
+        case .sayilamaz: Tema.Renk.ikili(0xFCE3D2, 0x4A3324)
+        case .duzensiz: Tema.Renk.ikili(0xE9E0F4, 0x3A3049)
+        case .notr: Tema.Renk.ikili(0xE9EBEE, 0x35322F)
+        }
+    }
+
     /// Bölümün sekmesi: seçili tam renk, öbürleri %80 parlaklıkta (taslak); koyuda hepsi biraz daha kısık.
     static func sekme(_ o: DuzenBaglami.Oge, secili: Bool) -> Color {
         switch (o, secili) {
@@ -67,7 +77,8 @@ enum KitapRenk {
 /// Taslağın iki yazısı, taslağın punto değerleriyle. (`Tema.Yazi.arayuz` Alegreya Sans'ı ayrıca büyütür; burada ölçü
 /// taslaktaki gibidir.)
 enum KitapYazi {
-    static func serif(_ punto: CGFloat, _ agirlik: CGFloat = 500) -> Font {
+    /// Taslakta 500; macOS yazıyı tarayıcıdan kalın çizdiği için 460 aynı görünür.
+    static func serif(_ punto: CGFloat, _ agirlik: CGFloat = 460) -> Font {
         Tema.yazi(.garamond, punto, [.wght: agirlik])
     }
     static func italik(_ punto: CGFloat, _ agirlik: CGFloat = 400) -> Font {
