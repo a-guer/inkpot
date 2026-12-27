@@ -38,6 +38,7 @@ private let bozukOlculer: [CGSize] = [
     .zero, CGSize(width: -10, height: 20), CGSize(width: 20, height: -1), CGSize(width: CGFloat.nan, height: 100),
     CGSize(width: 100, height: CGFloat.infinity), CGSize(width: 0.5, height: 0.5), CGSize(width: 3, height: 900),
     CGSize(width: 900, height: 3), CGSize(width: 1e12, height: 1e12),
+    CGSize(width: CGFloat.greatestFiniteMagnitude, height: 900), CGSize(width: 900, height: 1e300),
 ]
 
 // MARK: Delikli kenar
@@ -237,6 +238,17 @@ private let bozukOlculer: [CGSize] = [
         #expect(PulDuvari(alan: alan, adet: .max).toplamYukseklik.isFinite)
     }
 
+    /// Boş yuvalar pulların bittiği yerden başlar, alana sığar; duvar doluysa ya da taşıyorsa aralık boştur.
+    @Test func bosYuvalar() {
+        let alan = CGSize(width: 700, height: 800)
+        #expect(PulDuvari(alan: alan, adet: 0).bosYuvalar == 0..<25)
+        #expect(PulDuvari(alan: alan, adet: 7).bosYuvalar == 7..<25)
+        for adet in [25, 26, 40, 300] { #expect(PulDuvari(alan: alan, adet: adet).bosYuvalar.isEmpty) }
+        #expect(PulDuvari(alan: .zero, adet: 3).bosYuvalar.isEmpty)
+        let d = PulDuvari(alan: alan, adet: 7)
+        #expect(d.bosYuvalar.allSatisfy { icinde(d.cerceve($0), CGRect(origin: .zero, size: alan)) })
+    }
+
     @Test func sutunGenisligeUyar() {
         var onceki = 0
         for g in stride(from: 60.0, through: 2400, by: 20) {
@@ -342,6 +354,24 @@ private let bozukOlculer: [CGSize] = [
         #expect(yakin(o.kart(icerikYuksekligi: 9000).height, 776))
     }
 
+    /// Alan daralırken kart hiç büyümez: en az ölçüde kenar payı azar azar bırakılır, kart birden sıçramaz.
+    @Test func kartAlanlaBirlikteKuculur() {
+        var onceki = CGSize(width: CGFloat.infinity, height: .infinity)
+        for boy in stride(from: 900.0, through: 120, by: -1) {
+            let o = PulOkuDuzeni(pencere: CGSize(width: 1440, height: boy)), k = o.kart()
+            #expect(k.height <= onceki.height + 0.001 && icinde(k, o.duvar!))
+            #expect(k.height >= min(PulOkuDuzeni.kartEnAz.height, o.duvar!.height) - 0.001)
+            onceki = k.size
+        }
+        onceki = CGSize(width: CGFloat.infinity, height: .infinity)
+        for en in stride(from: 900.0, through: 120, by: -1) {
+            let o = PulOkuDuzeni(pencere: CGSize(width: en, height: 900)), k = o.kart()
+            #expect(k.width <= onceki.width + 0.001 && icinde(k, o.sayfa))
+            #expect(k.width >= min(PulOkuDuzeni.kartEnAz.width, o.sayfa.width) - 0.001)
+            onceki = k.size
+        }
+    }
+
     @Test func bozukPencere() {
         for b in bozukOlculer {
             let o = PulOkuDuzeni(pencere: b)
@@ -413,7 +443,7 @@ private let bozukOlculer: [CGSize] = [
     }
 
     @Test func bozukGenislik() {
-        for g in [0, -5, CGFloat.nan, .infinity, 10, 60] {
+        for g in [0, -5, CGFloat.nan, .infinity, 10, 60, 1e300, .greatestFiniteMagnitude] {
             let k = PulKitaplikDuzeni(genislik: g, adet: 4)
             #expect(k.sutun >= 1 && saglam(k.cerceve(3)) && saglam(k.yaziAlani) && k.toplamYukseklik.isFinite)
             #expect(k.pulCerceveleri(adet: 3).allSatisfy(saglam))
@@ -426,11 +456,11 @@ private let bozukOlculer: [CGSize] = [
 @Suite struct PulAlbumuTests {
     private func kayit(_ lemma: String, _ gun: Double, anlam: Int = 1, tur: SozcukTuru = .isim,
                        cizimler: [String] = ["a.svg"], sayilabilirlik: Sayilabilirlik? = nil,
-                       duzensiz: Bool = false) -> KelimeKaydi {
+                       duzensiz: Bool = false, turBelli: Bool? = nil) -> KelimeKaydi {
         KelimeKaydi(id: KelimeAnahtari(lemma: lemma, anlamNo: anlam), tur: tur,
                     kart: KartIcerigi(anlam: "", aha: "", okunus: "", sayilabilirlik: sayilabilirlik, duzensiz: duzensiz),
                     cizimler: cizimler.map { CizimKaydi(dosya: $0, teknik: "", sahne: "", tarih: Date(timeIntervalSince1970: 0)) },
-                    eklenme: Date(timeIntervalSince1970: gun * 86_400))
+                    eklenme: Date(timeIntervalSince1970: gun * 86_400), turBelli: turBelli)
     }
 
     @Test func enYeniOnceYalnizResimliler() {
@@ -438,6 +468,15 @@ private let bozukOlculer: [CGSize] = [
                            kayit("the", 8, tur: .islev), kayit("bread", 2, cizimler: ["eski.svg", "yeni.svg"])]) { _ in false }
         #expect(d.map(\.id.lemma) == ["lie down", "bread", "cat"])
         #expect(d[1].resim == "yeni.svg")
+    }
+
+    /// Türü belli olmayan kayıt yüzey biçimi olabilir (K14): kasabadaki gibi duvara da girmez, "rides" ile "ride"
+    /// iki pul olmaz. Çözümlemeden gelen gerçek `diger` girer.
+    @Test func turuBelirsizKayitPulOlmaz() {
+        let d = pulDizisi([kayit("rides", 3, tur: .diger), kayit("ride", 2, tur: .fiil),
+                           kayit("ouch", 1, tur: .diger, turBelli: true),
+                           kayit("cats", 4, tur: .diger, turBelli: false)]) { _ in true }
+        #expect(d.map(\.id.lemma) == ["ride", "ouch"])
     }
 
     @Test func esitlikteSiraGirdidenBagimsiz() {

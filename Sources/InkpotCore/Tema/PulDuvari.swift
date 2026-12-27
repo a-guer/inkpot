@@ -21,9 +21,11 @@ public struct PulDuvari: Equatable, Sendable {
     public let aralikY: CGFloat = 14
     /// Kaydırılan içeriğin yüksekliği, kenar payları dahil; pul yoksa yalnız paylar.
     public let toplamYukseklik: CGFloat
-    /// Alana kaydırmadan tam sığan yer sayısı. Az pul varken görünüm `adet..<gorunenYuva` yerlerine
-    /// (`cerceve(_:)`) soluk boş yuva çizebilir.
+    /// Alana kaydırmadan tam sığan yer sayısı (dolu ya da boş).
     public let gorunenYuva: Int
+    /// Az pul varken soluk boş yuva çizilebilecek yerler (`cerceve(_:)`), son puldan sonra başlar; pullar alanı
+    /// dolduruyorsa ya da taşıyorsa boş aralık. Yuvalar `toplamYukseklik`'e girmez ama hep alanın içindedir.
+    public var bosYuvalar: Range<Int> { adet..<max(adet, gorunenYuva) }
 
     private let sol: CGFloat
 
@@ -65,7 +67,8 @@ public struct PulDuvari: Equatable, Sendable {
     }
 
     /// Dikdörtgenle (içerik koordinatında) ortak alanı olan pulların artan sıraları; kenar kenara değmek
-    /// sayılmaz. Çok pulda yalnız görünenleri çizmek ve açık kartın örttüğü pulları VoiceOver'dan gizlemek için;
+    /// sayılmaz. Pencere koordinatındaki dikdörtgen (`PulOkuDuzeni.kart`) önce `duvar.origin` çıkarılıp kaydırma
+    /// miktarı eklenerek çevrilir. Çok pulda yalnız görünenleri çizmek ve açık kartın örttüğü pulları VoiceOver'dan gizlemek için;
     /// iş, dönen pul sayısıyla orantılıdır. Boş ya da geçersiz dikdörtgende boş.
     public func ortusen(_ r: CGRect) -> [Int] {
         let (x0, x1, y0, y1) = (r.minX, r.maxX, r.minY, r.maxY)

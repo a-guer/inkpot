@@ -12,15 +12,15 @@ public struct PulOgesi: Identifiable, Equatable, Sendable {
     public let damgali: Bool
 }
 
-/// Kelime defterinden pul dizisi: güncel çizimi olan ve türü çizilen (`SozcukTuru.cizilir`) kelimeler, en yeni
-/// eklenen önce. Aynı anda eklenenler lemmaya, sonra anlam numarasına göre sıralanır: sonuç girdinin (ör.
+/// Kelime defterinden pul dizisi: güncel çizimi olan, türü belli (`turBiliniyor`: kasabadaki gibi yüzey biçimi
+/// kayıtları süzülür, K14) ve türü çizilen (`SozcukTuru.cizilir`) kelimeler, en yeni eklenen önce. Aynı anda eklenenler lemmaya, sonra anlam numarasına göre sıralanır: sonuç girdinin (ör.
 /// sözlüğün) sırasına bağlı değildir. Aynı anahtar yinelenirse yalnız en yeni resimli kaydı kalır; aynı lemmanın
 /// farklı anlamları ayrı pullardır. Boş girdi boş dizi verir. Saf okuma: öğrenme sinyali yazmaz.
 public func pulDizisi<S: Sequence>(_ kayitlar: S, ogrenilmis: (KelimeAnahtari) -> Bool) -> [PulOgesi]
 where S.Element == KelimeKaydi {
     var gorulen = Set<KelimeAnahtari>()
     return kayitlar
-        .compactMap { k in k.tur.cizilir ? k.guncelCizim.map { (kayit: k, dosya: $0.dosya) } : nil }
+        .compactMap { k in k.turBiliniyor && k.tur.cizilir ? k.guncelCizim.map { (kayit: k, dosya: $0.dosya) } : nil }
         .sorted { a, b in
             if a.kayit.eklenme != b.kayit.eklenme { return a.kayit.eklenme > b.kayit.eklenme }
             return (a.kayit.id.lemma, a.kayit.id.anlamNo, a.dosya) < (b.kayit.id.lemma, b.kayit.id.anlamNo, b.dosya)

@@ -1,7 +1,8 @@
 import Foundation
 
 /// Öğrenilmiş kelimenin pulundaki posta damgası: iç içe iki daire ve sağında üç dalgalı çizgi. Ölçüler pt,
-/// köken pulun sol üst köşesi, y aşağı. Yalnız çizgiyle çizilir (taslakta `murekkep`, 0,5 saydamlık).
+/// köken pulun sol üst köşesi, y aşağı. Yalnız çizgiyle çizilir (taslakta #1F2B27, 0,5 saydamlık). Taslak 60 pt ve daha
+/// dar pula damga vurmaz; buna görünüm karar verir.
 ///
 /// Daireler hep pulun içindedir; dalgalar pulun içinde başlar ve bilerek sağ kenarı aşar: görünüm damgayı
 /// `PulKenari.yol` ile kırpar. Geçersiz ölçüde yarıçaplar 0, `dalgalar` boştur.

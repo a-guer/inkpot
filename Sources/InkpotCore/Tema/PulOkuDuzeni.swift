@@ -13,7 +13,7 @@ public struct PulOkuDuzeni: Equatable, Sendable {
     public static let genisEsigi: CGFloat = 1080
     /// Kartın taslaktaki ölçüsü: genişlik sabittir, yükseklik içerikle uzar.
     public static let kartOlcusu = CGSize(width: 402, height: 476)
-    /// Kart bu ölçünün altına ancak alanın kendisi daha küçükse iner; önce kenar payından vazgeçilir.
+    /// Kart bu ölçünün altına ancak alanın kendisi daha küçükse iner; önce kenar payı azalır.
     public static let kartEnAz = CGSize(width: 340, height: 360)
 
     public let genis: Bool
@@ -44,15 +44,17 @@ public struct PulOkuDuzeni: Equatable, Sendable {
     }
 
     /// Kelime kartının çerçevesi, pencere koordinatında: genişte duvarın, darda sayfanın ortasında ve hep onun içinde.
-    /// - Parameter icerikYuksekligi: Kartın içeriğinin istediği yükseklik, pt. Kart 476'nın altına inmez, alandan
-    ///   taşacak kadar uzamaz (fazlası kart içinde kayar); geçersiz değer 476 sayılır.
+    /// - Parameter icerikYuksekligi: Kartın içeriğinin istediği yükseklik, pt. Az içerik kartı 476'nın altına
+    ///   indirmez; alana sığmayan içerik kart içinde kayar (alçak alanda kart 476'dan kısadır). Geçersiz değer 476
+    ///   sayılır.
     public func kart(icerikYuksekligi: CGFloat = PulOkuDuzeni.kartOlcusu.height) -> CGRect {
         let alan = duvar ?? sayfa
         let (ust, alt, sol, sag): (CGFloat, CGFloat, CGFloat, CGFloat) = duvar == nil
             ? (12, 12, 12, 12) : (PulDuvari.ustPay, PulDuvari.altPay, PulDuvari.solPay, PulDuvari.sagPay)
-        /// Paylı aralık en az ölçüyü taşımıyorsa alanın tamamı.
+        /// Paylar düşülmüş aralık; en az ölçüye yer kalmıyorsa paylar orantılı küçülür, en çok sıfıra dek.
         func aralik(_ bas: CGFloat, _ boy: CGFloat, _ once: CGFloat, _ sonra: CGFloat, enAz: CGFloat) -> (CGFloat, CGFloat) {
-            boy - once - sonra >= enAz ? (bas + once, boy - once - sonra) : (bas, boy)
+            let oran = min(max((boy - enAz) / (once + sonra), 0), 1)
+            return (bas + once * oran, boy - (once + sonra) * oran)
         }
         let (x, en) = aralik(alan.minX, alan.width, sol, sag, enAz: Self.kartEnAz.width)
         let (y, boy) = aralik(alan.minY, alan.height, ust, alt, enAz: Self.kartEnAz.height)

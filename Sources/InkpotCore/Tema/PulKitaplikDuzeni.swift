@@ -18,7 +18,8 @@ public struct PulKitaplikDuzeni: Equatable, Sendable {
     public let aralikY: CGFloat = 20
     /// Karttaki pulun ölçüsü (15×19 diş); en çok 120 geniş, dar kartta üçü de sığacak kadar küçülür.
     public let pul: CGSize
-    /// Kart içinde (kökeni kartın sol üst köşesi) başlık, kaynak ve yüzde alanı: pulların altı.
+    /// Kart içinde (kökeni kartın sol üst köşesi) başlık, kaynak ve yüzde alanı: pulların altı. 106 pt; taslak
+    /// yazılarıyla iki satır başlık (25 pt) ve alt satır sığar, görünüm uzun başlığı iki satırda keser.
     public let yaziAlani: CGRect
     /// Izgaranın yüksekliği, kenar payı olmadan; metin yoksa 0.
     public let toplamYukseklik: CGFloat
@@ -31,7 +32,7 @@ public struct PulKitaplikDuzeni: Equatable, Sendable {
     ///   - ekYukseklik: Bütün kartların yazı alanına eklenen yer, pt (ör. "Asıl / Kolay" satırı); eksi ya da
     ///     geçersizse 0.
     public init(genislik: CGFloat, adet: Int, ekYukseklik: CGFloat = 0) {
-        let g = genislik.isFinite ? max(0, genislik) : 0
+        let g = pulOlcusu(CGSize(width: genislik, height: 1)).width
         let n = max(0, adet)
         let yan = min(24, g / 10)
         kenar = yan

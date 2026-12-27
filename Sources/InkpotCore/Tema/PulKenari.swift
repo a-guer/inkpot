@@ -1,8 +1,10 @@
 import Foundation
 
-/// Pul teması ölçülerinin ortak süzgeci: sonlu olmayan ya da sıfırdan büyük olmayan kenarı olan ölçü boş sayılır.
+/// Pul teması ölçülerinin ortak süzgeci: bir kenarı sıfır, eksi, sayı değil ya da bir milyon pt'den büyük olan
+/// ölçü boş sayılır (SwiftUI'nin "sınırsız" önerisi `greatestFiniteMagnitude` de olabilir; `Int`'e sığmaz).
 func pulOlcusu(_ o: CGSize) -> CGSize {
-    o.width.isFinite && o.height.isFinite && o.width > 0 && o.height > 0 ? o : .zero
+    let gecerli = 0.0.nextUp...1_000_000
+    return gecerli.contains(o.width) && gecerli.contains(o.height) ? o : .zero
 }
 
 /// Delikli kenar yolunun bir adımı. SwiftUI `Path`'e bire bir çevrilir (`move`, `addLine`, `addCurve`,
@@ -18,13 +20,13 @@ public enum PulYolu: Equatable, Sendable {
 /// Bütün ölçüler pt, köken pulun sol üst köşesi, y aşağı.
 ///
 /// Çentikler köşelerden başlayıp her kenarda tam sayıda dişle biter. Taslak pulu: 120×144, adım 8, 15×18 diş.
-/// Kenarı sıfır, eksi ya da sonsuz olan ölçüde her şey boştur (`yol` ve `centikler` boş dizi).
+/// Geçersiz ölçüde (kenarı sıfır, eksi, sonsuz ya da bir milyon pt'den büyük) her şey boştur (`yol` ve `centikler` boş dizi).
 public struct PulKenari: Equatable, Sendable {
     /// Yatay ve dikey kenardaki diş sayısı (3…500); geçersiz ölçüde 0.
     public let disX: Int
     public let disY: Int
     /// Komşu iki çentik merkezinin arası, pt: `disX · adimX` tam genişlik, `disY · adimY` tam yüksekliktir.
-    /// `PulDuvari.pul` ve `PulKitaplikDuzeni.pul` ölçülerinde ikisi eşittir.
+    /// `PulDuvari.pul` ve `PulKitaplikDuzeni.pul` ölçülerinde (75 pt ve daha geniş pul) ikisi eşittir.
     public let adimX: CGFloat
     public let adimY: CGFloat
     /// Çentik dairesinin yarıçapı, pt (kısa adımın 0,34'ü; komşu çentikler değmez).
@@ -35,7 +37,7 @@ public struct PulKenari: Equatable, Sendable {
     public let yuzey: CGRect
     /// Kare resim alanı, `yuzey`'in içinde. Etiket varsa üste yaslı ve etiketten ayrı, yoksa ortada.
     public let resim: CGRect
-    /// Kelimenin alanı (sola yaslı, tek satır), `yuzey`'in altında. 60 pt ve daha dar ya da iki parçanın
+    /// Kelimenin alanı (sola yaslı, tek satır): `yuzey`'in içinde, resmin altında. 60 pt ve daha dar ya da iki parçanın
     /// sığmayacağı kadar basık pulda `nil`.
     public let etiket: CGRect?
     /// Etiketin yazı boyu, pt: genişliğin onda biri, en az 12. Uzun kelimeyi görünüm `minimumScaleFactor` ile sığdırır.
