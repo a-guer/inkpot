@@ -130,14 +130,18 @@ public enum KitapKenarKurali {
     public static let ogeArasi: CGFloat = 8
     /// Ölçülerin tam uygulandığı şerit genişliği; darında orantılı küçülür.
     public static let tamSerit: CGFloat = 96
+    /// Ortaları bundan az farklı sözcükler aynı satırdadır (ölçülen çerçeveler bir puan oynayabilir).
+    public static let satirPayi: CGFloat = 12
 }
 
 /// Resimli kelimeleri iki kenara dağıtır; sonuç okuma sırasındadır (satır, sonra x).
 ///
-/// - `konumlar`: `OkumaParcasi.id` → sözcüğün merkezi, sütun koordinatlarında. Konumu olmayan ya da
-///   geçersiz kelime (henüz ölçülmedi) yerleşmez; geçersiz x sütunun ortası sayılır.
-/// - **Taraf** yalnız konumlardan seçilir: sözcüğe yakın kenar, orası doluysa öbürü. Boylardan bağımsızdır,
-///   bu yüzden bir kelime seçilip büyüyünce hiçbir resim kenar değiştirmez.
+/// - `konumlar`: `OkumaParcasi.id` → sözcüğün x ortası ve satırının y ortası, sütun koordinatlarında.
+///   Konumu olmayan ya da geçersiz kelime (henüz ölçülmedi) yerleşmez; geçersiz x sütunun ortası sayılır.
+/// - **Taraf** yalnız konumlardan seçilir: sözcüğe yakın kenar, orası doluysa öbürü. Aynı satırda soldaki
+///   resmin sözcüğü hep sağdakininkinden önce gelir. Boylardan bağımsızdır: görünen bir kelime seçilip
+///   büyüyünce hiçbir resim kenar değiştirmez. Yalnız yer yetmediği için **düşmüş** bir kelime önem
+///   kazanıp geri gelirse (seçilince) biri düşer ve başka resimler kenar değiştirebilir.
 /// - **Yer:** resmin ortası satırın ortasında; üsttekiyle çakışan aşağı itilir, alttan taşan küme yukarı
 ///   kayar. Resim ve altyazı şeridin ve `0…yukseklik`'in dışına çıkmaz, hiçbiri çakışmaz.
 /// - **Sıkışma:** kenara sığmayan resimler birlikte, en az 40'a kadar küçülür. En küçük boyda da iki kenara
@@ -155,25 +159,46 @@ public func kitapKenarYerleri(ogeler: [KitapKenarOgesi], konumlar: [Int: CGPoint
     // Okuma sırası; aynı kelime bir kez.
     let orta = alan.sutun / 2
     var gorulen: Set<KelimeAnahtari> = []
-    let sirali = ogeler
-        .compactMap { o -> (oge: KitapKenarOgesi, y: CGFloat, x: CGFloat)? in
+    var sirali = ogeler
+        .compactMap { o -> (oge: KitapKenarOgesi, y: CGFloat, x: CGFloat, satir: Int)? in
             guard let p = konumlar[o.parca], p.y.isFinite else { return nil }
-            return (o, min(max(p.y, 0), yukseklik), p.x.isFinite ? min(max(p.x, 0), alan.sutun) : orta)
+            return (o, min(max(p.y, 0), yukseklik), p.x.isFinite ? min(max(p.x, 0), alan.sutun) : orta, 0)
         }
         .sorted { ($0.y, $0.x, $0.oge.parca) < ($1.y, $1.x, $1.oge.parca) }
+    // Satır numarası; satırın içinde y'nin küçük farkı değil x sıralar.
+    var satirBasi = sirali.first?.y ?? 0
+    for i in sirali.indices.dropFirst() {
+        let yeniSatir = sirali[i].y - satirBasi >= k.satirPayi
+        if yeniSatir { satirBasi = sirali[i].y }
+        sirali[i].satir = sirali[i - 1].satir + (yeniSatir ? 1 : 0)
+    }
+    sirali = sirali
+        .sorted { ($0.satir, $0.x, $0.oge.parca) < ($1.satir, $1.x, $1.oge.parca) }
         .filter { gorulen.insert($0.oge.id).inserted }
 
-    // Taraflar: bütün kelimeler yeni kelime boyundaymış gibi; itilme payı az olan kenar, uzak kenara küçük ceza.
+    // Taraflar: bütün kelimeler yeni kelime boyundaymış gibi. Her satırın ilk m sözcüğü sola, kalanı sağa;
+    // toplam itilmesi (ve uzak kenara gidenlerin küçük cezası) en az olan m.
     let varsayilan = min(KitapKenarOlcusu.yeni.boyut, serit)
     var dolu: [CGFloat] = [0, 0]
-    var taraflar = sirali.map { s -> Int in
-        let istenen = max(0, s.y - varsayilan / 2)
-        let yakin = s.x > orta ? 1 : 0
-        let ceza = orta > 0 ? 40 * abs(s.x - orta) / orta : 0
-        let itilme = dolu.map { max(0, $0 - istenen) }
-        let t = itilme[yakin] <= itilme[1 - yakin] + ceza ? yakin : 1 - yakin
-        dolu[t] = max(dolu[t], istenen) + varsayilan + altyazi + k.ogeArasi
-        return t
+    var taraflar: [Int] = []
+    while taraflar.count < sirali.count {
+        let bas = taraflar.count
+        let satir = sirali[bas...].prefix { $0.satir == sirali[bas].satir }
+        var enIyi: (bedel: CGFloat, sol: Int, dolu: [CGFloat])?
+        for m in (0...satir.count).reversed() {
+            var bedel: CGFloat = 0, d = dolu
+            for (j, s) in satir.enumerated() {
+                let t = j < m ? 0 : 1
+                let istenen = max(0, s.y - varsayilan / 2)
+                bedel += max(0, d[t] - istenen)
+                if orta > 0, t != (s.x > orta ? 1 : 0) { bedel += 40 * abs(s.x - orta) / orta }
+                d[t] = max(d[t], istenen) + varsayilan + altyazi + k.ogeArasi
+            }
+            if enIyi.map({ bedel < $0.bedel }) ?? true { enIyi = (bedel, m, d) }
+        }
+        guard let secim = enIyi else { break }
+        taraflar += satir.indices.map { $0 - bas < secim.sol ? 0 : 1 }
+        dolu = secim.dolu
     }
 
     // İki kenara en küçük boyda sığan en önemli kelimeler kalır.

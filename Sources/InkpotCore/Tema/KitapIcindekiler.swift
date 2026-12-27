@@ -22,7 +22,7 @@ public struct KitapIcindekiler: Equatable, Sendable {
     public let gorunenYukseklik: CGFloat
     /// Bütün satırların yüksekliği.
     public let icerikYuksekligi: CGFloat
-    /// Satırın resmi, başlık + kaynak yazısı ve sağa dayalı yüzdesi.
+    /// Satırın resmi, başlık (25 pt, en çok iki satır) + kaynak yazısı ve sağa dayalı yüzdesi (32 pt).
     public let resim: CGRect
     public let metin: CGRect
     public let yuzde: CGRect
@@ -35,12 +35,14 @@ public struct KitapIcindekiler: Equatable, Sendable {
         self.genislik = gecerli(genislik)
         gorunenYukseklik = max(0, gecerli(sayfaYuksekligi) - listeUstu - 36)
         icerikYuksekligi = CGFloat(self.adet) * satirYuksekligi
-        let yuzdeGen: CGFloat = 64, bosluk: CGFloat = 18
+        let bosluk: CGFloat = 18
+        // "%100" 32 pt EB Garamond ile 67 pt'dir.
+        let yuzdeGen: CGFloat = 72, yuzdeBoslugu: CGFloat = 10
         resim = CGRect(x: 0, y: (satirYuksekligi - resimBoyu) / 2, width: resimBoyu, height: resimBoyu)
         let metinX = resimBoyu + bosluk
-        let metinGen = max(0, self.genislik - metinX - bosluk - yuzdeGen)
+        let metinGen = max(0, self.genislik - metinX - yuzdeBoslugu - yuzdeGen)
         metin = CGRect(x: metinX, y: 0, width: metinGen, height: satirYuksekligi)
-        yuzde = CGRect(x: metinX + metinGen + bosluk, y: 0, width: yuzdeGen, height: satirYuksekligi)
+        yuzde = CGRect(x: metinX + metinGen + yuzdeBoslugu, y: 0, width: yuzdeGen, height: satirYuksekligi)
     }
 
     /// Liste yerine `bosBaslik` ve `bosAciklama` gösterilir.

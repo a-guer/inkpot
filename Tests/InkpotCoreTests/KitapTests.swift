@@ -223,6 +223,54 @@ private func denetle(_ yerler: [KitapKenarYeri], _ alan: KitapKenarAlani, _ not:
         #expect(y[0].altyazi == CGRect(x: -118, y: 94, width: 96, height: 20))
     }
 
+    /// Aynı satırda resimler çaprazlanmaz: sağ kenardaki sözcük, ortaya yakın olan yüzünden sola gitmez.
+    @Test func ayniSatirdaSoldakiSozcukSolda() {
+        func taraflar(_ x: [CGFloat], y: [CGFloat]? = nil) -> [KitapKenarTarafi] {
+            let konumlar = x.indices.map { ($0, CGPoint(x: x[$0], y: y?[$0] ?? 200)) }
+            let yer = kitapKenarYerleri(ogeler: x.indices.map { oge("k\($0)", $0) },
+                                        konumlar: Dictionary(uniqueKeysWithValues: konumlar), alan: taslakAlani)
+            #expect(yer.map(\.oge.parca) == Array(x.indices))
+            return yer.map(\.taraf)
+        }
+        #expect(taraflar([200, 360]) == [.sol, .sag])
+        #expect(taraflar([10, 100]) == [.sol, .sag])
+        #expect(taraflar([10, 60, 100]) == [.sol, .sol, .sag])
+        // Ölçülen ortalar bir puandan az oynasa da sıra ve taraf aynı.
+        #expect(taraflar([20, 100], y: [200.4, 200]) == [.sol, .sag])
+        #expect(taraflar([20, 100], y: [200, 200.4]) == [.sol, .sag])
+
+        var r = SabitUretec(tohum: 5)
+        for tur in 0..<300 {
+            let n = Int.random(in: 2...40, using: &r)
+            let konumlar = Dictionary(uniqueKeysWithValues: (0..<n).map {
+                ($0, CGPoint(x: CGFloat.random(in: 0...372, using: &r), y: CGFloat(22 + 44 * Int.random(in: 0...12, using: &r))))
+            })
+            let yer = kitapKenarYerleri(ogeler: (0..<n).map { oge("k\($0)", $0) }, konumlar: konumlar, alan: taslakAlani)
+            denetle(yer, taslakAlani, "\(tur)")
+            for (a, b) in zip(yer, yer.dropFirst()) where konumlar[a.oge.parca]!.y == konumlar[b.oge.parca]!.y {
+                #expect(!(a.taraf == .sag && b.taraf == .sol), "\(tur)")
+            }
+        }
+    }
+
+    /// Sıkışık alanda görünen bir kelime seçilince (önemi de artar) kalanlar ve kenarları aynı.
+    @Test func sikisikAlandaGorunenKelimeSecilince() {
+        var r = SabitUretec(tohum: 13)
+        for tur in 0..<200 {
+            let n = Int.random(in: 6...30, using: &r)
+            var ogeler = (0..<n).map { oge("k\($0)", $0, [.oturdu, .tanidik, .yeni][Int.random(in: 0...2, using: &r)]) }
+            let konumlar = Dictionary(uniqueKeysWithValues: (0..<n).map {
+                ($0, CGPoint(x: CGFloat.random(in: 0...372, using: &r), y: CGFloat.random(in: 0...500, using: &r)))
+            })
+            let alan = KitapKenarAlani(serit: 96, ara: 22, sutun: 372, yukseklik: 500)
+            let once = kitapKenarYerleri(ogeler: ogeler, konumlar: konumlar, alan: alan)
+            let hedef = once[Int.random(in: once.indices, using: &r)].oge.parca
+            ogeler[hedef] = oge("k\(hedef)", hedef, .secili)
+            let sonra = kitapKenarYerleri(ogeler: ogeler, konumlar: konumlar, alan: alan)
+            #expect(sonra.map(\.id) == once.map(\.id) && sonra.map(\.taraf) == once.map(\.taraf), "\(tur)")
+        }
+    }
+
     @Test func bosTekVeOlculmemis() {
         #expect(kitapKenarYerleri(ogeler: [], konumlar: [:], alan: taslakAlani).isEmpty)
         let o = oge("cat", 3)
@@ -387,7 +435,8 @@ private func denetle(_ yerler: [KitapKenarYeri], _ alan: KitapKenarAlani, _ not:
         #expect(t.satir(5).maxY == t.icerikYuksekligi)
         #expect(t.resim == CGRect(x: 0, y: 9, width: 86, height: 86))
         #expect(t.metin == CGRect(x: 104, y: 0, width: 342, height: 104))
-        #expect(t.yuzde == CGRect(x: 464, y: 0, width: 64, height: 104))
+        // "%100" (32 pt EB Garamond) 66,9 pt'dir: kesilmeden sığar, satırın sağına dayanır.
+        #expect(t.yuzde == CGRect(x: 456, y: 0, width: 72, height: 104))
         // Yedinci metin kaydırır.
         #expect(KitapIcindekiler(adet: 7, sayfaYuksekligi: 796, genislik: 528).kayar)
     }

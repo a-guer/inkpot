@@ -24,8 +24,8 @@ public struct KitapKivrimDuragi: Equatable, Sendable {
 
 /// Açık kitap temasının yayılımı: masa, sayfa yığını, sayfalar, kıvrım, sekmeler ve iç boşluklar.
 ///
-/// Bütün dikdörtgenler pencere koordinatlarındadır (pt, sol üst köşe 0,0) ve tam sayıdır. 1440×900'de taslakla
-/// birebirdir. Kitap pencereyle büyür, sayfa 800×1000'i (tek sayfada 860×1000'i) aşmaz; artan yer masadır ve
+/// Bütün dikdörtgenler pencere koordinatlarındadır (pt, sol üst köşe 0,0) ve tam sayıdır (sayfaya sığsın diye
+/// alçalan sekmeler dışında). 1440×900'de taslakla birebirdir. Kitap pencereyle büyür, sayfa 800×1000'i (tek sayfada 860×1000'i) aşmaz; artan yer masadır ve
 /// kitap ortada durur. 900×600'den büyük her pencerede her şey pencerenin içindedir. Geçersiz ya da 360'tan
 /// küçük bir kenar (ilk ölçüm geçişi) 360 sayılır: sonuç hep sonlu ve pozitiftir.
 ///
@@ -139,7 +139,8 @@ public struct KitapDuzeni: Equatable, Sendable {
     }
 
     /// Metin sütununun iki yanındaki resim şeritleri, **sütun koordinatlarında** (sütunun sol üstü 0,0).
-    /// `yukseklik` metnin (ya da metne ayrılan yerin) yüksekliğidir (pt): kayan sayfada içerik yüksekliği.
+    /// `yukseklik` (pt) metnin yüksekliği ile sayfada metne ayrılan yerin **büyüğüdür**: yalnız metnin
+    /// yüksekliği verilirse bir iki satırlık metnin resimleri küçülür ya da hiç görünmez.
     public func kenarAlani(yukseklik: CGFloat) -> KitapKenarAlani {
         KitapKenarAlani(serit: serit, ara: ara, sutun: metinSutunu, yukseklik: yukseklik)
     }
