@@ -261,6 +261,7 @@ private struct OkuAkisi: View {
                     .anchorPreference(key: OkuSozcukCapalari.self, value: .bounds) {
                         parca.resim == nil && !bicim.butunKonumlar ? [:] : [parca.id: $0]
                     }
+                    .padding(.horizontal, secili == parca.id ? bicim.secili?.yer ?? 0 : 0)
             } else {
                 // Her öğe tam bir alt görünüm olmalı (düzen öğe sırasına göre resim bağlar).
                 Color.clear.frame(width: 0, height: 0)

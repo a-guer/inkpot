@@ -11,8 +11,11 @@ struct SahneMetinOlcusu: Equatable {
     /// Satırların boyu birbirine yakın olsun diye daraltılmış genişlik (taslakta `text-wrap: balance`).
     var genislik: CGFloat = 0
     var yukseklik: CGFloat = 0
-    /// Sözcük arası boşluk: seçili sözcüğün dolgusu komşusuna değmesin.
-    var bosluk: CGFloat = 0
+    /// Cümlenin puntosu ve kartı açık sözcüğün hapının bir yandaki payı (taslakta 50 puntoda 14).
+    var punto: CGFloat = 0
+    var pay: CGFloat = 0
+    /// Satırda bir yanda açılan yer: payın 2 fazlası, yapışık noktalama da hapa değmesin.
+    var yer: CGFloat { pay + 2 }
 }
 
 /// Cümlenin satırlarını çizmeden önce ölçer: yerleşim ölçümden beslenen bir geri dönüş olmadan tek geçişte bulunur. Son
@@ -28,44 +31,58 @@ final class SahneOlcum {
         let boy: CGFloat
         let okur: CGFloat
         let enGenis: CGFloat
+        let secili: Int?
     }
 
     private var anahtar: Anahtar?
     private var sonuc = SahneMetinOlcusu()
 
-    /// `boy`: sahnenin seçtiği punto (varsayılan yazı boyutunda); `okur`: okurun yazı boyutu.
-    func olc(_ parcalar: [OkumaParcasi], boy: CGFloat, okur: CGFloat, enGenis: CGFloat) -> SahneMetinOlcusu {
-        let yeni = Anahtar(metin: parcalar.map(\.metin).joined(), boy: boy, okur: okur, enGenis: enGenis)
+    /// `boy`: sahnenin seçtiği punto (varsayılan yazı boyutunda); `okur`: okurun yazı boyutu; `secili`: kartı yanda
+    /// açık sözcüğün kimliği (dolgusu satırda yer kaplar).
+    func olc(_ parcalar: [OkumaParcasi], secili: Int?, boy: CGFloat, okur: CGFloat, enGenis: CGFloat) -> SahneMetinOlcusu {
+        let yeni = Anahtar(metin: parcalar.map(\.metin).joined(), boy: boy, okur: okur, enGenis: enGenis, secili: secili)
         if yeni == anahtar { return sonuc }
         anahtar = yeni
-        sonuc = Self.hesapla(parcalar, boy: boy, okur: okur, enGenis: enGenis)
+        sonuc = Self.hesapla(parcalar, secili: secili, boy: boy, okur: okur, enGenis: enGenis)
         return sonuc
     }
 
-    private static func hesapla(_ parcalar: [OkumaParcasi], boy: CGFloat, okur: CGFloat,
+    /// Hapın bir yandaki payı.
+    private static func pay(_ yazi: CGFloat) -> CGFloat { (yazi * 0.28).rounded() }
+
+    private static func hesapla(_ parcalar: [OkumaParcasi], secili: Int?, boy: CGFloat, okur: CGFloat,
                                 enGenis: CGFloat) -> SahneMetinOlcusu {
         var o = SahneMetinOlcusu(katsayi: boy / OkumaOlculeri.varsayilan)
         let ogeler = akisOgeleri(parcalar)
         guard !ogeler.isEmpty, enGenis > 1 else { return o }
         var yazi = punto(okur * o.katsayi)
-        var olculer = genislikler(ogeler, yazi: yazi)
+        let seciliOge = secili.flatMap { s in
+            ogeler.firstIndex { oge in oge.parca.map { parcalar.indices.contains($0) && parcalar[$0].id == s } ?? false }
+        }
+        func olcul(_ yazi: CGFloat) -> [CGFloat] {
+            var g = genislikler(ogeler, yazi: yazi)
+            if let i = seciliOge { g[i] += 2 * (pay(yazi) + 2) }
+            return g
+        }
+        var olculer = olcul(yazi)
         let turler = ogeler.map(\.tur)
         // Satıra sığmayan tek parça (uzun web adresi) varsa bütün cümle küçülür, en çok üçte bire.
-        let enUzun = satirla(olculer.0, turler, 1).genislik
+        let enUzun = satirla(olculer, turler, 1).genislik
         if enUzun > enGenis {
             o.katsayi *= max(enGenis / enUzun * 0.97, 0.34)
             yazi = punto(okur * o.katsayi)
-            olculer = genislikler(ogeler, yazi: yazi)
+            olculer = olcul(yazi)
         }
-        o.bosluk = olculer.1
-        let tam = satirla(olculer.0, turler, enGenis)
+        o.punto = yazi
+        o.pay = pay(yazi)
+        let tam = satirla(olculer, turler, enGenis)
         let hedef = tam.satirUstleri.count
-        var alt = min(satirla(olculer.0, turler, 1).genislik, enGenis)
+        var alt = min(satirla(olculer, turler, 1).genislik, enGenis)
         var ust = enGenis
-        if satirla(olculer.0, turler, alt).satirUstleri.count == hedef { ust = alt }
+        if satirla(olculer, turler, alt).satirUstleri.count == hedef { ust = alt }
         while ust - alt > 1 {
             let orta = (alt + ust) / 2
-            if satirla(olculer.0, turler, orta).satirUstleri.count == hedef { ust = orta } else { alt = orta }
+            if satirla(olculer, turler, orta).satirUstleri.count == hedef { ust = orta } else { alt = orta }
         }
         // Ekrandaki kutular piksele yuvarlanır: satır başına birkaç nokta pay, yoksa son sözcük alta düşerdi.
         o.genislik = min((ust + 10).rounded(.up), enGenis)
@@ -80,12 +97,12 @@ final class SahneOlcum {
         akisYerlestir(genislikler: genislikler, turler: turler, enGenis: enGenis, satirYuksekligi: 1, paragrafAraligi: 0)
     }
 
-    /// Akış öğelerinin genişlikleri ve sözcük arası boşluk.
-    private static func genislikler(_ ogeler: [AkisOgesi], yazi: CGFloat) -> ([CGFloat], CGFloat) {
+    /// Akış öğelerinin genişlikleri.
+    private static func genislikler(_ ogeler: [AkisOgesi], yazi: CGFloat) -> [CGFloat] {
         let sikilik = harfAraligi * yazi
         let bosluk = Tema.okumaOlcusu(yazi, agirlik: agirlik).bosluk + sikilik
         let font = Tema.Yazi.okumaCT(yazi, agirlik: agirlik)
-        let sonuc: [CGFloat] = ogeler.map { (oge: AkisOgesi) -> CGFloat in
+        return ogeler.map { (oge: AkisOgesi) -> CGFloat in
             switch oge.tur {
             case .bosluk, .yapisikBosluk: return bosluk
             case .paragraf: return 0
@@ -101,7 +118,6 @@ final class SahneOlcum {
                 return max(en + sayi * sikilik, 0).rounded(.up)
             }
         }
-        return (sonuc, bosluk)
     }
 }
 #endif

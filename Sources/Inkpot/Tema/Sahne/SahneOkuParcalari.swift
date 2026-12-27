@@ -72,11 +72,10 @@ private struct SahneKartResmi: View {
     var body: some View {
         if resimsiz {
             Text(k.lemma)
-                .sahneYazisi((cap * 0.18).rounded(), 700, sikilik: -0.03)
+                .sahneYazisi(sigan(k.lemma, enCok: cap * 0.18, genislik: cap * 0.8), 700, sikilik: -0.03)
                 .foregroundStyle(Tema.Renk.murekkep)
                 .lineLimit(1)
-                .minimumScaleFactor(0.4)
-                .frame(width: cap * 0.8, height: cap)
+                .frame(width: cap * 0.86, height: cap)
                 .environment(\.locale, ingilizceYerel)
                 .accessibilityHidden(true)
         } else {
@@ -94,8 +93,7 @@ private struct SahneSirasi: View {
     var body: some View {
         VStack(spacing: 0) {
             if konum.cumle == nil {
-                Image(systemName: "text.book.closed")
-                    .font(.system(size: cap * 0.24, weight: .light))
+                SahneSimge(.oku, (cap * 0.26).rounded())
                     .foregroundStyle(Tema.Renk.soluk)
             } else {
                 Text(verbatim: "\(konum.sira + 1)")
@@ -121,16 +119,13 @@ struct SahneKartAraclari: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Button(action: o.kartKapat) {
-                Image(systemName: "xmark").font(.system(size: 13, weight: .semibold))
+                SahneSimge(.kapat, 16)
             }
             .buttonStyle(SahneDugmesi(tur: .cam, yukseklik: 38, daire: true))
             .help("Kartı kapat (Esc)")
             .accessibilityLabel(Text("Kartı kapat"))
             Button { ayrintiyiCevir() } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: "info.circle")
-                    Text("Ayrıntılar")
-                }
+                Text("Ayrıntılar")
             }
             .buttonStyle(SahneDugmesi(tur: ayrinti.wrappedValue ? .koyu : .cam, yukseklik: 38, yatayPay: 14, yazi: 13))
             .fixedSize()
@@ -248,7 +243,7 @@ struct SahneAltSira: View {
             durumSatiri
                 .sahneYeri(CGRect(x: s.d.solEtiket.minX, y: s.d.solEtiket.minY - 34, width: s.d.solEtiket.width,
                                   height: 28), .leading)
-            SahneYerEtiketi(o: o, konum: konum, butunSayfa: butunSayfa)
+            SahneYerEtiketi(o: o)
                 .sahneYeri(s.d.solEtiket, .leading)
             SahneDenetimleri(o: o, geriVar: geriVar, ileriVar: ileriVar, butunSayfa: butunSayfa, git: git)
                 .sahneYeri(s.d.denetimler)
@@ -270,37 +265,45 @@ struct SahneAltSira: View {
     }
 }
 
-/// "A Rainy Monday · %93 anlıyorsun", altında "Cümle 3 / 8 · Sayfa 1 / 2" ve e-kitapta bölüm.
+/// "A Rainy Monday · %93 anlıyorsun" (taslaktaki satır ve yeri); altında küçük "Sayfa 1 / 2" ve e-kitapta bölüm. Tek
+/// sayfalık metinde alt satır yoktur; cümlenin yeri soldaki çizgilerdedir.
 private struct SahneYerEtiketi: View {
     let o: OkuBaglami
-    let konum: SahneKonumu
-    let butunSayfa: Bool
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 6) {
-                Text(verbatim: o.baslik)
-                    .truncationMode(.tail)
-                    .environment(\.locale, ingilizceYerel)
-                    .help(o.baslik)
-                    .accessibilityAddTraits(.isHeader)
-                if let y = o.yuzde { yuzde(y) }
-            }
-            .font(Tema.yazi(.onest, 15, [.wght: 500]))
-            .foregroundStyle(Tema.Renk.zeminYazi)
-            HStack(spacing: 8) {
-                Text(verbatim: yer)
-                    .font(Tema.yazi(.onest, 13, [.wght: 500]))
-                    .monospacedDigit()
-                    .foregroundStyle(Tema.Renk.zeminIkincil)
+        HStack(spacing: 5) {
+            Text(verbatim: o.baslik)
+                .truncationMode(.tail)
+                .environment(\.locale, ingilizceYerel)
+                .help(o.baslik)
+                .accessibilityAddTraits(.isHeader)
+            if let y = o.yuzde { yuzde(y) }
+        }
+        .font(Tema.yazi(.onest, 15, [.wght: 500]))
+        .foregroundStyle(Tema.Renk.zeminYazi)
+        .frame(height: 20)
+        .overlay(alignment: .topLeading) {
+            if o.toplam > 1 {
+                altSatir
                     .fixedSize()
-                OkuBolumDugmesi(o: o)
+                    .frame(height: 20)
+                    .offset(y: 21)
             }
         }
         .lineLimit(1)
         .kartBulaniklastir()
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: o.yuzde)
+    }
+
+    private var altSatir: some View {
+        HStack(spacing: 8) {
+            Text(verbatim: "Sayfa \(o.sayfa + 1) / \(o.toplam)")
+                .font(Tema.yazi(.onest, 13, [.wght: 500]))
+                .monospacedDigit()
+                .foregroundStyle(Tema.Renk.zeminIkincil)
+            OkuBolumDugmesi(o: o)
+        }
     }
 
     private func yuzde(_ y: Int) -> some View {
@@ -317,12 +320,6 @@ private struct SahneYerEtiketi: View {
     /// E-kitapta "çözülen bölümlere göre": sığmadığı için ipucunda ve VoiceOver'da.
     private var yuzdeEki: String { o.yuzdeNotu.map { ", " + $0 } ?? "" }
     private var yuzdeIpucu: String { "Bu metnin sözcüklerinin ne kadarını bildiğin" + yuzdeEki }
-
-    private var yer: String {
-        let sayfa = "Sayfa \(o.sayfa + 1) / \(o.toplam)"
-        guard !butunSayfa, !konum.cumleler.isEmpty else { return sayfa }
-        return "Cümle \(konum.sira + 1) / \(konum.cumleler.count) · \(sayfa)"
-    }
 }
 
 /// Alt ortadaki cam kapsül.
@@ -335,21 +332,21 @@ private struct SahneDenetimleri: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            ok("arrow.left", butunSayfa ? "Önceki sayfa" : "Önceki cümle", "sol ok", -1)
+            ok(.sol, butunSayfa ? "Önceki sayfa" : "Önceki cümle", "sol ok", -1)
                 .disabled(!geriVar)
-            OkuDinleDugmesi(o: o)
-                .buttonStyle(SahneDugmesi(tur: .koyu, yukseklik: 52, yatayPay: 10, genis: true))
-                .frame(width: 152)
-            ok("arrow.right", butunSayfa ? "Sonraki sayfa" : "Sonraki cümle", "sağ ok", 1)
+            SahneDinleDugmesi(o: o)
+                .buttonStyle(SahneDugmesi(tur: .koyu, yukseklik: 52))
+            ok(.sag, butunSayfa ? "Sonraki sayfa" : "Sonraki cümle", "sağ ok", 1)
                 .disabled(!ileriVar)
         }
         .padding(6)
-        .sahneCam(Capsule())
+        .fixedSize()
+        .sahneCam(Capsule(style: .circular))
     }
 
-    private func ok(_ simge: String, _ ad: String, _ tus: String, _ fark: Int) -> some View {
+    private func ok(_ simge: SahneSimgesi, _ ad: String, _ tus: String, _ fark: Int) -> some View {
         Button { git(fark) } label: {
-            Image(systemName: simge).font(.system(size: 19, weight: .semibold))
+            SahneSimge(simge, 21)
         }
         .buttonStyle(SahneDugmesi(tur: .duz, yukseklik: 52, daire: true))
         .help("\(ad) (\(tus))")
@@ -368,7 +365,7 @@ private struct SahneSagDugmeler: View {
         HStack(spacing: 10) {
             kolay
             Button(action: panel) {
-                etiket(butunSayfa ? "Cümle cümle" : "Bütün sayfa", butunSayfa ? "text.aligncenter" : "book")
+                etiket(butunSayfa ? "Cümle cümle" : "Bütün sayfa", .oku)
             }
             .buttonStyle(SahneDugmesi(tur: butunSayfa ? .koyu : .cam, daire: kisa))
             .help(butunSayfa ? "Cümle cümle okumaya dön" : "Sayfanın tamamını göster")
@@ -386,10 +383,10 @@ private struct SahneSagDugmeler: View {
                         bicim: .arac, sec: o.kolayDegistir)
                 .kartBulaniklastir(3, saydamlik: 0.6)
                 .frame(height: 48)
-                .sahneCam(Capsule())
+                .sahneCam(Capsule(style: .circular))
         } else {
             Button { o.kolayDegistir(true) } label: {
-                etiket("Kolaylaştır", "line.3.horizontal.decrease")
+                etiket("Kolaylaştır", .kolay)
             }
             .buttonStyle(SahneDugmesi(tur: .cam, daire: kisa))
             .help("Sayfayı bildiğin kelimelerle yeniden yaz · ⌘K")
@@ -397,9 +394,9 @@ private struct SahneSagDugmeler: View {
         }
     }
 
-    private func etiket(_ ad: String, _ simge: String) -> some View {
+    private func etiket(_ ad: String, _ simge: SahneSimgesi) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: simge).font(.system(size: 16, weight: .semibold))
+            SahneSimge(simge)
             if !kisa { Text(ad) }
         }
     }
@@ -425,7 +422,7 @@ struct SahneSayfaPaneli: View {
             .background { Color.clear.okuBosTiklama(o) }
         }
         .clipShape(sekil)
-        .sahneCam(sekil, ton: Tema.Renk.kartCami)
+        .sahneCam(sekil, .panel)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Sayfa \(o.sayfa + 1) / \(o.toplam)"))
     }

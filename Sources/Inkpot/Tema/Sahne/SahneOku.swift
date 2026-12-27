@@ -227,7 +227,7 @@ struct SahneOkuOlcusu {
         let parcalar = cumle.map { c in o.dilim(c.parcalar.map { (belirtec: $0.belirtec, metin: $0.metin) }) } ?? []
         let karakter = cumle?.metin.count ?? 0
         let ilk = sahneDuzeni(pencere: alan, karakter: karakter)
-        let yazi = olcum.olc(parcalar, boy: ilk.yazi.boy, okur: o.yaziBoyutu, enGenis: ilk.cumle.width)
+        let yazi = olcum.olc(parcalar, secili: o.kartYanda ? o.seciliParca?.id : nil, boy: ilk.yazi.boy, okur: o.yaziBoyutu, enGenis: ilk.cumle.width)
         let d = sahneDuzeni(pencere: alan, karakter: karakter, olculenYukseklik: yazi.yukseklik)
         self.parcalar = parcalar
         self.yazi = yazi
@@ -328,6 +328,8 @@ private struct SahneCumlesiGorunumu: View {
     private var metin: some View {
         let satirlar = OkuMetni(o, bicim: bicim, parcalar: s.parcalar)
             .frame(width: s.yazi.genislik)
+            // Hap açılıp kapanırken sözcükler yana kayar, sıçramaz.
+            .animation(Tema.Hareket.uygun(hareketiAzalt), value: o.kartYanda ? o.seciliParca?.id : nil)
         if s.d.kayar {
             ScrollViewReader { kaydirma in
                 ScrollView(.vertical) {
@@ -351,8 +353,14 @@ private struct SahneCumlesiGorunumu: View {
         OkuMetniBicimi(katsayi: s.yazi.katsayi, satirKati: SahneOlcum.satirKati, paragrafKati: 0,
                        enGenis: max(s.yazi.genislik, 1), ortala: true, agirlik: SahneOlcum.agirlik,
                        harfAraligi: SahneOlcum.harfAraligi, renk: Tema.Renk.zeminYazi, resim: .yok,
-                       secili: OkuMetniBicimi.Secili(zemin: SahneRenk.vurgu, yazi: SahneRenk.vurguYazi, kose: 16,
-                                                     pay: min(max(s.yazi.bosluk * 0.8, 4), 14)))
+                       secili: secili)
+    }
+
+    /// Kartı açık sözcüğün hapı (taslakta 50 puntoda köşe 16, yanlarda 14, 68 yüksek): satırda kendi yerini açar.
+    private var secili: OkuMetniBicimi.Secili {
+        let p = s.yazi.punto
+        return OkuMetniBicimi.Secili(zemin: SahneRenk.vurgu, yazi: SahneRenk.vurguYazi, kose: (p * 0.32).rounded(),
+                                     pay: s.yazi.pay, yer: s.yazi.yer, ust: (p * 0.2).rounded(), alt: (p * 0.14).rounded())
     }
 
     /// Yeni cümle gidiş yönünden gelir, eskisi yerinde solar.

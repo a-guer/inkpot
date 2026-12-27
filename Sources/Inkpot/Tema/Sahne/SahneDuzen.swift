@@ -37,6 +37,7 @@ struct SahneDuzen<Icerik: View>: TemaDuzeni {
                 .zIndex(1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .environment(\.sahneZemini, SahneZeminBilgisi(pencere: d.pencere, kitaplik: d.bolum == .kitaplik))
     }
 }
 
@@ -75,7 +76,7 @@ private struct SahneUstSira: View {
         .accessibilityLabel("Bölümler")
     }
 
-    /// Trafik ışıklarının sağında (taslakta x = 94).
+    /// Trafik ışıklarının sağında, onlarla aynı sırada (taslakta x = 94). Işıkların yerini sistem koyar.
     private var marka: some View {
         Text("Inkpot")
             .sahneYazisi(22, 800, sikilik: -0.03)
@@ -92,7 +93,7 @@ private struct SahneUstSira: View {
         if let not = SahneNotu(d) {
             Button { ac(!notlarAcik) } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: not.simge)
+                    simge(not)
                         .foregroundStyle(not.uyari ? Tema.Renk.het : SahneRenk.vurgu)
                     Text(not.metin).monospacedDigit()
                 }
@@ -105,13 +106,17 @@ private struct SahneUstSira: View {
         }
     }
 
+    @ViewBuilder
+    private func simge(_ not: SahneNotu) -> some View {
+        if let ad = not.simge { Image(systemName: ad) } else { SahneSimge(.kasaba, 16) }
+    }
+
     private func notlar(_ yer: CGRect) -> some View {
         let genislik: CGFloat = 236
         return KenarNotlari(d: d)
             .frame(width: genislik - 24)
             .padding(12)
-            .sahneCam(RoundedRectangle(cornerRadius: Tema.Kose.yuzey, style: .continuous),
-                      ton: d.gece ? nil : Tema.Renk.kartCami)
+            .sahneCam(RoundedRectangle(cornerRadius: Tema.Kose.yuzey, style: .circular), .panel)
             .offset(x: yer.maxX - genislik, y: yer.maxY + 8)
             .transition(hareketiAzalt ? .opacity : .opacity.combined(with: .offset(y: -6)))
     }
@@ -126,7 +131,8 @@ private struct SahneUstSira: View {
 @MainActor
 private struct SahneNotu {
     let metin: String
-    let simge: String
+    /// SF Symbol; nil: Kasaba'nın simgesi.
+    let simge: String?
     let uyari: Bool
 
     init?(_ d: DuzenBaglami) {
@@ -135,9 +141,9 @@ private struct SahneNotu {
             self.init("Bağlantı gerekli", d.durum.anahtarErisimiYok ? "lock.fill" : "paintbrush.pointed", uyari: true)
         } else if d.gece {
             let toplam = kasabaToplami(kasaba: d.durum.kasaba, sehir: d.durum.kasabaSehir)
-            self.init("\(binlik(toplam)) kelime", "house")
+            self.init("\(binlik(toplam)) kelime", nil)
         } else if !d.durum.oturumKelimeleri.isEmpty {
-            self.init("\(d.durum.oturumKelimeleri.count) yeni ev", "house")
+            self.init("\(d.durum.oturumKelimeleri.count) yeni ev", nil)
         } else if notVar {
             self.init("Örnek kitaplık", "sparkles")
         } else {
@@ -145,7 +151,7 @@ private struct SahneNotu {
         }
     }
 
-    private init(_ metin: String, _ simge: String, uyari: Bool = false) {
+    private init(_ metin: String, _ simge: String?, uyari: Bool = false) {
         self.metin = metin
         self.simge = simge
         self.uyari = uyari
@@ -172,7 +178,7 @@ private struct SahneSekmeleri: View {
         }
         .padding(6)
         .fixedSize()
-        .sahneCam(Capsule())
+        .sahneCam(Capsule(style: .circular))
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: d.bolum)
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: d.satir(.kasaba).rozet)
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: d.satir(.hikaye).nokta)
@@ -200,10 +206,7 @@ private struct SahneSekmesi: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: satir.simge)
-                .font(.system(size: 16, weight: .semibold))
-                .symbolRenderingMode(.hierarchical)
-                .frame(width: 20)
+            SahneSimge(SahneSimgesi(satir.id))
             Text(satir.ad)
                 .font(Tema.yazi(.onest, 15, [.wght: 600]))
                 .lineLimit(1)
@@ -230,10 +233,10 @@ private struct SahneSekmeGovdesi<Etiket: View>: View {
     var body: some View {
         etiket
             .foregroundStyle(b.secili ? Tema.Renk.dugmeYazi : Tema.Renk.murekkep)
-            .padding(.horizontal, 17)
+            .padding(.horizontal, 20)
             .frame(height: 44)
             .background { zemin }
-            .contentShape(Capsule())
+            .contentShape(Capsule(style: .circular))
             .scaleEffect(basili && !b.hareketiAzalt ? 0.97 : 1)
             .onHover { uzerinde = $0 }
             .animation(Tema.Hareket.dokunus, value: uzerinde)
@@ -243,12 +246,12 @@ private struct SahneSekmeGovdesi<Etiket: View>: View {
     @ViewBuilder
     private var zemin: some View {
         if b.secili, b.hareketiAzalt {
-            Capsule().fill(Tema.Renk.dugme)
+            Capsule(style: .circular).fill(Tema.Renk.dugme)
         } else if b.secili {
-            Capsule().fill(Tema.Renk.dugme)
+            Capsule(style: .circular).fill(Tema.Renk.dugme)
                 .matchedGeometryEffect(id: "secili", in: b.alan)
         } else {
-            Capsule().fill(Tema.Renk.murekkep.opacity(basili ? 0.12 : (uzerinde ? 0.06 : 0)))
+            Capsule(style: .circular).fill(Tema.Renk.murekkep.opacity(basili ? 0.12 : (uzerinde ? 0.06 : 0)))
         }
     }
 }

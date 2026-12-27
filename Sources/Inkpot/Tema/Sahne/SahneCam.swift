@@ -10,10 +10,19 @@ enum SahneRenk {
     static var mor: Color { Tema.Renk.ikili(0xC7B8EA, 0x3B3566) }
     static var sari: Color { Tema.Renk.ikili(0xFFD98A, 0x5B4A34) }
 
-    /// Camın beyazı (taslakta %46).
-    static var cam: Color { Tema.Renk.ikili(0xFFFFFF, 0x1D2B49, acikAlfa: 0.46, koyuAlfa: 0.55) }
+    /// Camın içindeki beyaz (taslakta %46); koyuda gecenin açık mavisi.
+    static var cam: Color { Tema.Renk.ikili(0xFFFFFF, 0xA9C4F5, acikAlfa: 0.46, koyuAlfa: 0.09) }
     /// Ortadaki kitap kartı daha dolu (%62).
-    static var ortaKart: Color { Tema.Renk.ikili(0xFFFFFF, 0x26365A, acikAlfa: 0.62, koyuAlfa: 0.72) }
+    static var ortaKart: Color { Tema.Renk.ikili(0xFFFFFF, 0xA9C4F5, acikAlfa: 0.62, koyuAlfa: 0.13) }
+    /// Gerçek camın (Liquid Glass) tonu: cam kendi beyazını kattığından beyaz yerine taslaktaki uçuk mavi.
+    static var camTonu: Color { Tema.Renk.ikili(0xCDEBFF, 0xA9C4F5, acikAlfa: 0.40, koyuAlfa: 0.09) }
+    static var ortaKartTonu: Color { Tema.Renk.ikili(0xCDEBFF, 0xA9C4F5, acikAlfa: 0.58, koyuAlfa: 0.13) }
+
+    /// Zemin renklerinin camdan görünen, doygunlaşmış hâli (taslakta `saturate(1.8)`): opak cam bunlarla boyanır.
+    static var camZemini: Color { Tema.Renk.ikili(0xACDFFF, 0x14203A) }
+    static var camMavisi: Color { Tema.Renk.ikili(0x6DC2FF, 0x24437A) }
+    static var camMoru: Color { Tema.Renk.ikili(0xCDB3FF, 0x3B3566) }
+    static var camSarisi: Color { Tema.Renk.ikili(0xFFD64F, 0x5B4A34) }
     /// Resmin durduğu daire.
     static var resimZemini: Color { Tema.Renk.ikili(0xFFFFFF, 0xFFFFFF, acikAlfa: 0.35, koyuAlfa: 0.08) }
     /// Çipteki parça simgesinin dairesi.
@@ -33,29 +42,167 @@ extension View {
         font(Tema.yazi(.onest, boyut, [.wght: agirlik])).tracking(sikilik * boyut)
     }
 
+    /// Tek satırlık kelimenin genişliğe sığan puntosu (en çok `enCok`, en az 13). `minimumScaleFactor` sığan kelimeyi de en
+    /// küçüğe indiriyordu.
+    func sigan(_ kelime: String, enCok: CGFloat, genislik: CGFloat) -> CGFloat {
+        min(enCok, max(genislik / (CGFloat(max(kelime.count, 1)) * 0.60), 13)).rounded()
+    }
+
     /// Görünümü çerçevesine koyar; kap sol üstten hizalı bir yığın olmalıdır.
     func sahneYeri(_ r: CGRect, _ hiza: Alignment = .center) -> some View {
         frame(width: max(r.width, 0), height: max(r.height, 0), alignment: hiza)
             .offset(x: r.minX, y: r.minY)
     }
 
-    /// Taslağın camı: beyaz ton, üstte parlak kenar, yumuşak mor gölge.
-    func sahneCam<S: InsettableShape>(_ sekil: S, ton: Color? = nil, golge: Bool = true) -> some View {
-        modifier(SahneCamYuzeyi(sekil: sekil, ton: ton, golge: golge))
+    /// Taslağın camı: arkadaki daireleri uçuk gösteren mavi cam, parlak kenar, altında yumuşak mor gölge.
+    func sahneCam<S: InsettableShape>(_ sekil: S, _ tur: SahneCamTuru = .cam) -> some View {
+        modifier(SahneCamYuzeyi(sekil: sekil, tur: tur))
+    }
+}
+
+/// Camın doluluğu: çip ve düğme, ortadaki kitap kartı, yazı taşıyan panel.
+enum SahneCamTuru {
+    case cam, orta, panel
+
+    /// Opak camda doygun zeminin üstüne gelen ton.
+    var ton: Color {
+        switch self {
+        case .cam: SahneRenk.cam
+        case .orta: SahneRenk.ortaKart
+        case .panel: Tema.Renk.kartCami
+        }
+    }
+
+    /// Gerçek camın tonu.
+    var camTonu: Color {
+        switch self {
+        case .cam: SahneRenk.camTonu
+        case .orta: SahneRenk.ortaKartTonu
+        case .panel: Tema.Renk.kartCami
+        }
     }
 }
 
 struct SahneCamYuzeyi<S: InsettableShape>: ViewModifier {
     let sekil: S
-    let ton: Color?
-    let golge: Bool
+    let tur: SahneCamTuru
     @Environment(\.geceSahnesi) private var gece
+    @Environment(\.accessibilityReduceTransparency) private var saydamligiAzalt
 
     func body(content: Content) -> some View {
-        content
-            .camYuzey(sekil, ton: ton ?? (gece ? nil : SahneRenk.cam))
+        camli(content)
             .overlay { SahneCamKenari(sekil: sekil) }
-            .shadow(color: Tema.Renk.sabit(0x281E50, golge ? 0.16 : 0), radius: 22, y: 18)
+            // Gölge yalnız camın dışına düşer: `.shadow` içindeki resimlere ve düğmelere de gölge verirdi.
+            .background { SahneGolgesi(sekil: sekil) }
+    }
+
+    @ViewBuilder
+    private func camli(_ content: Content) -> some View {
+        if saydamligiAzalt && !gece {
+            content.background { SahneOpakCam(sekil: sekil, ton: tur.ton) }
+        } else {
+            content.camYuzey(sekil, ton: gece ? nil : tur.camTonu)
+        }
+    }
+}
+
+/// Camın altındaki yumuşak gölge (taslakta 0 18 44, %16); şeklin içi boştur.
+struct SahneGolgesi<S: InsettableShape>: View {
+    let sekil: S
+
+    var body: some View {
+        ZStack {
+            sekil.fill(Tema.Renk.ikili(0x281E50, 0x050A18, acikAlfa: 0.16, koyuAlfa: 0.34))
+                .blur(radius: 22)
+                .offset(y: 18)
+            sekil.fill(Color.black)
+                .blendMode(.destinationOut)
+        }
+        .compositingGroup()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Opak cam
+
+/// Sahnenin zemini: opak cam arkasındaki daireleri buradan bilir. Kabuk (`SahneDuzen`) yazar.
+struct SahneZeminBilgisi: Equatable {
+    var pencere = CGSize(width: 1440, height: 900)
+    var kitaplik = false
+}
+
+extension EnvironmentValues {
+    @Entry var sahneZemini: SahneZeminBilgisi = SahneZeminBilgisi()
+}
+
+/// "Saydamlığı azalt"ta cam: arkası görünmez, ama taslaktaki görünümü boyanır. Zemin rengi ve üç daire, pencerede durdukları
+/// yerde ve kenarları yumuşak, camın içinde yeniden çizilir; üstüne camın beyazı gelir.
+struct SahneOpakCam<S: InsettableShape>: View {
+    let sekil: S
+    let ton: Color
+    @Environment(\.sahneZemini) private var zemin
+
+    var body: some View {
+        sekil.fill(SahneRenk.camZemini)
+            .overlay {
+                GeometryReader { g in
+                    daireler(g.frame(in: .global))
+                }
+                .clipShape(sekil)
+            }
+            .overlay { sekil.fill(ton) }
+            .overlay { SahneCamIsigi(sekil: sekil) }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    private func daireler(_ cerceve: CGRect) -> some View {
+        let yerler: [CGRect] = sahneDaireleri(pencere: zemin.pencere, kitaplik: zemin.kitaplik)
+        let renkler: [Color] = [SahneRenk.camMavisi, SahneRenk.camMoru, SahneRenk.camSarisi]
+        return ZStack(alignment: .topLeading) {
+            Color.clear
+            ForEach(0..<renkler.count, id: \.self) { i in
+                if yerler.indices.contains(i) {
+                    let yer = yerler[i].insetBy(dx: -SahneYumusakDaire.tasma, dy: -SahneYumusakDaire.tasma)
+                    SahneYumusakDaire(renk: renkler[i], cap: yerler[i].width)
+                        .sahneYeri(yer.offsetBy(dx: -cerceve.minX, dy: -cerceve.minY))
+                }
+            }
+        }
+    }
+}
+
+/// Kenarı bulanık daire (taslakta `blur(22px)`): bulanıklık süzgeci yerine renk geçişi, sürüklerken de ucuzdur.
+private struct SahneYumusakDaire: View {
+    static let tasma: CGFloat = 44
+
+    let renk: Color
+    let cap: CGFloat
+
+    private var duraklar: [Gradient.Stop] {
+        let paylar: [Double] = [1, 0.93, 0.84, 0.69, 0.5, 0.31, 0.16, 0.07, 0]
+        return paylar.enumerated().map { i, pay in
+            Gradient.Stop(color: renk.opacity(pay), location: CGFloat(i) / CGFloat(paylar.count - 1))
+        }
+    }
+
+    var body: some View {
+        Rectangle().fill(RadialGradient(stops: duraklar, center: .center,
+                                        startRadius: max(cap / 2 - Self.tasma, 0), endRadius: cap / 2 + Self.tasma))
+    }
+}
+
+/// Camın kenarlarından içeri sızan ışık (taslakta `inset 0 -10px 24px`): altta belirgin.
+private struct SahneCamIsigi<S: InsettableShape>: View {
+    let sekil: S
+    @Environment(\.colorScheme) private var renkDuzeni
+
+    var body: some View {
+        sekil.stroke(Color.white.opacity(renkDuzeni == .dark ? 0.04 : 0.15), lineWidth: 22)
+            .blur(radius: 8)
+            .offset(y: -7)
+            .clipShape(sekil)
     }
 }
 
@@ -65,8 +212,8 @@ struct SahneCamKenari<S: InsettableShape>: View {
     @Environment(\.colorScheme) private var renkDuzeni
 
     var body: some View {
-        let ust: Double = renkDuzeni == .dark ? 0.30 : 0.95
-        let alt: Double = renkDuzeni == .dark ? 0.08 : 0.45
+        let ust: Double = renkDuzeni == .dark ? 0.30 : 1
+        let alt: Double = renkDuzeni == .dark ? 0.10 : 0.60
         sekil
             .strokeBorder(LinearGradient(colors: [Color.white.opacity(ust), Color.white.opacity(alt)],
                                          startPoint: .top, endPoint: .bottom), lineWidth: 1)
@@ -125,9 +272,9 @@ private struct SahneDugmeGovdesi<Etiket: View>: View {
     var body: some View {
         olculu
             .foregroundStyle(yaziRengi)
-            .background { Capsule().fill(dolgu) }
-            .overlay { Capsule().fill(yaziRengi.opacity(ton)).allowsHitTesting(false) }
-            .contentShape(Capsule())
+            .background { Capsule(style: .circular).fill(dolgu) }
+            .overlay { Capsule(style: .circular).fill(yaziRengi.opacity(ton)).allowsHitTesting(false) }
+            .contentShape(Capsule(style: .circular))
             .modifier(SahneDugmeCami(cam: b.tur == .cam))
             .opacity(etkin ? 1 : 0.4)
             .scaleEffect(basili && !hareketiAzalt ? 0.97 : 1)
@@ -160,7 +307,7 @@ private struct SahneDugmeCami: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if cam { content.sahneCam(Capsule()) } else { content }
+        if cam { content.sahneCam(Capsule(style: .circular)) } else { content }
     }
 }
 

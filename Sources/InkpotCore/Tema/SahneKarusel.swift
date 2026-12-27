@@ -29,20 +29,29 @@ public struct SahneKaruseli: Equatable, Sendable {
     public let olcek: CGFloat
     /// Bir karttan ötekine sürükleme mesafesi (pt).
     public let adim: CGFloat
+    /// Halka: son metinden sonra ilk gelir, her metnin iki yanında kart vardır.
+    public let doner: Bool
+}
+
+/// Taslağa göre ölçek: genişlik sınırı iki yanda komşu kartları görünür bırakır.
+private func sahneKaruselOlcegi(_ p: CGSize, ust: CGFloat, alt: CGFloat) -> CGFloat {
+    min((alt - ust) / 640, 0.62 * p.width / 492, 1.35)
 }
 
 /// Karuseli yerleştirir. `konum` ortadaki kartın kesirli sırasıdır (2,5: 2 ile 3'ün arası); aralık dışı ya da
 /// geçersiz değer sığdırılır. Orta kart 492×640, yan kart 320×450, aralık 20 (hepsi × `olcek`); aralık her kesirde
 /// aynıdır, kartlar hiç çakışmaz. Ölçek pencereye göre 0,64…1,35. `sayi` ne olursa olsun yalnız görünen kartlar
 /// hesaplanır. 900×600'den küçük ya da ölçülmemiş pencere 900×600 sayılır.
-public func sahneKaruseli(pencere: CGSize, sayi: Int, konum: CGFloat) -> SahneKaruseli {
+///
+/// `halka` istenirse ve pencereye aynı anda sığandan çok metin varsa karusel döner (`doner`): `konum` sığdırılmaz, sarılır;
+/// ilk metnin solunda sonuncular durur. Hiçbir metin iki kez görünmez.
+public func sahneKaruseli(pencere: CGSize, sayi: Int, konum: CGFloat, halka: Bool = false) -> SahneKaruseli {
     let p = sahnePenceresi(pencere)
     func ara(_ alcak: CGFloat, _ tam: CGFloat) -> CGFloat { sahneAra(alcak, tam, yukseklik: p.height) }
     let eylemler = CGRect(x: (p.width - 440) / 2, y: p.height - 66 - ara(18, 30), width: 440, height: 66)
     let ust = sahneSekmeleri(pencere: p).maxY + ara(16, 38)
     let alt = eylemler.minY - ara(16, 52)
-    // Genişlik sınırı: iki yanda komşu kartlar görünür kalır.
-    let k = min((alt - ust) / 640, 0.62 * p.width / 492, 1.35)
+    let k = sahneKaruselOlcegi(p, ust: ust, alt: alt)
     let ortaY = (ust + alt) / 2
 
     func kart(_ i: Int, _ q: CGFloat) -> SahneKarti {
@@ -57,33 +66,47 @@ public func sahneKaruseli(pencere: CGSize, sayi: Int, konum: CGFloat) -> SahneKa
                           yakinlik: 1 - t, kose: (60 - 16 * t) * k)
     }
 
+    // Kart ortadan kaç adım uzakta pencereden çıkar; iki yandaki bu aralığa en çok kaç kart sığar.
+    let gorunen = 2 * (1 + (p.width / (2 * k) - 266) / 340)
+    let doner = halka && sayi > Int(gorunen) + 1
+
     var kartlar: [SahneKarti] = []
-    if sayi > 0 {
+    if doner {
+        let q = sahneSar(konum, sayi)
+        let yayilim = Int(gorunen / 2) + 1
+        let orta = Int(q)
+        kartlar = ((orta - yayilim)...(orta + 1 + yayilim)).map { i in
+            let c = kart(i, q)
+            return SahneKarti(sira: ((i % sayi) + sayi) % sayi, cerceve: c.cerceve, yakinlik: c.yakinlik, kose: c.kose)
+        }.filter { $0.cerceve.maxX > 0 && $0.cerceve.minX < p.width }
+    } else if sayi > 0 {
         let q = sahneSigdir(konum, sayi)
         let yayilim = Int((p.width / 2 / (340 * k)).rounded(.up)) + 1
         let orta = Int(q)
         kartlar = (max(0, orta - yayilim)...min(sayi - 1, orta + 1 + yayilim)).map { kart($0, q) }
             .filter { $0.cerceve.maxX > 0 && $0.cerceve.minX < p.width }
     }
-    return SahneKaruseli(kartlar: kartlar, merkez: kart(0, 0).cerceve, eylemler: eylemler, olcek: k, adim: 426 * k)
+    return SahneKaruseli(kartlar: kartlar, merkez: kart(0, 0).cerceve, eylemler: eylemler, olcek: k, adim: 426 * k,
+                         doner: doner)
 }
 
 /// Sürüklerken kesirli konum: `kayma` parmağın yatay yolu (pt, sağa artı), `adim` `SahneKaruseli.adim`.
-/// Uçlarda durur; geçersiz girdide `baslangic`; metin yoksa 0.
-public func sahneKaruselKonumu(baslangic: Int, kayma: CGFloat, adim: CGFloat, sayi: Int) -> CGFloat {
+/// Uçlarda durur (`doner` ise başa sarar); geçersiz girdide `baslangic`; metin yoksa 0.
+public func sahneKaruselKonumu(baslangic: Int, kayma: CGFloat, adim: CGFloat, sayi: Int, doner: Bool = false) -> CGFloat {
     let yol = kayma.isFinite && adim.isFinite && adim > 0 ? kayma / adim : 0
-    return sahneSigdir(CGFloat(baslangic) - yol, sayi)
+    let konum = CGFloat(baslangic) - yol
+    return doner ? sahneSar(konum, sayi) : sahneSigdir(konum, sayi)
 }
 
 /// Sürükleme bırakılınca ortaya oturacak kartın sırası: en yakın kart; `adim`'ın beşte birinden uzun bir
-/// sürükleme en az bir kart ilerletir. Uçlarda durur; geçersiz girdide `baslangic`; metin yoksa 0.
-public func sahneKaruselHedefi(baslangic: Int, kayma: CGFloat, adim: CGFloat, sayi: Int) -> Int {
+/// sürükleme en az bir kart ilerletir. Uçlarda durur (`doner` ise başa sarar); geçersiz girdide `baslangic`; metin yoksa 0.
+public func sahneKaruselHedefi(baslangic: Int, kayma: CGFloat, adim: CGFloat, sayi: Int, doner: Bool = false) -> Int {
     let bas = sahneSigdir(CGFloat(baslangic), sayi)
     guard kayma.isFinite, adim.isFinite, adim > 0 else { return Int(bas) }
     let yol = -kayma / adim
     var hedef = (bas + yol).rounded()
     if hedef == bas, abs(yol) > 0.2 { hedef += yol > 0 ? 1 : -1 }
-    return Int(sahneSigdir(hedef, sayi))
+    return Int(doner ? sahneSar(hedef, sayi) : sahneSigdir(hedef, sayi))
 }
 
 /// Liste değişince ortadaki kartın yeni sırası: liste uzadıysa ilk yeni metin; yoksa ortadaki metin nereye gittiyse
@@ -96,6 +119,14 @@ public func sahneKaruselSirasi<Kimlik: Hashable>(eski: [Kimlik], yeni: [Kimlik],
     }
     if eski.indices.contains(orta), let i = yeni.firstIndex(of: eski[orta]) { return i }
     return min(max(orta, 0), yeni.count - 1)
+}
+
+/// `q`, 0 ile `sayi` arasına sarılmış (`sayi` hariç); geçersizse ve metin yoksa 0.
+private func sahneSar(_ q: CGFloat, _ sayi: Int) -> CGFloat {
+    guard sayi > 0, q.isFinite else { return 0 }
+    let n = CGFloat(sayi)
+    let r = q - (q / n).rounded(.down) * n
+    return r >= 0 && r < n ? r : 0
 }
 
 private func sahneSigdir(_ q: CGFloat, _ sayi: Int) -> CGFloat {

@@ -175,20 +175,34 @@ struct TemaOnizleme: View {
         }
     }
 
-    // MARK: Sahne: ortada tek cümle ve kocaman resim
+    // MARK: Sahne: düz zeminde üç büyük daire, cam halkada kocaman resim, tek cümle
 
     private func sahne(_ en: CGFloat, _ boy: CGFloat) -> some View {
-        ZStack {
-            LinearGradient(colors: koyu ? [Tema.Renk.sabit(0x1E3560), Tema.Renk.sabit(0x2C2A55), Tema.Renk.sabit(0x33304A)]
-                                        : [Tema.Renk.sabit(0x9CC6F6), Tema.Renk.sabit(0xD3C8F2), Tema.Renk.sabit(0xFFE3A6)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-            VStack(spacing: 7) {
-                nokta(renk(\.sayilabilir), 50)
-                kelime(13, "Her bicycle is old.").foregroundStyle(renk(\.zeminYazi))
-                Capsule().fill(renk(\.zeminYazi).opacity(0.28)).frame(width: en * 0.4, height: 3)
+        let taslak = CGSize(width: 1440, height: 900)
+        let k = max(en / taslak.width, boy / taslak.height)
+        let daireler: [CGRect] = sahneDaireleri(pencere: taslak, kitaplik: false)
+        let renkler: [UInt32] = koyu ? [0x24437A, 0x3B3566, 0x5B4A34] : [0x8DBDF3, 0xC7B8EA, 0xFFD98A]
+        return ZStack(alignment: .topLeading) {
+            ForEach(0..<renkler.count, id: \.self) { i in
+                if daireler.indices.contains(i) {
+                    Circle().fill(Tema.Renk.sabit(renkler[i]))
+                        .frame(width: daireler[i].width * k, height: daireler[i].height * k)
+                        .offset(x: daireler[i].minX * k, y: daireler[i].minY * k)
+                }
             }
+            VStack(spacing: 6) {
+                Circle().fill(.white.opacity(koyu ? 0.12 : 0.5))
+                    .overlay { nokta(renk(\.sayilabilir), 44) }
+                    .overlay { Circle().strokeBorder(.white.opacity(koyu ? 0.3 : 0.9), lineWidth: 1) }
+                    .frame(width: 54, height: 54)
+                kelime(12, "Her bicycle is old.").foregroundStyle(renk(\.zeminYazi))
+                Capsule().fill(.white.opacity(koyu ? 0.12 : 0.55)).frame(width: 46, height: 13)
+                    .overlay { Capsule().fill(renk(\.dugme)).frame(width: 20, height: 9) }
+            }
+            .frame(width: en, height: boy)
         }
-        .frame(width: en, height: boy)
+        .frame(width: en, height: boy, alignment: .topLeading)
+        .clipped()
     }
 }
 #endif
