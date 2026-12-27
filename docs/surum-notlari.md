@@ -1,5 +1,12 @@
 # Inkpot sürüm notları
 
+## 0.1.1
+
+- **Kelime kartı açılıyor:** kart isteğinin şeması API'de reddedildiği için kart her
+  kelimede "Bu sefer anlamı getiremedim" diyordu; düzeltildi.
+- **Yeni modeller:** çizimler Claude Opus 5.6, kolaylaştırma ve günün hikâyesi Claude
+  Sonnet 5.6 ile. Var olan çizimler ve kolay sayfalar olduğu gibi kalır.
+
 ## 0.1.0
 
 İlk sürüm: İngilizce okurken kelime öğreten, resimli bir macOS 26 uygulaması.
