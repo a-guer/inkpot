@@ -14,6 +14,7 @@ struct KitapOku: TemaOkuDuzeni {
     static var ustSinir: CGFloat { 64 }
 
     var body: some View {
+        let _ = tani("kitapoku \(o.parcalar.filter { $0.resim != nil }.count) \(duzen.solSayfa.width)")
         ZStack(alignment: .topLeading) {
             KitapMetinSayfasi(o: o, duzen: duzen)
                 .kitapYeri(duzen.solSayfa)
@@ -149,6 +150,7 @@ private struct KitapSayfaIcerigi: View {
     }
 
     var body: some View {
+        let _ = tani("icerigi \(o.parcalar.filter { $0.resim != nil }.count) bas \(basBoyu)")
         VStack(spacing: 0) {
             KitapSayfaBasi(o: o, duzen: duzen)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { basBoyu = $0 }

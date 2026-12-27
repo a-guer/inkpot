@@ -188,6 +188,7 @@ private struct OkuAkisi: View {
 
     var body: some View {
         let ic = icerik
+        let _ = tani("akisi \(ic.parcalar.filter { $0.resim != nil }.count)")
         let olcu = bicim.olcu(o.yaziBoyutu)
         let bosluk = Tema.okumaOlcusu(olcu.yazi, agirlik: bicim.agirlik).bosluk + bicim.harfAraligi * olcu.yazi
         let model = o.model

@@ -62,6 +62,7 @@ private struct OkuEkrani: View {
     private func baglam(_ model: SayfaModeli) -> OkuBaglami {
         let icerik = model.icerik()
         let durum = self.durum
+        tani("ekrani \(icerik.parcalar.filter { $0.resim != nil }.count) model \(ObjectIdentifier(model).hashValue % 100000)")
         return OkuBaglami(
             durum: durum, model: model, metin: metin,
             baslik: metin.baslik, sayfa: sayfa, toplam: max(metin.sayfalar.count, 1),
