@@ -48,6 +48,12 @@ import Testing
         #expect(yananPencere(yuzde: 37) == 4)
         #expect(yananPencere(yuzde: 38) == 5)
         #expect(yananPencere(yuzde: 50, toplam: 5) == 3)
+        // Yarım, ondalık hatasıyla aşağı inmez (29/100 × 50 = 14,5); büyük toplam taşmaz.
+        #expect(yananPencere(yuzde: 29, toplam: 50) == 15)
+        #expect(yananPencere(yuzde: 100, toplam: .max) == .max)
+        for toplam in 1...60 {
+            for y in 0...100 { #expect(yananPencere(yuzde: y, toplam: toplam) == (2 * y * toplam + 100) / 200) }
+        }
         // Sınır dışı kırpılır.
         #expect(yananPencere(yuzde: -20) == 0)
         #expect(yananPencere(yuzde: .max) == 12)
@@ -81,6 +87,7 @@ import Testing
         #expect(yakin(ev.pencereler[0].cerceve, 92, 388, 34, 40))
         #expect(yakin(ev.pencereler[0].isilti, 85, 381, 48, 54))
         #expect(yakin(ev.kapi, 150, 638, 38, 62))
+        #expect(yakin(ev.sacakBandi, 66, 370, 206, 4))
         #expect(ev.vitrinler.count == 2)
         #expect(yakin(ev.vitrinler[0], 82, 638, 40, 42))
         #expect(yakin(ev.vitrinler[1], 216, 638, 40, 42))
@@ -183,6 +190,26 @@ import Testing
         #expect(s.yansit(CGRect(x: 66, y: 370, width: 206, height: 330)) == CGRect(x: 66, y: 714, width: 206, height: 330))
     }
 
+    /// Dar pencerede fenerin lambası ve hüzmesi başlığın arkasına düşüyordu (905×817); yazı okunmaz olurdu.
+    @Test func fenerBasligaBinmez() {
+        for g in stride(from: 900, through: 3000, by: 35) {
+            for y in stride(from: 600, through: 1800, by: 31) {
+                let sokak = AksamSokagi(metinSayisi: 6, boyut: CGSize(width: g, height: y))
+                let s = AksamSahnesi.kitaplik(sokak: sokak)
+                let ust = min(s.fener.cerceve.minY, s.fener.isikHuzmeleri.map(\.cerceve.minY).min() ?? 0)
+                #expect(ust >= sokak.altBaslik.maxY - 0.001, "\(g)x\(y)")
+                #expect(s.olcek > 0.5, "\(g)x\(y)")
+            }
+        }
+    }
+
+    @Test func cokYuksekPenceredeUfukTabanda() {
+        for y in [4100, 6000, 20_000] as [CGFloat] {
+            let sokak = AksamSokagi(metinSayisi: 3, boyut: CGSize(width: 1000, height: y))
+            #expect(AksamSahnesi.kitaplik(sokak: sokak).ufuk == sokak.taban)
+        }
+    }
+
     /// Az metinde ya da çok geniş pencerede tepenin solunu örten ev yoktur: kenarı duvar gibi inmez, yamaçtır.
     @Test func yukseltilmisTepeYamaclaIner() throws {
         let s = AksamSahnesi.kitaplik(sokak: AksamSokagi(metinSayisi: 1, boyut: Self.taslak))
@@ -275,6 +302,10 @@ import Testing
         #expect(yakin(tek.evler[0].govde.midX, 720))
         // Başlık metin sayısıyla yer değiştirmez.
         #expect(tek.baslik == bos.baslik)
+        for g in stride(from: 900, through: 3000, by: 10) {
+            let x = Set((0...6).map { AksamSokagi(metinSayisi: $0, boyut: CGSize(width: g, height: 900)).baslik.minX })
+            #expect(x.count == 1, "\(g): \(x)")
+        }
         let cok = AksamSokagi(metinSayisi: 5000, boyut: Self.taslak)
         #expect(cok.evler.count == 5000 && cok.kayar)
         #expect(cok.evler[0].govde.minX == cok.baslik.minX)
@@ -331,6 +362,8 @@ import Testing
         let alcak = AksamSokagi(metinSayisi: 6, boyut: CGSize(width: 1440, height: 600))
         let tam = AksamSokagi(metinSayisi: 6, boyut: Self.taslak)
         #expect(zip(alcak.evler, tam.evler).allSatisfy { $0.govde.height < $1.govde.height && $0.govde.width == $1.govde.width })
+        // Kısa levhaya başlığın üç satırı sığmaz.
+        #expect(alcak.levhaBaslikSatiri == 2 && tam.levhaBaslikSatiri == 3)
         // Boy sıralaması korunur.
         #expect(alcak.evler[2].govde.height > alcak.evler[5].govde.height)
         let buyuk = AksamSokagi(metinSayisi: 6, boyut: CGSize(width: 3000, height: 1800))

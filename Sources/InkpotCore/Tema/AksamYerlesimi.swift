@@ -8,8 +8,11 @@ public struct AksamKabuk: Equatable, Sendable {
 
     /// Güvenli kılınmış pencere boyutu.
     public let boyut: CGSize
-    /// Ad ve düğmeler: 24 kenar, 18 üst, 44 yükseklik.
+    /// Ad ve düğmeler: 24 kenar, 18 üst, 44 yükseklik. Sol ucunda pencerenin kendi düğmeleri durur; ad
+    /// `adSol`'dan başlar.
     public let ustSatir: CGRect
+    /// Uygulama adının sol kenarı: pencere düğmelerinin (24–76) sağı.
+    public static let adSol: CGFloat = 96
     /// Rıhtım çubuğunun yeri: ortada, alttan 20, 64 yüksek. 484 genişlik taslaktaki dört kapsülündür; görünüm
     /// kendi genişliğiyle ortalayabilir, yerleşimler yalnız yüksekliğine dayanır.
     public let dock: CGRect
@@ -33,7 +36,8 @@ public struct AksamKabuk: Equatable, Sendable {
 
 /// Kitaplık sokağındaki bir metnin evi. `x`'ler kayan içeriğin, `y`'ler pencerenin koordinatındadır.
 public struct AksamSokakEvi: Equatable, Sendable, Identifiable {
-    /// Metnin listedeki sırası.
+    /// Metnin listedeki sırası; metnin kimliği **değildir**. Boy, çatı ve renk sıraya bağlıdır: başa metin
+    /// eklenince hepsi kayar. Görünüm `ForEach`'te metnin kendi kimliğini kullanmalıdır.
     public let id: Int
     public let govde: CGRect
     public let cati: AksamCatiTuru
@@ -62,6 +66,9 @@ public struct AksamSokagi: Equatable, Sendable {
     public let olcek: CGFloat
     /// Evlerin boy ve ayrıntı ölçeği; alçak pencerede 1'in altına iner.
     public let dikeyOlcek: CGFloat
+    /// Levhada başlığa sığan satır (17 × `olcek` pt Literata, 14 iç boşluk, altta sayfa ve yüzde): 3, alçak
+    /// pencerede 2. Uzun başlık burada kesilir (`lineLimit`).
+    public let levhaBaslikSatiri: Int
     /// Evlerin bastığı çizgi; sahnenin ufku da budur.
     public let taban: CGFloat
     /// "Bu akşam hangi kapıyı çalalım?" (tek satır); evlerle kaymaz.
@@ -93,6 +100,8 @@ public struct AksamSokagi: Equatable, Sendable {
         func ara(_ sikisik: CGFloat, _ tam: CGFloat) -> CGFloat { sikisik + (tam - sikisik) * t }
 
         let levhaBoyu = ara(108, 134) * b
+        // Satır 25, iç boşluk 28, alt satır 20 pt.
+        levhaBaslikSatiri = levhaBoyu / b >= 3 * 25 + 48 ? 3 : 2
         let levhaUstu = kabuk.dock.minY - 4 - levhaBoyu
         let taban = levhaUstu + ara(14, 22) * b
 
@@ -112,7 +121,7 @@ public struct AksamSokagi: Equatable, Sendable {
         kayar = sokakEni(n) + 48 > g
         let ilk = kayar ? 66 : (g - sokakEni(n)) / 2
         // Başlık ilk evle hizalı; altıdan az evde altı evlik sokağın yerinde durur ki metin eklenince oynamasın.
-        let bx = kayar || n >= 6 ? ilk : max(66, (g - sokakEni(6)) / 2)
+        let bx = kayar || n >= 6 ? ilk : (sokakEni(6) + 48 > g ? 66 : (g - sokakEni(6)) / 2)
         baslik = CGRect(x: bx, y: baslikUstu, width: g - 2 * bx, height: baslikBoyu)
         altBaslik = CGRect(x: bx, y: altUst, width: g - 2 * bx, height: altBoy)
         icerikGenisligi = kayar ? sokakEni(n) + 2 * ilk : g

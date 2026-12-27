@@ -4,7 +4,9 @@ import Foundation
 /// (`nil`) 0. Yüzde 0–100'e kırpılır; `toplam` 0 ya da negatifse 0.
 public func yananPencere(yuzde: Int?, toplam: Int = AksamEvi.kitaplikPenceresi) -> Int {
     guard let yuzde, toplam > 0 else { return 0 }
-    return Int((Double(min(max(yuzde, 0), 100)) / 100 * Double(toplam)).rounded())
+    // Tam sayıyla: ondalıkta 29/100 × 50 = 14,4999… olur ve yarım aşağı iner.
+    let y = min(max(yuzde, 0), 100)
+    return toplam / 100 * y + (toplam % 100 * y + 50) / 100
 }
 
 public enum AksamCatiTuru: String, CaseIterable, Equatable, Sendable {
@@ -15,7 +17,7 @@ public enum AksamCatiTuru: String, CaseIterable, Equatable, Sendable {
 }
 
 /// Tek evin geometrisi (pt, y aşağı). Verilen dikdörtgen **gövdedir**; çatı onun üstüne taşar (`cerceve`
-/// hepsini sarar). Çizim sırası: çatı, gövde, pencereler, kapı, vitrinler, tente. Tente kapı kemerinin ucuna
+/// hepsini sarar). Çizim sırası: çatı, gövde, `sacakBandi`, pencereler, kapı, vitrinler, tente. Tente kapı kemerinin ucuna
 /// önden sarkar; pencere, vitrin ve kapının düz kısmı (`kapi`) hiçbir ölçüde birbirine ya da tenteye binmez.
 public struct AksamEvi: Equatable, Sendable {
     /// Kitaplık evinin pencere sayısı: 4 kat × 3 sütun.
@@ -77,7 +79,10 @@ public struct AksamEvi: Equatable, Sendable {
 
     /// Duvar; alt kenarı taban çizgisidir.
     public let govde: CGRect
-    /// Ayrıntı ölçeği: çizgi kalınlığı ve köşeler bununla çarpılır (pencere çizgisi 2,5, çıta 2, köşe 2).
+    /// Duvarın tepesindeki ince krem çizgi (saydamlık 0,5).
+    public let sacakBandi: CGRect
+    /// Ayrıntı ölçeği: çizgi kalınlığı ve köşeler bununla çarpılır. Çizgilerin hepsi krem: pencere 2,5 (saydamlık
+    /// 0,7, köşe 2), çıta 2 (0,6), kapı 2,5 (0,6), vitrin 2 (1, köşe 2).
     public let olcek: CGFloat
     public let cati: Cati
     /// Üst kattan alta, soldan sağa.
@@ -166,6 +171,7 @@ public struct AksamEvi: Equatable, Sendable {
                         sarkma: min(q / 2, 11 * s), kirmizi: i % 2 == 0)
         }
         self.govde = govde
+        sacakBandi = CGRect(x: x, y: y, width: w, height: 4 * s)
         olcek = s
     }
 

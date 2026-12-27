@@ -74,7 +74,7 @@ public struct AksamSahnesi: Equatable, Sendable {
     public static let yansimaBulanikligi = CGSize(width: 5, height: 9)
 
     /// - Parameters:
-    ///   - ufuk: Ufkun y'si; `nil` Oku taslağındaki oran (760/900). Yüksekliğin %50–95'ine kırpılır.
+    ///   - ufuk: Ufkun y'si; `nil` Oku taslağındaki oran (760/900). En az yüksekliğin yarısı; altında en az 30 pt su kalır.
     ///   - tepeYukseltme: Tepenin ufuktan yüksekliği (ölçeksiz pt; Oku 0, Kitaplık 190).
     ///   - olcek: `nil` ise iki kenardan küçük olanın oranı. Fener üst satırın altında kalacak kadar küçülür.
     ///   - dukkanVar: Süs dükkânları çizilsin mi.
@@ -82,7 +82,7 @@ public struct AksamSahnesi: Equatable, Sendable {
                 olcek istenenOlcek: CGFloat? = nil, dukkanVar: Bool = true, tohum: UInt64 = Self.varsayilanTohum) {
         let kabuk = AksamKabuk(boyut: ham)
         let g = kabuk.boyut.width, y = kabuk.boyut.height
-        let ufuk = aksamKirp(istenenUfuk ?? y * 760 / 900, y * 0.5, y * 0.95)
+        let ufuk = aksamKirp(istenenUfuk ?? y * 760 / 900, y * 0.5, y - 30)
         let yuk = aksamKirp(tepeYukseltme, 0, 1000)
         let s = aksamKirp(istenenOlcek ?? min(g / 1440, y / 900), 0.05,
                           min(g / 560, (ufuk - kabuk.ustSatir.maxY - 8) / (300 + yuk)))
@@ -156,11 +156,15 @@ public struct AksamSahnesi: Equatable, Sendable {
     /// Oku'nun (ve Kitaplık dışındaki bölümlerin) sahnesi.
     public static func oku(boyut: CGSize) -> AksamSahnesi { AksamSahnesi(boyut: boyut) }
 
-    /// Kitaplık'ın sahnesi: ufuk sokağın tabanında, süs dükkânı yok, fener evlerin üstünden görünür.
+    /// Kitaplık'ın sahnesi: ufuk sokağın tabanında, süs dükkânı yok. Fener de hüzmeleri de alt başlığın altında
+    /// kalır (dar pencerede yazının arkasına düşerlerdi); kısa evlerin üstünden görünür, uzun ev önünü kapatabilir.
     public static func kitaplik(sokak: AksamSokagi) -> AksamSahnesi {
-        AksamSahnesi(boyut: sokak.boyut, ufuk: sokak.taban, tepeYukseltme: 190,
-                     olcek: max(min(sokak.boyut.width / 1440, sokak.boyut.height / 900), sokak.dikeyOlcek),
-                     dukkanVar: false)
+        let yuk: CGFloat = 190
+        // Hüzmenin üst ucu tepeden 318 yukarıda.
+        let sigan = (sokak.taban - sokak.altBaslik.maxY) / (318 + yuk)
+        return AksamSahnesi(boyut: sokak.boyut, ufuk: sokak.taban, tepeYukseltme: yuk,
+                            olcek: min(max(min(sokak.boyut.width / 1440, sokak.boyut.height / 900), sokak.dikeyOlcek), sigan),
+                            dukkanVar: false)
     }
 
     /// Dikdörtgenin sudaki yansıması: rıhtım şeridinin alt kenarı eksendir. Görünüm evleri aynı dönüşümle
