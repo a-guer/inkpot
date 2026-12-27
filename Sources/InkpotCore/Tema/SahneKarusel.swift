@@ -83,6 +83,18 @@ public func sahneKaruselHedefi(baslangic: Int, kayma: CGFloat, adim: CGFloat, sa
     return Int(sahneSigdir(hedef, sayi))
 }
 
+/// Liste değişince ortadaki kartın yeni sırası: liste uzadıysa ilk yeni metin; yoksa ortadaki metin nereye gittiyse
+/// orası; ortadaki silindiyse yerine geçen (sonuncuysa bir önceki). Liste boşsa 0.
+public func sahneKaruselSirasi<Kimlik: Hashable>(eski: [Kimlik], yeni: [Kimlik], orta: Int) -> Int {
+    guard !yeni.isEmpty else { return 0 }
+    if yeni.count > eski.count {
+        let bilinen = Set(eski)
+        if let i = yeni.firstIndex(where: { !bilinen.contains($0) }) { return i }
+    }
+    if eski.indices.contains(orta), let i = yeni.firstIndex(of: eski[orta]) { return i }
+    return min(max(orta, 0), yeni.count - 1)
+}
+
 private func sahneSigdir(_ q: CGFloat, _ sayi: Int) -> CGFloat {
     guard sayi > 0, q.isFinite else { return 0 }
     return min(max(q, 0), CGFloat(sayi - 1))

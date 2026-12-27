@@ -51,10 +51,81 @@ private func duzle(_ kosular: ArraySlice<(bosluk: Bool, metin: String)>) -> Stri
 
 /// Belirteç cümleyi bitiriyor mu: paragraf sınırı (en az iki satır sonlu boşluk koşusu, `paragrafCumlesi`'nin
 /// kuralı) ya da `.!?` (`cumleAraligi`'nin kuralı). İkisi bir aradaysa paragraf.
-private func kesimTuru(_ b: Belirtec) -> Kesim? {
+/// Cümlenin içindeki nokta (`noktaKesmez`) kesmez.
+private func kesimTuru(_ i: Int, _ hepsi: [Belirtec]) -> Kesim? {
+    let b = hepsi[i]
     guard !gorunurMu(b) else { return b.metin.contains { ".!?".contains($0) } ? .cumle : nil }
     if boslukKosulari(b.metin).contains(where: { $0.bosluk && $0.metin.filter(\.isNewline).count >= 2 }) { return .paragraf }
-    return b.metin.contains { ".!?".contains($0) } ? .cumle : nil
+    return b.metin.contains { ".!?".contains($0) } && !noktaKesmez(i, hepsi) ? .cumle : nil
+}
+
+// MARK: Cümleyi bitirmeyen noktalar
+
+/// Ardından ad gelen unvanlar: noktaları hiçbir zaman cümle bitirmez.
+private let sahneUnvanlari: Set<String> = [
+    "mr", "mrs", "ms", "mx", "dr", "prof", "st", "capt", "col", "gen", "lt", "sgt", "rev", "sen", "gov", "mt",
+    "vs", "approx",
+]
+
+/// Yalnız ardından sayı gelince kısaltma olanlar ("No. 5", "p. 12", "Dec. 25"); "No. He left." iki cümledir.
+private let sahneSayiKisaltmalari: Set<String> = [
+    "no", "nos", "p", "pp", "fig", "vol", "ch", "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct",
+    "nov", "dec",
+]
+
+/// Cümle sonunda da durabilen kısaltmalar: yalnız ardından küçük harf gelirse cümle sürer.
+private let sahneSonKisaltmalari: Set<String> = ["etc", "inc", "ltd", "co", "corp", "jr", "sr", "ave", "rd", "blvd"]
+
+/// Cümle başında sık duran sözcükler: "Vitamin C. It…" ve "the U.S. They…" noktadan bölünür, "J. Smith" ve
+/// "U.S. Army" bölünmez.
+private let sahneCumleBaslari: Set<String> = [
+    "a", "an", "the", "i", "he", "she", "it", "we", "you", "they", "his", "her", "its", "my", "our", "your", "their",
+    "this", "that", "these", "those", "there", "here", "and", "but", "or", "so", "then", "in", "on", "at", "to", "for",
+    "from", "with", "by", "of", "as", "if", "when", "while", "after", "before", "because", "now", "today", "yesterday",
+    "what", "why", "how", "where", "who", "which", "is", "are", "was", "were", "do", "does", "did", "can", "no", "yes",
+    "not", "some", "many", "most", "all", "one", "every", "each", "people",
+]
+
+/// `i` belirteci `.!?` taşısa da cümlenin içinde mi: ondalık ve saat (`3.5`), web ve e-posta adresi, kısaltma (`Mr.`,
+/// `U.S.`, `e.g.`), ad baş harfi (`J. Smith`) ya da `etc.,`. Çevirinin kuralı (`cumleAraligi`) bunları bilmez; bu yalnız
+/// sahnededir.
+private func noktaKesmez(_ i: Int, _ b: [Belirtec]) -> Bool {
+    guard i > 0, i + 1 < b.count, !gorunurMu(b[i]), gorunurMu(b[i - 1]), gorunurMu(b[i + 1]) else { return false }
+    let m = b[i].metin
+    let once = b[i - 1].metin
+    let sonra = b[i + 1].metin
+    guard m.contains(where: \.isWhitespace) else {
+        // Boşluksuz: `3.5`, `example.com`, `U.S`. "end.The" ise boşluğu unutulmuş iki cümledir.
+        if m == "." { return !(once.count > 1 && once.last?.isLowercase == true && sonra.first?.isUppercase == true) || adresIci(i, b) }
+        return adresIci(i, b)
+    }
+    guard m.first == ".", m.filter({ ".!?".contains($0) }).count == 1 else { return false }
+    let ardi = m.dropFirst()
+    if let k = ardi.first, ",;:".contains(k) { return true }
+    guard ardi.allSatisfy(\.isWhitespace), let ilk = sonra.first else { return false }
+    let k = once.lowercased()
+    if sahneUnvanlari.contains(k) { return true }
+    if ilk.isNumber { return sahneSayiKisaltmalari.contains(k) }
+    if ilk.isLowercase, sahneSonKisaltmalari.contains(k) { return true }
+    guard once.count == 1, once.first?.isLetter == true else { return false }
+    let noktali = i >= 3 && b[i - 2].metin == "." && b[i - 3].metin.count == 1 && b[i - 3].metin.first?.isLetter == true
+    if noktali {
+        // `a.m.`, `e.g.`, `U.S.`: küçük harf cümleyi sürdürür; büyük harfte yalnız büyük harfli kısaltma ad parçasıdır.
+        return ilk.isLowercase || (once.first?.isUppercase == true && !sahneCumleBaslari.contains(sonra.lowercased()))
+    }
+    return once.first?.isUppercase == true && once != "I" && ilk.isUppercase && !sahneCumleBaslari.contains(sonra.lowercased())
+}
+
+/// `i`, boşluksuz yazılmış bir web ya da e-posta adresinin içinde mi (`https://a.com/x?y=1`, `www.a.com`, `ali@a.com`).
+private func adresIci(_ i: Int, _ b: [Belirtec]) -> Bool {
+    var k = i - 1
+    // Adres en çok 40 belirteçtir: boşluksuz çok uzun metinde arama büyümez.
+    while k >= 0, i - k <= 40, gorunurMu(b[k]) || !b[k].metin.contains(where: \.isWhitespace) {
+        let m = b[k].metin
+        if m.contains("://") || m == "@" || m.lowercased() == "www" { return true }
+        k -= 1
+    }
+    return false
 }
 
 /// Kesim belirtecinin önceki cümlede kalan ve sonraki cümleye geçen kısımları.
@@ -95,13 +166,14 @@ private let sahneBaglaclari: Set<String> = [
     "who", "that", "if", "unless", "until", "before", "after", "since", "whereas",
 ]
 
-/// Sayfayı sahne cümlelerine ayırır. Sınırlar çeviri ve dinlemenin sınırlarıdır (`paragrafCumlesi`: `.!?` ve
+/// Sayfayı sahne cümlelerine ayırır. Sınırlar çeviri ve dinlemeninkiler gibidir (`paragrafCumlesi`: `.!?` ve
 /// paragraf sonu), noktasız başlık bu yüzden kendi cümlesidir. `baslik` (yalnız 0. sayfada verilir) sayfanın ilk
 /// paragrafına eşitse o paragraf atlanır (`govdeBaslangici`).
 ///
 /// - Gövdedeki her sözcük ve sayı tam bir cümlededir.
-/// - Kural çevirideki gibi kısaltma ve ondalık tanımaz: `Mr. Smith`, `3.5 km`, `U.S.` noktadan bölünür.
-/// - Sözcüksüz parça (`1.`, `3.50`'nin `50.`si) paragrafındaki komşusuna katılır; komşusu yoksa sayı kendi
+/// - Çevirinin kuralından ayrılan tek yer: kısaltma, ad baş harfi, ondalık ve web adresinin noktası bölmez
+///   (`Mr. Smith`, `U.S. Army`, `3.5 km`, `www.example.com`; `noktaKesmez`).
+/// - Sözcüksüz parça (`1.`) paragrafındaki komşusuna katılır; komşusu yoksa sayı kendi
 ///   cümlesidir, yalnız noktalama (`* * *`) düşer.
 /// - `sahneEnCokKelime`'den uzun cümle ortasına en yakın noktalı virgül, virgül, tire, satır sonu ya da bağlaçta
 ///   bölünür; hiçbiri yoksa ortadaki boşlukta.
@@ -113,7 +185,7 @@ public func sahneCumleleri(belirtecler b: [Belirtec], baslik: String? = nil) -> 
     var on = govde > 0 ? kesimiBol(b[govde - 1], .paragraf).acilan : ""
     var paragraf = 0
     for i in b.indices.dropFirst(govde) {
-        let kesim = kesimTuru(b[i])
+        let kesim = kesimTuru(i, b)
         guard kesim != nil || i == b.count - 1 else { continue }
         hamlar.append(HamCumle(bas: bas, son: i, on: on, kesim: kesim, paragraf: paragraf))
         if let kesim { on = kesimiBol(b[i], kesim).acilan }
@@ -159,7 +231,8 @@ private func uzunuBol(_ h: HamCumle, _ b: [Belirtec]) -> [HamCumle] {
         if gorunurMu(b[i]) { sol += 1 }
         guard sol > 0, sol < n else { continue }
         var bedel = abs(Double(sol) - Double(n) / 2)
-        let bosluklu = !gorunurMu(b[i]) && b[i].metin.contains(where: \.isWhitespace)
+        // "Mr. | Smith" ve adresin ortası, başka yer varken bölünmez.
+        let bosluklu = !gorunurMu(b[i]) && b[i].metin.contains(where: \.isWhitespace) && !noktaKesmez(i, b)
         let dogal = bosluklu && min(sol, n - sol) >= 5 ? sinirBedeli(i, b) : nil
         // Doğal sınır her zaman boşluktan, boşluk da boşluksuz yerden önce gelir.
         bedel += dogal ?? (bosluklu ? Double(n) : Double(3 * n))

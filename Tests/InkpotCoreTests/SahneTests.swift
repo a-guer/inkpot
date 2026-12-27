@@ -79,6 +79,39 @@ private func duz(_ n: Int) -> String { (0..<n).map { "word\($0)" }.joined(separa
         #expect(metinler("He was born in May. 1990") == ["He was born in May. 1990"])
     }
 
+    @Test func kisaltmaVeAdresBolunmez() {
+        let tek = [
+            "Mr. Smith met Mrs. Brown and Dr. Jones.", "She moved to St. Louis in 1990.",
+            "The U.S. Army came home.", "He lives in the U.S. with his dog.", "J. K. Rowling wrote it.",
+            "George W. Bush was there.", "It is 3.5 km away.", "We meet at 10.30 a.m. on the bridge.",
+            "Visit www.example.com for more.", "Go to https://example.com/a.html?b=1 now.",
+            "Write to ali.can@example.com today.", "Bring food, e.g. bread, and drinks.",
+            "Apples, pears, etc. are fruit.", "Apples, etc., are fruit.", "Open page no. 5 now.", "It was Dec. 25 again.",
+            "Ali vs. Veli is tonight.",
+        ]
+        for s in tek { #expect(metinler(s) == [s], "\(s)") }
+    }
+
+    @Test func kisaltmadanSonraCumleBiter() {
+        #expect(metinler("He lives in the U.S. They visit him.") == ["He lives in the U.S.", "They visit him."])
+        #expect(metinler("We left at 5 p.m. Tom was tired.") == ["We left at 5 p.m.", "Tom was tired."])
+        #expect(metinler("We need vitamin C. It is good.") == ["We need vitamin C.", "It is good."])
+        #expect(metinler("She said no. He left.") == ["She said no.", "He left."])
+        #expect(metinler("We buy bread, etc. Then we go.") == ["We buy bread, etc.", "Then we go."])
+        #expect(metinler("You and I. Tom too.") == ["You and I.", "Tom too."])
+        #expect(metinler("This is Mr. Smith. He is old.") == ["This is Mr. Smith.", "He is old."])
+        #expect(metinler("I met the Dr.\n\nHe was kind.") == ["I met the Dr.", "He was kind."])
+        #expect(metinler("It ended.The dog ran.") == ["It ended.", "The dog ran."])
+        #expect(metinler("See www.example.com. It helps.") == ["See www.example.com.", "It helps."])
+        #expect(metinler("Is it 3.5? Yes.") == ["Is it 3.5?", "Yes."])
+    }
+
+    @Test func uzunCumleKisaltmadanBolunmez() {
+        let c = metinler("\(duz(14)) Mr. Smith \(duz(14)).")
+        #expect(c.count == 2)
+        #expect(c.allSatisfy { !$0.hasSuffix("Mr.") })
+    }
+
     @Test func uzunCumleBolunur() {
         let on = "the old man walked slowly along the empty beach"
         #expect(metinler("\(on), \(on), but \(on) again.") == ["\(on), \(on),", "but \(on) again."]
@@ -102,7 +135,7 @@ private func duz(_ n: Int) -> String { (0..<n).map { "word\($0)" }.joined(separa
         // Tohumlu üreteç: aynı girdi, aynı sınama.
         var t: UInt64 = 7
         func r(_ n: Int) -> Int { t = t &* 6364136223846793005 &+ 1442695040888963407; return Int((t >> 33) % UInt64(n)) }
-        let ara = [" ", " ", " ", " ", ", ", ". ", ".\n\n", "\n\n", "\n", "; ", " — ", ". “", "!” ", " (", ") ", "?", " and ", "\r\n\r\n", "...", ".\n\n„", ": ", ","]
+        let ara = [" ", " ", " ", " ", ", ", ". ", ".\n\n", "\n\n", "\n", "; ", " — ", ". “", "!” ", "@", " Mr. ", " U.S. ", " (", ") ", "?", " and ", "\r\n\r\n", "...", ".\n\n„", ": ", ","]
         let soz = ["rain", "coat", "3", "1990", "it's", "well-known", "Ayşe", "but"]
         for tur in 0..<400 {
             let s = (0..<r(120)).map { _ in soz[r(soz.count)] + ara[r(ara.count)] }.joined()
@@ -224,12 +257,12 @@ private func duz(_ n: Int) -> String { (0..<n).map { "word\($0)" }.joined(separa
         // Önce asıl metin, sonra diskten daha çok cümleli kolay sürüm: yer hâlâ son cümledir.
         k.goster(metin: "m", sayfa: 0, sayfaSayisi: 2, cumleler: c("A b. C d."))
         #expect(k.sira == 1)
-        k.goster(metin: "m", sayfa: 0, sayfaSayisi: 2, cumleler: c("A. B. C. D."))
+        k.goster(metin: "m", sayfa: 0, sayfaSayisi: 2, cumleler: c("Go. Sit. Run. Eat."))
         #expect(k.sira == 3)
         // Okur kıpırdayınca sıra artık onundur.
         let s2 = k.geri()
         #expect(s2 == .cumle(2))
-        k.goster(metin: "m", sayfa: 0, sayfaSayisi: 2, cumleler: c("A. B. C. D. E. F."))
+        k.goster(metin: "m", sayfa: 0, sayfaSayisi: 2, cumleler: c("Go. Sit. Run. Eat. Cry. Nap."))
         #expect(k.sira == 2)
     }
 
@@ -451,6 +484,21 @@ private func icinde(_ r: CGRect, _ p: CGSize) -> Bool {
         #expect(kitaplik == [CGRect(x: 290, y: -60, width: 860, height: 860), CGRect(x: -60, y: 480, width: 380, height: 380),
                              CGRect(x: 1100, y: 120, width: 380, height: 380)])
         for p in pencereler + [.zero] { #expect(sahneDaireleri(pencere: p, kitaplik: true).allSatisfy(sonlu)) }
+    }
+}
+
+@Suite struct SahneKaruselSirasiTests {
+    @Test func listeDegisinceOrtadakiKart() {
+        #expect(sahneKaruselSirasi(eski: ["a", "b", "c"], yeni: ["a", "b", "c"], orta: 2) == 2)
+        // Yeni metin ortaya gelir; ilk yüklemede de ilk metin.
+        #expect(sahneKaruselSirasi(eski: ["a", "b"], yeni: ["y", "a", "b"], orta: 1) == 0)
+        #expect(sahneKaruselSirasi(eski: [], yeni: ["a", "b"], orta: 5) == 0)
+        // Başkası silinince ortadaki yerinde kalır; ortadaki silinince yerine geçen gelir.
+        #expect(sahneKaruselSirasi(eski: ["a", "b", "c"], yeni: ["b", "c"], orta: 2) == 1)
+        #expect(sahneKaruselSirasi(eski: ["a", "b", "c"], yeni: ["a", "c"], orta: 1) == 1)
+        #expect(sahneKaruselSirasi(eski: ["a", "b"], yeni: ["a"], orta: 1) == 0)
+        #expect(sahneKaruselSirasi(eski: ["a"], yeni: [], orta: 0) == 0)
+        #expect(sahneKaruselSirasi(eski: ["a"], yeni: ["b"], orta: -3) == 0)
     }
 }
 

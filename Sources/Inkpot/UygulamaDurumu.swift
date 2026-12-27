@@ -840,6 +840,10 @@ final class UygulamaDurumu {
             && !ilkAcilisGorunur
     }
 
+    /// Dinle'nin durgunken başlayacağı belirteç; nil: sayfanın gövdesi. Sayfayı cümle cümle gösteren düzen (Sahne) sahnedeki
+    /// cümleyi yazar, kapanınca nil'e çevirir: düğme, Boşluk ve menü aynı yerden başlar. Çizimi tetiklemez.
+    @ObservationIgnored var dinlemeBasi: Int? = nil
+
     /// Dinle düğmesi, Boşluk ve "Okuma" menüsü: okumayı başlatır, duraklatır ya da sürdürür. Okuma
     /// gösterilen sayfanın gövdesinden başlar (`govdeBaslangici`, R3-16): 0. sayfanın ekranda gizli
     /// başlığı okunmaz. İngilizce ses yoksa rehber katmanı açılır.
@@ -861,7 +865,8 @@ final class UygulamaDurumu {
         case .duraklatildi:
             rehber = seslendirici.devam(belirtecler)
         case .durgun:
-            let bas = govdeBaslangici(belirtecler: belirtecler, baslik: sayfa == 0 ? metin.baslik : nil)
+            let govde = govdeBaslangici(belirtecler: belirtecler, baslik: sayfa == 0 ? metin.baslik : nil)
+            let bas = dinlemeBasi.flatMap { belirtecler.indices.contains($0) ? max($0, govde) : nil } ?? govde
             rehber = seslendirici.sayfayiOku(belirtecler, baslangic: bas)
         }
         if rehber == .sesYok { sesRehberiYeri = .dinle }
