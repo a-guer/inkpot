@@ -114,7 +114,7 @@ private struct SahneKartResmi: View {
         .foregroundStyle(Tema.Renk.murekkep)
         .padding(.horizontal, 12)
         .frame(width: cap, height: cap)
-        .background(SahneRenk.kagit(renkDuzeni), in: Circle())
+        .background(SahneRenk.kagit(renkDuzeni) ?? Tema.Renk.kagit, in: Circle())
         .contentShape(Circle())
     }
 }

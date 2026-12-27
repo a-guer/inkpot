@@ -1,5 +1,22 @@
 # Inkpot sürüm notları
 
+## Sıradaki sürüm
+
+**Temalar:** Ayarlar › Görünüm'de beş görünüm var; seçince hemen değişir, açık metin ve
+sayfa yerinde kalır. Tema yalnız renk değildir: sayfa, kelime kartı ve Kitaplık da başkadır.
+Eski krem görünümün yerini Akşam aldı.
+
+- **Akşam:** deniz fenerli gece kasabası; Kitaplık'ta her metin, anladığın kadar
+  penceresi yanan bir ev.
+- **Pul:** sayfanın yanında, resmi çizilen kelimelerin biriktiği pul duvarı.
+- **Açık kitap:** iki sayfalık kitap; resimler kenar boşluğunda, kart sağ sayfada.
+- **Afiş:** kelime, renginde dev bir afiş olur; yanında düz metin.
+- **Sahne:** her seferinde bir cümle, üstünde kelimenin resmi. "Bütün sayfa" sayfanın
+  tamamını açar.
+- Geniş pencerede kart metnin yanında durur, okumaya ara vermeden bakılır; dar pencerede
+  eskisi gibi sayfanın üstüne gelir.
+- Kasaba ve akşam yürüyüşü her temada gecedir; kelimelerin renkleri aynı şeyi söyler.
+
 ## 0.1.0
 
 İlk sürüm: İngilizce okurken kelime öğreten, resimli bir macOS 26 uygulaması.
