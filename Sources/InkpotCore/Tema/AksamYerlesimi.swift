@@ -31,6 +31,15 @@ public struct AksamKabuk: Equatable, Sendable {
         icerik = CGRect(x: 24, y: 84, width: g - 48, height: y - 182)
     }
 
+    /// Kasaba'nın caddesi sonundan kaç adım önce biter: en yakın tezgâhın tabanı alttaki kartın (rıhtım çubuğunun 24
+    /// üstünde, 76 yüksek) üstünde kalsın.
+    public var kasabaYolSonu: Double {
+        let H = Double(boyut.height), kartUstu = Double(dock.minY) - 24 - 76
+        // `KasabaDuzeni`: tabanın yeri `H / 900 × (470 + 380 k)`, ölçek `k = 0,72^d`.
+        let k = min(max(((kartUstu - 8) * 900 / H - 470) / 380, 0.3), 1)
+        return log(k) / log(KasabaDuzeni.perspektif)
+    }
+
     /// Taslağa (1440×900) göre büyüme: iki kenar da büyüdükçe, 1 ile `enCok` arasında.
     func buyume(enCok: CGFloat) -> CGFloat { aksamKirp(min(boyut.width / 1440, boyut.height / 900), 1, enCok) }
 }
@@ -122,9 +131,10 @@ public struct AksamSokagi: Equatable, Sendable {
         let en = 206 * b, adim = 220 * b
         func sokakEni(_ n: Int) -> CGFloat { n == 0 ? 0 : CGFloat(n) * adim - 14 * b }
         kayar = sokakEni(n) + 48 > g
-        let ilk = kayar ? 66 : (g - sokakEni(n)) / 2
+        let ilk = kayar ? Self.kayanIlk(genislik: g, adim: adim, en: en) : (g - sokakEni(n)) / 2
         // Başlık ilk evle hizalı; altıdan az evde altı evlik sokağın yerinde durur ki metin eklenince oynamasın.
-        let bx = kayar || n >= 6 ? ilk : (sokakEni(6) + 48 > g ? 66 : (g - sokakEni(6)) / 2)
+        let bx = kayar || n >= 6 ? ilk
+            : (sokakEni(6) + 48 > g ? Self.kayanIlk(genislik: g, adim: adim, en: en) : (g - sokakEni(6)) / 2)
         baslik = CGRect(x: bx, y: baslikUstu, width: g - 2 * bx, height: baslikBoyu)
         altBaslik = CGRect(x: bx, y: altUst, width: g - 2 * bx, height: altBoy)
         icerikGenisligi = kayar ? sokakEni(n) + 2 * ilk : g
@@ -152,6 +162,30 @@ public struct AksamSokagi: Equatable, Sendable {
         self.ilk = ilk
     }
 
+    /// Kayan sokakta ilk evin sol kenarı (taslakta 66). Pencerenin sağında kesilen ev, devamı olduğunu söyleyecek kadar
+    /// görünür: ne ince bir şerit ne de neredeyse tam ev. Kenar bunun için 24'ten başlayarak biraz oynar.
+    private static func kayanIlk(genislik g: CGFloat, adim: CGFloat, en: CGFloat) -> CGFloat {
+        func gorunen(_ ilk: CGFloat) -> CGFloat {
+            let x = (g - ilk).truncatingRemainder(dividingBy: adim)
+            return x > en ? 0 : x   // iki evin arasındaki boşluk: hiç ev kesilmez
+        }
+        let enAz = 0.2 * en, enCok = 0.9 * en
+        func iyi(_ ilk: CGFloat) -> Bool { (enAz...enCok).contains(gorunen(ilk)) }
+        if iyi(66) { return 66 }
+        // En az oynayan kenar.
+        let enSag = max(36, 0.35 * adim - 40)
+        for d in stride(from: CGFloat(2), through: max(42, enSag), by: 2) {
+            if d <= 42, iyi(66 - d) { return 66 - d }
+            if d <= enSag, iyi(66 + d) { return 66 + d }
+        }
+        return 66
+    }
+
+    /// Başlığın ve açıklamanın yazısının kapladığı yer (kutuları pencere boyunca uzanır): yıldızlar buraya düşmez.
+    var yaziYeri: CGRect {
+        CGRect(x: baslik.minX - 6, y: baslik.minY, width: 17.5 * baslikPunto + 12, height: altBaslik.maxY - baslik.minY)
+    }
+
     /// Yatay kayma `kayma` iken (içeriğin sol kenarı pencerenin `kayma` pt solunda) penceredeki evlerin sıraları;
     /// çok metinde yalnız bunlar çizilir. Sayı olmayan kayma 0 sayılır; sokağın dışında boş aralık.
     public func gorunenler(kayma: CGFloat) -> Range<Int> {
@@ -166,7 +200,7 @@ public struct AksamSokagi: Equatable, Sendable {
 // MARK: - Oku
 
 /// Oku'nun okuma paneli ve kelime kartı (pt). **Geniş** (≥ 1080): kart metnin yanında; kapalıyken panel aynı
-/// genişlikte ortada durur (metin yeniden dizilmez), açılınca sola kayar. **Dar**: panel tam genişlik, kart
+/// genişlikte ortadadır (yanında önizleme duracaksa `kartAcik: true` ile çağrılır: panel hiç kaymaz). **Dar**: panel tam genişlik, kart
 /// onun üstünde kipsel katman. İkisi de üst satırla rıhtım çubuğu arasında kalır, uzun içerik içinde kayar.
 public struct AksamOkuYerlesimi: Equatable, Sendable {
     /// Kartın metnin yanına sığdığı en küçük pencere genişliği.

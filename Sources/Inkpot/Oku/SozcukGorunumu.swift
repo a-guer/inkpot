@@ -281,8 +281,8 @@ private struct Zemin: View {
         RoundedRectangle(cornerRadius: bicim?.kose ?? 6, style: .continuous)
             .fill(ton)
             .padding(.horizontal, -(bicim?.pay ?? 3))
-            .padding(.top, olcu.vurguUst)
-            .padding(.bottom, olcu.vurguAlt)
+            .padding(.top, olcu.vurguUst - (bicim?.dikeyPay ?? 0))
+            .padding(.bottom, olcu.vurguAlt - (bicim?.dikeyPay ?? 0))
     }
 }
 

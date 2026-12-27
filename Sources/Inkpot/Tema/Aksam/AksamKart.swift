@@ -10,10 +10,14 @@ struct AksamKart: View {
     let k: KartBaglami
 
     var body: some View {
-        switch k.yer {
-        case .yanda: AksamYandaKart(k: k)
-        case .kipsel: AksamKipselKart(k: k)
+        Group {
+            switch k.yer {
+            case .yanda: AksamYandaKart(k: k)
+            case .kipsel: AksamKipselKart(k: k)
+            }
         }
+        // Resim taslaktaki gibi kısılmadan, pencere ışığında.
+        .environment(\.okumaResmi, false)
     }
 }
 
@@ -36,25 +40,32 @@ private struct AksamYandaKart: View {
         .background { AksamGolgesi(kose: AksamOlcu.panelKosesi) }
     }
 
-    /// Taslak: 516 × 718 kartta 256 pt resim; alçak ve dar kartta küçülür.
-    private func resimCapi(_ alan: CGSize) -> CGFloat {
-        max(120, min(256 * alan.height / 718, alan.width * 0.5))
+    private var kurulusVar: Bool {
+        !k.tuglalar.isEmpty || !k.aile.isEmpty || (k.yukleniyor && k.kurulusBeklenir)
+    }
+
+    /// Taslak: 516 × 718 kartta 256 pt resim. Alçak kartta resim, altındaki her şey (parçalar, aile, düğmeler ve
+    /// kasabadaki yer) kaydırmadan sığacak kadar küçülür; dar kartta da küçülür.
+    private func resimCapi(_ alan: CGSize, sikisik: Bool) -> CGFloat {
+        let obur: CGFloat = (sikisik ? 432 : 462) - (kurulusVar ? 0 : 130)
+        return max(120, min(256 * alan.height / 718, alan.width * 0.5, alan.height - obur)).rounded()
     }
 
     private func icerik(_ alan: CGSize) -> some View {
         let dar = alan.width < 470
+        let sikisik = alan.height < 700
         return VStack(spacing: 0) {
-            VStack(spacing: 16) {
-                AksamKartResmi(k: k, cap: resimCapi(alan))
-                AksamKartYazisi(k: k, punto: dar ? 38 : 46, ortala: true)
-                AksamKartKurulusu(k: k, dar: dar)
+            VStack(spacing: sikisik ? 12 : 16) {
+                AksamKartResmi(k: k, cap: resimCapi(alan, sikisik: sikisik))
+                AksamKartYazisi(k: k, punto: dar ? 38 : (sikisik ? 42 : 46), ortala: true, sikisik: sikisik)
+                AksamKartKurulusu(k: k, dar: dar, aralik: sikisik ? 12 : 16)
             }
-            Spacer(minLength: 14)
+            Spacer(minLength: sikisik ? 10 : 14)
             AksamKartAyagi(k: k)
         }
-        .padding(.top, 24)
+        .padding(.top, sikisik ? 20 : 24)
         .padding(.horizontal, dar ? 24 : 34)
-        .padding(.bottom, 22)
+        .padding(.bottom, sikisik ? 18 : 22)
     }
 
     private var kapat: some View {
@@ -115,11 +126,46 @@ private struct AksamKartResmi: View {
 
 // MARK: - Yazı
 
+/// Kelime ve önünde kendi renginde "a", "an" ya da "some" (kart ve önizleme).
+struct AksamKelimeYazisi: View {
+    let artikel: String?
+    let lemma: String
+    let halka: HalkaRengi
+    let punto: CGFloat
+
+    /// Literata'nın satır payı büyüktür: satır taslaktaki gibi 1,1 punto.
+    static func satir(_ punto: CGFloat) -> CGFloat { max(44, (punto * 1.12).rounded()) }
+
+    var body: some View {
+        // Taslakta arada küçük yazının tek boşluğu var.
+        HStack(alignment: .firstTextBaseline, spacing: (punto * 0.15).rounded()) {
+            if let artikel {
+                Text(verbatim: artikel)
+                    .font(Tema.Yazi.baslik((punto * 0.7).rounded(), agirlik: 480))
+                    .foregroundStyle(Tema.Renk.halkaTonu(halka))
+                    .fixedSize()
+                    .transition(.opacity)
+            }
+            Text(verbatim: lemma)
+                .font(Tema.Yazi.baslik(punto, agirlik: 700))
+                .tracking(-0.02 * punto)
+                .foregroundStyle(Tema.Renk.murekkep)
+                .lineLimit(1)
+                .minimumScaleFactor(0.45)
+        }
+        .offset(y: -(punto * 0.06).rounded())
+        .environment(\.locale, ingilizceYerel)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// Kelime (önünde "a", "an" ya da "some"), sesi, okunuşu, anlamı ve açıklaması; içerik gelene dek iskelet, gelmezse not.
 private struct AksamKartYazisi: View {
     let k: KartBaglami
     let punto: CGFloat
     let ortala: Bool
+    /// Alçak kart: anlam ve açıklama bir boy küçük.
+    var sikisik = false
 
     private var hiza: HorizontalAlignment { ortala ? .center : .leading }
 
@@ -133,29 +179,12 @@ private struct AksamKartYazisi: View {
 
     private var baslik: some View {
         HStack(alignment: .center, spacing: 12) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                if let artikel = k.artikel {
-                    Text(verbatim: artikel)
-                        .font(Tema.Yazi.baslik((punto * 0.7).rounded(), agirlik: 500))
-                        .foregroundStyle(Tema.Renk.halkaTonu(k.halka))
-                        .fixedSize()
-                        .transition(.opacity)
-                }
-                Text(verbatim: k.lemma)
-                    .font(Tema.Yazi.baslik(punto, agirlik: 700))
-                    .tracking(-0.02 * punto)
-                    .foregroundStyle(Tema.Renk.murekkep)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.45)
-            }
-            .environment(\.locale, ingilizceYerel)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
+            AksamKelimeYazisi(artikel: k.artikel, lemma: k.lemma, halka: k.halka, punto: punto)
+                .accessibilityAddTraits(.isHeader)
             KartSesDugmesi(k: k, simge: 16)
                 .buttonStyle(AksamDaireBicimi())
         }
-        // Literata'nın satır payı büyüktür: satır taslaktaki gibi 1,1 punto.
-        .frame(height: max(44, (punto * 1.12).rounded()))
+        .frame(height: AksamKelimeYazisi.satir(punto))
     }
 
     /// Okunuş; "a/an" ya da "some" ile söylenmeyen kelimede yanında yazılı işaret ("≠ düzensiz", "a/an · some").
@@ -174,12 +203,12 @@ private struct AksamKartYazisi: View {
     private var govde: some View {
         if let kart = k.kart {
             Text(verbatim: kart.anlam)
-                .font(Tema.Yazi.arayuz(23, .semibold))
+                .font(Tema.Yazi.arayuz(sikisik ? 21 : 23, .semibold))
                 .foregroundStyle(AksamTon.sari)
                 .multilineTextAlignment(ortala ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .transition(.opacity)
-            KartAha(k: k, yazi: Tema.Yazi.arayuz(16), vurgu: Tema.Yazi.arayuz(16, .semibold))
+            KartAha(k: k, yazi: Tema.Yazi.arayuz(sikisik ? 15 : 16), vurgu: Tema.Yazi.arayuz(sikisik ? 15 : 16, .semibold))
                 .multilineTextAlignment(ortala ? .center : .leading)
                 .lineSpacing(4)
                 .frame(maxWidth: 440, alignment: ortala ? .center : .leading)
@@ -225,10 +254,11 @@ private struct AksamKartYazisi: View {
 private struct AksamKartKurulusu: View {
     let k: KartBaglami
     let dar: Bool
+    var aralik: CGFloat = 16
 
     var body: some View {
         if !k.tuglalar.isEmpty || !k.aile.isEmpty {
-            VStack(spacing: 16) {
+            VStack(spacing: aralik) {
                 if !k.tuglalar.isEmpty { AksamParcalar(k: k, dar: dar) }
                 if !k.aile.isEmpty { AksamAile(aile: Array(k.aile.prefix(4))) }
             }

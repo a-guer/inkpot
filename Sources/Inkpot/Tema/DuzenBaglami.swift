@@ -8,6 +8,9 @@ extension EnvironmentValues {
     @Entry var kartKipi: KartKipi = .kipsel
     /// Gece sahnelerinin (Kasaba, Akşam yürüyüşü) denetimlerinin üstte ve altta bırakacağı yer (`GecePayi`).
     @Entry var gecePayi: GecePayi = GecePayi()
+    /// Bölümü yuvarlak köşeli bir panonun içine koyan kabuk, köşenin yarıçapını yazar: kaydırılan sayfa köşeden taşmaz
+    /// (`.panoyaKirp()`). nil: pano yok. Kabuk açıkken değişmez.
+    @Entry var panoKosesi: CGFloat? = nil
 }
 
 /// Kasaba ve Akşam yürüyüşü bütün pencereyi kaplar; kabuk (kenar çubuğu, sekme, dock) üstlerinde durur. Tema kabuğunun
@@ -17,6 +20,10 @@ struct GecePayi: Equatable, Sendable {
     var solu: CGFloat = 0
     var ust: CGFloat = 0
     var alt: CGFloat = 0
+    /// Kasaba'nın çiplerinin `ust`e eklenen payı (üst satırı alçak kabukta çipler ayın üstüne binmesin).
+    var cip: CGFloat = 0
+    /// Kasaba'nın caddesi sonundan bu kadar adım önce biter: son tezgâhlar alttaki kartın ve dock'un üstünde kalır.
+    var yolSonu: Double = 0
 }
 
 /// Bir temanın kabuğunu (`XDuzen(d:icerik:)`) çizmek için gereken her şey. Bölümler, rozetler ve notlar hazırdır.
@@ -169,8 +176,27 @@ struct KenarNotu: View {
 }
 
 extension View {
+    /// Kaydırma görünümü kabuğun panosunun yuvarlak köşelerinde biter (`panoKosesi`); panosuz kabukta kendi kenarında.
+    func panoyaKirp() -> some View { modifier(PanoKirpmasi()) }
+
     /// Kipsel kart açıkken kabuk soluk ve kapalıdır (dar pencere); yandaki kart kabuğu kapatmaz.
     func kabukKapali(_ d: DuzenBaglami) -> some View { modifier(KabukKapali(kapali: d.kipselKart)) }
+}
+
+private struct PanoKirpmasi: ViewModifier {
+    @Environment(\.panoKosesi) private var kose
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let kose {
+            content
+                // Kaydırma çubuğu da köşelerin arasında kalır.
+                .contentMargins(.vertical, kose, for: .scrollIndicators)
+                .clipShape(RoundedRectangle(cornerRadius: kose, style: .continuous))
+        } else {
+            content
+        }
+    }
 }
 
 private struct KabukKapali: ViewModifier {

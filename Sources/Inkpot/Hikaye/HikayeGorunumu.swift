@@ -192,6 +192,7 @@ private struct HikayeSayfasi: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .scrollIndicators(.automatic)
+                .panoyaKirp()
                 .background { OkunanKareTakibi(hikaye: hikaye, kaydirma: kaydirma) }
             }
         }

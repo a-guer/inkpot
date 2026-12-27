@@ -81,8 +81,9 @@ public struct AksamSahnesi: Equatable, Sendable {
     ///   - tepeYukseltme: Tepenin ufuktan yüksekliği (ölçeksiz pt; Oku 0, Kitaplık 190).
     ///   - olcek: `nil` ise iki kenardan küçük olanın oranı. Fener üst satırın altında kalacak kadar küçülür.
     ///   - dukkanVar: Süs dükkânları çizilsin mi.
+    ///   - yaziYeri: Göğün üstünde duran başlık; yıldızlar oraya düşmez, sağına geçer.
     public init(boyut ham: CGSize, ufuk istenenUfuk: CGFloat? = nil, tepeYukseltme: CGFloat = 0,
-                olcek istenenOlcek: CGFloat? = nil, dukkanVar: Bool = true, tohum: UInt64 = Self.varsayilanTohum) {
+                olcek istenenOlcek: CGFloat? = nil, dukkanVar: Bool = true, yaziYeri: CGRect? = nil, tohum: UInt64 = Self.varsayilanTohum) {
         let kabuk = AksamKabuk(boyut: ham)
         let g = kabuk.boyut.width, y = kabuk.boyut.height
         let ufuk = aksamKirp(istenenUfuk ?? y * 760 / 900, y * 0.5, y - 30)
@@ -105,7 +106,13 @@ public struct AksamSahnesi: Equatable, Sendable {
         var yu = SabitUretec(tohum: tohum ^ 0x59_494C)
         let yildizSayisi = Int(aksamKirp((70 * g * ufuk / (1440 * 760)).rounded(), 40, 260))
         yildizlar = (0..<yildizSayisi).map { _ in
-            AksamYildizi(merkez: CGPoint(x: yu.arasi(0, g), y: yu.arasi(0, ufuk * 0.55)),
+            var m = CGPoint(x: yu.arasi(0, g), y: yu.arasi(0, ufuk * 0.55))
+            // Harflerin arasındaki yıldız kesme işareti ya da nokta gibi okunur: üst satırın yazılarından yukarı,
+            // başlıktan sağa çekilir.
+            let ust = kabuk.ustSatir
+            if m.y > ust.minY && m.y < ust.maxY { m.y = 4 + (m.y - ust.minY) / ust.height * (ust.minY - 6) }
+            if let r = yaziYeri, r.contains(m), r.maxX < g { m.x = r.maxX + (m.x - r.minX) / r.width * (g - r.maxX) }
+            return AksamYildizi(merkez: m,
                          yaricap: yu.sec([1, 1, 1.5, 2]) * aksamKirp(s, 1, 1.5), saydamlik: yu.sec([0.4, 0.6, 0.9]))
         }
 
@@ -167,7 +174,7 @@ public struct AksamSahnesi: Equatable, Sendable {
         let sigan = (sokak.taban - sokak.altBaslik.maxY) / (318 + yuk)
         return AksamSahnesi(boyut: sokak.boyut, ufuk: sokak.taban, tepeYukseltme: yuk,
                             olcek: min(max(min(sokak.boyut.width / 1440, sokak.boyut.height / 900), sokak.dikeyOlcek), sigan),
-                            dukkanVar: false)
+                            dukkanVar: false, yaziYeri: sokak.yaziYeri)
     }
 
     /// Dikdörtgenin sudaki yansıması: rıhtım şeridinin alt kenarı eksendir. Görünüm evleri aynı dönüşümle

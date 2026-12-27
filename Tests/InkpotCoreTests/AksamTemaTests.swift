@@ -236,6 +236,8 @@ import Testing
             for y in s.yildizlar {
                 #expect(y.yaricap > 0)
                 #expect((0...b.width).contains(y.merkez.x) && (0...s.ufuk * 0.55).contains(y.merkez.y))
+                // Üst satırın yazılarının arasına yıldız düşmez.
+                #expect(y.merkez.y <= 18 || y.merkez.y >= 62)
             }
             #expect(!s.dalgalar.isEmpty)
             let dalgalar = s.dalgalar.map(\.cerceve)
@@ -328,6 +330,31 @@ import Testing
         #expect(!AksamSokagi(metinSayisi: 3, boyut: CGSize(width: 900, height: 600)).kayar)
     }
 
+    /// Kayan sokakta sağda kesilen ev hep belli belirsiz bir şeritten geniş, tamdan dardır: yanlışlıkla kesilmiş durmaz.
+    @Test func kesilenEvHerGenislikteYanlisDurmaz() {
+        for g in stride(from: 900, through: 3000, by: 7) {
+            for h in [600, 900, 1500] {
+                let s = AksamSokagi(metinSayisi: 60, boyut: CGSize(width: g, height: h))
+                #expect(s.kayar)
+                #expect(s.evler[0].govde.minX >= 24 && s.evler[0].govde.minX <= 150)
+                let kesilen = s.evler.first { $0.govde.minX < CGFloat(g) && $0.govde.maxX > CGFloat(g) }
+                let pay = kesilen.map { (CGFloat(g) - $0.govde.minX) / $0.govde.width } ?? 0
+                #expect(pay >= 0.19 && pay <= 0.91, "\(g)x\(h): \(pay)")
+            }
+        }
+        // Taslağın penceresinde kenar taslaktaki yerinde.
+        #expect(AksamSokagi(metinSayisi: 7, boyut: Self.taslak).evler[0].govde.minX == 66)
+    }
+
+    /// Kasaba'nın sonunda en yakın tezgâh, alttaki kartın üstünde durur.
+    @Test(arguments: boyutlar) func kasabaninSonuKartinUstunde(_ b: CGSize) {
+        let kabuk = AksamKabuk(boyut: b)
+        let d = kabuk.kasabaYolSonu
+        #expect(d >= 0 && d < 4)
+        let taban = Double(b.height) / 900 * (470 + 380 * pow(0.72, d))
+        #expect(taban <= Double(kabuk.dock.minY) - 100)
+    }
+
     @Test(arguments: boyutlar) func sokakHerBoyuttaCakismaz(_ b: CGSize) {
         let kabuk = AksamKabuk(boyut: b)
         for n in [1, 3, 6, 7, 40] {
@@ -338,6 +365,7 @@ import Testing
             #expect(s.baslik.maxX <= b.width && s.altBaslik.maxX <= b.width)
             #expect(s.icerikGenisligi >= b.width && s.kayar == (s.icerikGenisligi > b.width))
             #expect(cakismaz(s.evler.map(\.cerceve)))
+            #expect(AksamSahnesi.kitaplik(sokak: s).yildizlar.allSatisfy { !s.yaziYeri.contains($0.merkez) })
             for e in s.evler {
                 #expect([e.govde, e.madalyon, e.levha, e.cerceve].allSatisfy(gecerli))
                 // Çatının tepesi ve madalyon alt başlığın altında; levha rıhtım çubuğunun üstünde.

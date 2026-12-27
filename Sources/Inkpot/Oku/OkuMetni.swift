@@ -37,6 +37,8 @@ struct OkuMetniBicimi: Equatable {
         var kose: CGFloat = 6
         /// Zeminin sözcüğün iki yanına taşması (satırı kaydırmaz).
         var pay: CGFloat = 3
+        /// Zeminin üstten ve alttan bu kadar daha taşması.
+        var dikeyPay: CGFloat = 0
     }
 
     /// Yazı boyu, okurun seçtiği boyutun (varsayılan 23) katı: 50 pt için `50 / 23`.
@@ -60,6 +62,9 @@ struct OkuMetniBicimi: Equatable {
     /// Resimli sözcüğün altında kendi renginde çizgi (kalınlık); nil: yok.
     var altCizgi: CGFloat? = nil
     var secili: Secili? = nil
+    /// Verilirse kaydırılan sayfanın altında yarım satır görünmez: satır, resimleriyle birlikte, bütünüyle görünür alana
+    /// (alt kenarın bu kadar üstüne) girince belirir. `OkuKaydirma`nın solması böyle bir biçimde 0 verilir.
+    var satirSonu: CGFloat? = nil
 
     @MainActor
     func olcu(_ yaziBoyutu: CGFloat) -> OkumaOlculeri {
@@ -180,12 +185,15 @@ private struct OkuAkisi: View {
             ForEach(Array(ic.ogeler.enumerated()), id: \.offset) { i, oge in
                 ogeGorunumu(i, oge, ic, olcu: olcu, bosluk: bosluk, ceviriSozcugu: ceviri?.parca,
                             cumlede: vurguOgeleri.contains(i), secili: secili)
+                    .bitenSatir(oge.tur == .sozcuk || oge.tur == .noktalama ? bicim.satirSonu : nil)
                     .akisTuru(oge.tur)
             }
             // Resimler akıştan sonra: düzen onları sözcüklerin üstüne koyar, kelimeleri itmez.
             ForEach(resimliler, id: \.parca.id) { r in
                 SozcukResmi(parca: r.parca, bicim: bicim.resim, kagit: bicim.resimKagidi, fare: model.fare,
                             tikla: { o.kartAc(r.parca) })
+                    // Resim satırıyla birlikte: altındaki yazı kutusunun payı kadar erken.
+                    .bitenSatir(bicim.satirSonu.map { $0 + olcu.kutu - olcu.resimAltKenari })
                     .akisResmi(oge: r.oge, boyut: r.boyut)
                     .transition(hareketiAzalt ? .opacity
                                 : .scale(scale: 0.6, anchor: .bottom).combined(with: .opacity))
@@ -236,6 +244,22 @@ private struct OkuAkisi: View {
             Color.clear.frame(width: bosluk, height: 1).accessibilityHidden(true)
         case .paragraf:
             Color.clear.frame(width: 0, height: 0).accessibilityHidden(true)
+        }
+    }
+}
+
+private extension View {
+    /// Görünümün altı, kaydırma görünümünün alt kenarının `pay` üstüne inmişse görünmez (`OkuMetniBicimi.satirSonu`).
+    /// Yalnız çizimi etkiler; kaydırdıkça yerleşim değişmez.
+    @ViewBuilder
+    func bitenSatir(_ pay: CGFloat?) -> some View {
+        if let pay {
+            visualEffect { icerik, yer in
+                let kalan = yer.bounds(of: .scrollView).map { $0.maxY - yer.size.height - pay } ?? 0
+                return icerik.opacity(Double(min(max((kalan + 6) / 6, 0), 1)))
+            }
+        } else {
+            self
         }
     }
 }
