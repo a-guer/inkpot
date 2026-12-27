@@ -104,6 +104,18 @@ jobs:
             || echo "::warning::ölçüm çıkış kodu $?"
           cat ekran/olcum/olcum.txt || echo "::warning::olcum.txt yok"
 
+      - name: Cam için saydamlık
+        if: inputs.is != 'derle'
+        # Koşucuda "Saydamlığı azalt" açık geliyor olabilir: cam düz ve opak çizilir. Kapatılır; sonuç günlüğe yazılır.
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          durum() { echo "$1: reduceTransparency=$(defaults read com.apple.universalaccess reduceTransparency 2>&1 | tail -1)"; }
+          durum önce
+          defaults write com.apple.universalaccess reduceTransparency -bool false || echo "yazılamadı"
+          durum sonra
+          system_profiler SPDisplaysDataType || true
+
       - name: Ekran görüntüleri
         if: inputs.is != 'derle'
         env:

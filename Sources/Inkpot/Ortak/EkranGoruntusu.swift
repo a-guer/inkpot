@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import InkpotCore
+import Metal
 import SwiftUI
 
 /// `--ekran <bolum> --cikti <png> [--koyu] [--yazi <pt>]` (bölüm `kart…` ise kelime kartı okuyucunun üstünde): bölümü 1280×800 pencerede (istenirse koyu görünümde) gösterir,
@@ -151,6 +152,10 @@ enum EkranGoruntusu {
                 + "araç çubuğu görünür \(ana.toolbar?.isVisible ?? false)\n").utf8))
         }
         if bolum.ayarlarMi { ayarlariAc() }
+        // Cam düz çıkarsa nedeni: "Saydamlığı azalt" ya da Metal aygıtı olmayan sanal makine.
+        FileHandle.standardError.write(Data(("ekran: saydamlığı azalt "
+            + "\(NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency) metal "
+            + "\(MTLCreateSystemDefaultDevice()?.name ?? "yok")\n").utf8))
         let ekran = NSScreen.main?.frame ?? .zero
         FileHandle.standardError.write(Data(("ekran: ekran \(Int(ekran.width))×\(Int(ekran.height)) pencere "
             + "\(Int((buyuk ?? ana)?.frame.width ?? 0))×\(Int((buyuk ?? ana)?.frame.height ?? 0))\n").utf8))
