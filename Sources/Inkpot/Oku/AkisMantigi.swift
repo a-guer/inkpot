@@ -404,6 +404,10 @@ struct OkumaOlculeri: Equatable, Sendable {
     let cerceve: CGFloat
     /// Paragraf aralığı, yazının katı.
     let paragrafKati: CGFloat
+    /// Resmin altı ile harfin üstü arasına eklenen boşluk.
+    var resimBoslugu: CGFloat = 0
+    /// Tanınan kelimenin resmi ne kadar küçülür: 1 tam (44 → 30 → 20), 0 hiç.
+    var resimKuculmesi: Double = 1
 
     init(yazi: CGFloat, kutu: CGFloat? = nil, satir: CGFloat? = nil, ustBosluk: CGFloat = 0, altBosluk: CGFloat = 0,
          cerceve: CGFloat = 0, paragrafKati: CGFloat = 0.35) {
@@ -427,13 +431,15 @@ struct OkumaOlculeri: Equatable, Sendable {
     var paragrafAraligi: CGFloat { (yazi * paragrafKati).rounded() }
 
     /// Resim boyutu: `taban` 23 pt yazıya göredir, yazıyla orantılı büyür ve küçülür.
-    func resim(_ taban: Double = 44) -> CGFloat { (CGFloat(taban) * yazi / Self.tabanYazi).rounded() }
+    func resim(_ taban: Double = 44) -> CGFloat {
+        (CGFloat(44 - (44 - taban) * resimKuculmesi) * yazi / Self.tabanYazi).rounded()
+    }
 
     /// Çakışmada resmin küçülebileceği en küçük boyut (23 pt yazıda 30).
     var resimEnKucuk: CGFloat { (30 * yazi / Self.tabanYazi).rounded() }
 
     /// Resmin alt kenarının yazı kutusunun üst kenarına göre yeri (aşağı artı): harfin tam üstü.
-    var resimAltKenari: CGFloat { -Self.vurguUstPayi + Self.bindirme + ustBosluk }
+    var resimAltKenari: CGFloat { -Self.vurguUstPayi + Self.bindirme + ustBosluk - resimBoslugu }
 
     /// Sözcük vurgusunun yazı kutusunun üst ve alt kenarından içeri payı (eksi: dışarı taşar).
     var vurguUst: CGFloat { ustBosluk - Self.vurguUstPayi }

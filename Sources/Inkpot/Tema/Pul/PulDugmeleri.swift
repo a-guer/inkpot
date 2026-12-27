@@ -9,10 +9,12 @@ struct PulDugmeBicimi: ButtonStyle {
     var yukseklik: CGFloat = 44
     var yatayPay: CGFloat = 17
     var boyut: CGFloat = 15
+    var agirlik: CGFloat = 600
     /// Kare ölçü: simge düğmesi.
     var daire = false
-    /// Verilirse etiketin yerine bu SF simgesi çizilir (adı düğmenin VoiceOver etiketinde kalır).
-    var simge: String? = nil
+    /// Taslaktaki çizim: dairede etiketin yerine, kapsülde `Label`in simgesi yerine (adı düğmenin VoiceOver etiketinde
+    /// kalır). Verilmezse düğme kendi simgesini gösterir.
+    var cizim: PulSimgesi.Cizim? = nil
 
     func makeBody(configuration: Configuration) -> some View {
         PulDugmeGovdesi(b: self, etiket: configuration.label, basili: configuration.isPressed)
@@ -20,10 +22,10 @@ struct PulDugmeBicimi: ButtonStyle {
 
     /// Sayfanın ve kartın üstündeki krem düğme; `vurgulu`: süren iş (okurken Dinle).
     static func krem(vurgulu: Bool = false, yukseklik: CGFloat = 44, yatayPay: CGFloat = 17,
-                     daire: Bool = false) -> PulDugmeBicimi {
+                     daire: Bool = false, cizim: PulSimgesi.Cizim? = nil) -> PulDugmeBicimi {
         PulDugmeBicimi(zemin: vurgulu ? Tema.Renk.dugme : PulRenk.krem,
                        yazi: vurgulu ? Tema.Renk.dugmeYazi : Tema.Renk.murekkep,
-                       yukseklik: yukseklik, yatayPay: yatayPay, daire: daire)
+                       yukseklik: yukseklik, yatayPay: yatayPay, daire: daire, cizim: cizim)
     }
 }
 
@@ -42,7 +44,7 @@ private struct PulDugmeGovdesi<Etiket: View>: View {
 
     var body: some View {
         icerik
-            .font(Tema.Yazi.arayuz(b.boyut, .semibold))
+            .font(PulYazi.baslik(b.boyut, b.agirlik))
             .foregroundStyle(b.yazi)
             .lineLimit(1)
             .padding(.horizontal, b.daire ? 0 : b.yatayPay)
@@ -61,11 +63,10 @@ private struct PulDugmeGovdesi<Etiket: View>: View {
 
     @ViewBuilder
     private var icerik: some View {
-        if let simge = b.simge {
-            Image(systemName: simge)
-                .font(.system(size: 16, weight: .semibold))
+        if b.daire, let cizim = b.cizim {
+            PulSimgesi(cizim: cizim, boyut: 19)
         } else {
-            etiket
+            etiket.labelStyle(PulEtiketi(cizim: b.cizim))
         }
     }
 }

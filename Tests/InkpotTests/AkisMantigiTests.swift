@@ -309,6 +309,18 @@ import Testing
         #expect(OkumaOlculeri.bindirme == 4)
     }
 
+    /// Pul: resim harften ayrı durur, tanınan kelimede az küçülür. Varsayılanlar öbür temaları değiştirmez.
+    @Test func resimBosluguVeKuculmesi() {
+        var o = OkumaOlculeri(yazi: 23, kutu: 32, satir: 80, ustBosluk: 7, altBosluk: 2, cerceve: 2)
+        #expect([44.0, 30, 20].map { o.resim($0) } == [44, 30, 20])
+        #expect(o.resimAltKenari == 7)
+        o.resimBoslugu = 5
+        o.resimKuculmesi = 0.6
+        #expect([44.0, 30, 20].map { o.resim($0) } == [44, 36, 30])
+        #expect(o.resimAltKenari == 2)
+        #expect(o.ustSatiraPay(resim: o.resim() + 2 * o.cerceve) >= 2)
+    }
+
     /// Hikâye altyazısı: tuvaldeki 48 pt satır (yazı × 3,2 olsa 58). 28 pt resim üst satırın yazısına değmez.
     @Test func altyaziSatiriTuvaldeki48() {
         let o = OkumaOlculeri(yazi: 18, kutu: 18, satir: 48)

@@ -13,9 +13,6 @@ struct PulKitaplik: View {
 
     init(k: KitaplikBaglami) { self.k = k }
 
-    /// "Asıl / Kolay" satırının yeri: seçimi olan bir metin varsa bütün kartlar bu kadar uzar, ızgara eşit kalır.
-    static let secimYeri: CGFloat = 44
-
     var body: some View {
         let guncel = defter.guncel(k.durum)
         GeometryReader { g in
@@ -28,6 +25,12 @@ struct PulKitaplik: View {
                         KitaplikBosDurumu(k: k)
                             .padding(.top, 30)
                             .padding(.bottom, 24)
+                        if k.bos, g.size.width > 0 {
+                            PulBosRaf(duzen: PulKitaplikDuzeni(genislik: g.size.width, adet: 0))
+                                .padding(.top, 20)
+                                .padding(.bottom, 32)
+                                .transition(.opacity)
+                        }
                     } else if g.size.width > 0 {
                         izgara(genislik: g.size.width, guncel)
                     }
@@ -43,9 +46,7 @@ struct PulKitaplik: View {
     }
 
     private func izgara(genislik: CGFloat, _ guncel: PulDefteri) -> some View {
-        let secimli = k.ogeler.contains { $0.kolayVar }
-        let duzen = PulKitaplikDuzeni(genislik: genislik, adet: k.ogeler.count,
-                                      ekYukseklik: secimli ? Self.secimYeri : 0)
+        let duzen = PulKitaplikDuzeni(genislik: genislik, adet: k.ogeler.count)
         let kalip = PulKalibi(olcu: duzen.pul)
         let sutun = GridItem(.fixed(duzen.kart.width), spacing: duzen.aralikX, alignment: .topLeading)
         return LazyVGrid(columns: Array(repeating: sutun, count: duzen.sutun), alignment: .leading,
@@ -58,7 +59,6 @@ struct PulKitaplik: View {
         .padding(.leading, duzen.cerceve(0).minX)
         .padding(.top, 28)
         .padding(.bottom, 32)
-        .animation(Tema.Hareket.uygun(hareketiAzalt), value: secimli)
     }
 }
 
@@ -109,26 +109,31 @@ private struct PulKitaplikBasi: View {
                 .accessibilityLabel(Text(verbatim: "Kitaplık, \(pulBasligi(birikmis: birikmis, toplam: toplam))"))
                 .accessibilityAddTraits(.isHeader)
             Text(verbatim: pulAltBasligi(birikmis: birikmis, toplam: toplam))
-                .font(Tema.Yazi.arayuz(dar ? 16 : 18, .medium))
+                .font(PulYazi.baslik(dar ? 16 : 18, 450))
                 .foregroundStyle(Tema.Renk.zeminYazi)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.bottom, 5)
     }
 
     private var dugmeler: some View {
-        let soluk = PulDugmeBicimi(zemin: Tema.Renk.zeminYazi.opacity(0.16), yazi: Tema.Renk.zeminYazi)
+        func soluk(_ cizim: PulSimgesi.Cizim) -> PulDugmeBicimi {
+            PulDugmeBicimi(zemin: Tema.Renk.zeminYazi.opacity(0.16), yazi: Tema.Renk.zeminYazi, agirlik: 560,
+                           cizim: cizim)
+        }
         return HStack(spacing: 12) {
             KitaplikDosyaDugmesi(k: k, etiket: "Dosya")
-                .buttonStyle(soluk)
+                .buttonStyle(soluk(.dosya))
             Button(action: baglantiDugmesi) {
                 Label("Bağlantı", systemImage: "link")
             }
-            .buttonStyle(soluk)
+            .buttonStyle(soluk(.baglanti))
             .help("Bir web sayfasının adresini ver")
             .accessibilityValue(Text(alanGorunur ? "açık" : "kapalı"))
-            KitaplikYapistirDugmesi(k: k)
-                .buttonStyle(PulDugmeBicimi(zemin: Tema.Renk.zeminYazi, yazi: PulRenk.murekkep))
+            KitaplikYapistirDugmesi(k: k, etiket: "Yapıştır ⌘V", tusGorunur: false)
+                .buttonStyle(PulDugmeBicimi(zemin: Tema.Renk.zeminYazi, yazi: PulRenk.murekkep, cizim: .yapistir))
+                .accessibilityLabel(Text("Yapıştır"))
         }
         .fixedSize()
     }
@@ -162,6 +167,32 @@ private struct PulKitaplikBasi: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(PulRenk.metinKarti, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+// MARK: - Boş raf
+
+/// Metin yokken notun altında ilk sıranın yeri: soluk kartlar ve boş pul yuvaları.
+private struct PulBosRaf: View {
+    let duzen: PulKitaplikDuzeni
+
+    var body: some View {
+        let kalip = PulKalibi(olcu: duzen.pul)
+        let sekil = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        HStack(spacing: duzen.aralikX) {
+            ForEach(0..<duzen.sutun, id: \.self) { _ in
+                ZStack(alignment: .topLeading) {
+                    sekil.fill(Tema.Renk.zeminYazi.opacity(0.05))
+                    sekil.strokeBorder(Tema.Renk.zeminYazi.opacity(0.16), lineWidth: 1)
+                    PulBosYerler(kalip: kalip, yerler: duzen.pulCerceveleri(adet: 3).map(\.origin),
+                                 renk: Tema.Renk.zeminYazi)
+                }
+                .frame(width: duzen.kart.width, height: duzen.kart.height)
+            }
+        }
+        .padding(.leading, duzen.cerceve(0).minX)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

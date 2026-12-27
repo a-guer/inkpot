@@ -3,18 +3,13 @@ import InkpotCore
 import SwiftUI
 
 /// Kitaplık'taki metin kartı: üstte metnin ilk üç pulu, altında başlık, kaynak ve büyük yüzde. "Asıl / Kolay" seçimi açma
-/// düğmesinin dışındadır.
+/// düğmesinin dışındadır ve başlığın boş ikinci satırına oturur: bütün kartlar taslaktaki boyda kalır.
 struct PulMetinKarti: View {
     let oge: KitaplikBaglami.Oge
     let duzen: PulKitaplikDuzeni
     let kalip: PulKalibi
     /// Resim yolundan pul (kelime, renk, damga).
     let resimden: [String: PulOgesi]
-
-    /// Yazı alanı: seçimi olan kartta seçimin yeri altta boş kalır; öbürlerinde yazı alanı tamamını kullanır.
-    private var yaziBoyu: CGFloat {
-        oge.kolayVar ? duzen.yaziAlani.height - PulKitaplik.secimYeri : duzen.yaziAlani.height
-    }
 
     var body: some View {
         KitaplikOgeDugmesi(oge) {
@@ -23,16 +18,17 @@ struct PulMetinKarti: View {
                     PulUclusu(yollar: yollar ?? [], duzen: duzen, kalip: kalip, resimden: resimden)
                 }
                 PulMetinYazisi(oge: oge)
-                    .frame(width: duzen.yaziAlani.width, height: max(yaziBoyu, 0))
+                    .frame(width: duzen.yaziAlani.width, height: duzen.yaziAlani.height)
                     .offset(x: duzen.yaziAlani.minX, y: duzen.yaziAlani.minY)
             }
             .frame(width: duzen.kart.width, height: duzen.kart.height, alignment: .topLeading)
         }
         .buttonStyle(PulMetinKartiBicimi())
-        .overlay(alignment: .bottom) {
+        .overlay(alignment: .topLeading) {
             KitaplikSurumSecimi(oge: oge)
-                .padding(.horizontal, duzen.yaziAlani.minX)
-                .padding(.bottom, 16)
+                .frame(width: duzen.secimAlani.width)
+                .padding(.leading, duzen.secimAlani.minX)
+                .padding(.top, duzen.secimAlani.minY)
         }
         .accessibilityElement(children: .contain)
     }
@@ -76,7 +72,7 @@ private struct PulUclusu: View {
     }
 }
 
-/// Başlık üstte (en çok iki satır), kaynak ve yüzde altta.
+/// Başlık üstte (en çok iki satır; altında sürüm seçimi varsa tek satır), kaynak ve yüzde altta.
 private struct PulMetinYazisi: View {
     let oge: KitaplikBaglami.Oge
 
@@ -87,8 +83,8 @@ private struct PulMetinYazisi: View {
                 .tracking(-0.75)
                 .lineSpacing(-2)
                 .foregroundStyle(Tema.Renk.murekkep)
-                .lineLimit(2)
-                .minimumScaleFactor(0.85)
+                .lineLimit(oge.kolayVar ? 1 : 2)
+                .minimumScaleFactor(oge.kolayVar ? 0.7 : 0.85)
                 .multilineTextAlignment(.leading)
                 .environment(\.locale, ingilizceYerel)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -98,11 +94,10 @@ private struct PulMetinYazisi: View {
     }
 
     private var altSatir: some View {
-        HStack(alignment: .lastTextBaseline, spacing: 12) {
+        HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: oge.kaynakSatiri)
-                    .font(Tema.Yazi.arayuz(15, .medium))
-                    .monospacedDigit()
+                    .font(PulYazi.baslik(15, 450))
                     .foregroundStyle(Tema.Renk.murekkep)
                 if let not = oge.yuzdeNotu, oge.yuzde != nil {
                     Text(verbatim: not)
@@ -143,6 +138,9 @@ private struct PulMetinKartiBicimi: ButtonStyle {
                 .background {
                     sekil.fill(PulRenk.metinKarti)
                         .shadow(color: Color.black.opacity(uzerinde ? 0.28 : 0), radius: 12, y: 8)
+                }
+                .overlay {
+                    sekil.strokeBorder(PulRenk.kenar, lineWidth: 1).allowsHitTesting(false)
                 }
                 .overlay {
                     sekil.fill(Tema.Renk.murekkep.opacity(basili ? 0.05 : 0)).allowsHitTesting(false)

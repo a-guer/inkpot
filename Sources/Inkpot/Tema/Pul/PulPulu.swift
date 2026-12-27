@@ -63,13 +63,14 @@ struct PulPulu: View {
     let etiket: String
     let yuz: HalkaRengi
     let damgali: Bool
+    var dikis: Color = PulRenk.dikis
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             kalip.dis
                 .fill(PulRenk.pul)
                 .shadow(color: Color.black.opacity(0.3), radius: 1.5, y: 2)
-            kalip.dikis.fill(PulRenk.dikis)
+            kalip.dikis.fill(dikis)
             yuzey
             yazi
             if damgali { damga }
@@ -118,8 +119,9 @@ struct PulPulu: View {
 }
 
 extension PulPulu {
-    init(kalip: PulKalibi, oge: PulOgesi) {
-        self.init(kalip: kalip, resim: oge.resim, etiket: oge.id.lemma, yuz: .pul(oge), damgali: oge.damgali)
+    init(kalip: PulKalibi, oge: PulOgesi, dikis: Color = PulRenk.dikis) {
+        self.init(kalip: kalip, resim: oge.resim, etiket: oge.id.lemma, yuz: .pul(oge), damgali: oge.damgali,
+                  dikis: dikis)
     }
 }
 

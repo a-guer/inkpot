@@ -66,6 +66,13 @@ struct PulSayfaOlcusu: Equatable {
 private struct PulSayfasi: View {
     let o: OkuBaglami
     let olcu: PulSayfaOlcusu
+    /// Metin yukarı kaydı: başlığın altında solma ancak o zaman görünür, baştayken ilk satırın resmini soldurmasın.
+    @State private var kaydi = false
+
+    init(o: OkuBaglami, olcu: PulSayfaOlcusu) {
+        self.o = o
+        self.olcu = olcu
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -74,9 +81,14 @@ private struct PulSayfasi: View {
                 .kartBulaniklastir()
             OkuKaydirma(o, solma: 44) {
                 OkuMetni(o, bicim: bicim)
-                    .padding(.top, 20)
+                    .padding(.top, 28)
                     .padding(.bottom, 12)
                     .padding(.horizontal, olcu.yan)
+            }
+            .onScrollGeometryChange(for: Bool.self) { g in
+                g.contentOffset.y + g.contentInsets.top > 2
+            } action: { _, yeni in
+                kaydi = yeni
             }
             .overlay(alignment: .top) { ustSolma }
             // Kısa metnin altındaki boşluk da kâğıttır (sözcükler kendi tıklamalarını önce alır).
@@ -93,23 +105,32 @@ private struct PulSayfasi: View {
                 .fill(Tema.Renk.sayfa)
                 .okuBosTiklama(o)
         }
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(PulRenk.kenar, lineWidth: 1)
+                .allowsHitTesting(false)
+        }
         .overlay(alignment: .top) { isaretler }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Sayfa \(o.sayfa + 1) / \(o.toplam)"))
     }
 
-    /// Metnin biçimi: 23 pt'de 80 pt satır; sözcüğün üstünde 2 pt renkli çerçeveli pul resmi.
+    /// Metnin biçimi: 23 pt'de 80 pt satır; sözcüğün üstünde 2 pt renkli çerçeveli pul resmi. Taslakta resim harften
+    /// ayrı durur ve tanınan kelimede 44'ten 36'ya, 28'e iner (ortak ölçüden az küçülür).
     private var bicim: OkuMetniBicimi {
         let halka = o.seciliParca.map { SozcukGorunumu.halka($0) } ?? .notr
         return OkuMetniBicimi(satirKati: 80.0 / 23.0, paragrafKati: 4.0 / 23.0, enGenis: olcu.en, renk: PulRenk.yazi,
                               resim: .kare(kenar: 2, kose: 0), resimKagidi: PulRenk.resimKagidi,
+                              resimBoslugu: 5, resimKuculmesi: 0.6,
                               secili: OkuMetniBicimi.Secili(zemin: PulRenk.secili(halka), kose: 7, pay: 4))
     }
 
-    /// Kayan metin başlığın altında sert kesilmesin; baştayken metnin üst payında kalır, görünmez.
+    /// Kayan metin başlığın altında sert kesilmesin; baştayken görünmez.
     private var ustSolma: some View {
         LinearGradient(colors: [Tema.Renk.sayfa, Tema.Renk.sayfa.opacity(0)], startPoint: .top, endPoint: .bottom)
             .frame(height: 18)
+            .opacity(kaydi ? 1 : 0)
+            .animation(Tema.Hareket.solma, value: kaydi)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -144,7 +165,8 @@ private struct PulSayfaBasi: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 10) {
                 OkuDinleDugmesi(o: o, yalnizSimge: dar)
-                    .buttonStyle(PulDugmeBicimi.krem(vurgulu: o.dinleme == .okunuyor, daire: dar))
+                    .buttonStyle(PulDugmeBicimi.krem(vurgulu: o.dinleme == .okunuyor, daire: dar,
+                                                     cizim: o.dinleme == .durgun ? .ses : nil))
                 PulKolayDenetimi(o: o, dar: dar)
             }
             .fixedSize()
@@ -201,7 +223,7 @@ private struct PulKolayDenetimi: View {
     private var dugme: some View {
         Button { o.kolayDegistir(true) } label: {
             HStack(spacing: 9) {
-                Image(systemName: "line.3.horizontal.decrease")
+                PulSimgesi(cizim: .kolay)
                 if !dar { Text("Kolaylaştır") }
             }
         }
@@ -227,11 +249,11 @@ private struct PulSayfaAyagi: View {
                 .buttonStyle(PulDugmeBicimi(zemin: .clear, yazi: Tema.Renk.soluk, yukseklik: 36, daire: true))
             OkuOncekiDugmesi(o: o, etiket: nil)
                 .buttonStyle(PulDugmeBicimi(zemin: PulRenk.krem, yazi: Tema.Renk.murekkep, daire: true,
-                                            simge: "arrow.left"))
+                                            cizim: .sol))
             sayfaNo
             OkuSonrakiDugmesi(o: o, etiket: nil, sonEtiket: nil)
                 .buttonStyle(PulDugmeBicimi(zemin: Tema.Renk.dugme, yazi: Tema.Renk.dugmeYazi, daire: true,
-                                            simge: o.sonSayfa ? "books.vertical" : "arrow.right"))
+                                            cizim: o.sonSayfa ? .kitaplik : .sag))
         }
         .frame(height: 44)
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: o.yuzde)
@@ -240,8 +262,7 @@ private struct PulSayfaAyagi: View {
 
     private var sayfaNo: some View {
         Text(verbatim: dar ? "\(o.sayfa + 1) / \(o.toplam)" : "Sayfa \(o.sayfa + 1) / \(o.toplam)")
-            .font(Tema.Yazi.arayuz(dar ? 14 : 15, .medium))
-            .monospacedDigit()
+            .font(PulYazi.baslik(dar ? 14 : 15, 420))
             .foregroundStyle(Tema.Renk.murekkep)
             .contentTransition(.numericText())
             .lineLimit(1)

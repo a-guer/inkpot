@@ -9,9 +9,17 @@ import Foundation
 /// Taslak: 700×800 alanda 5 sütun, 120×144 pul, yatay 11 ve dikey 14 ara, 25 pul tam sığar. Sütun sayısı
 /// genişlikle artar, pul sütunu doldurur; geniş alanda pul da büyür (en çok ~1,5 kat). Her genişlikte en az bir
 /// sütun vardır. Geçersiz ölçülü alanda pullar sıfır boylu, yükseklik 0'dır.
+///
+/// Duvar hep bütün sıralarla biter: artan yükseklik dikey araya dağılır (en çok `enCokEkAra`), taşan duvarın görünen
+/// kısmı (`gorunenYukseklik`) son tam sıranın altında kesilir ve kaydırma sıra sıra durur (`kaydirmaYeri`).
 public struct PulDuvari: Equatable, Sendable {
     /// Kenar payları, pt (300 pt'den dar alanda yan paylar orantılı küçülür).
     public static let ustPay: CGFloat = 8, altPay: CGFloat = 16, solPay: CGFloat = 22, sagPay: CGFloat = 34
+
+    /// Dikey araya eklenebilecek en çok yer, pt.
+    public static let enCokEkAra: CGFloat = 10
+    /// Kesilen duvarın son görünen sırasının altında gölgeye kalan yer, pt (dikey aradan azdır: sonraki sıra görünmez).
+    private static let golgePayi: CGFloat = 8
 
     /// Duvardaki pul sayısı (eksi değer 0 sayılır).
     public let adet: Int
@@ -21,7 +29,7 @@ public struct PulDuvari: Equatable, Sendable {
     /// Bir pulun ölçüsü: 15×18 diş, yani yükseklik genişliğin 1,2 katı.
     public let pul: CGSize
     public let aralikX: CGFloat = 11
-    public let aralikY: CGFloat = 14
+    public let aralikY: CGFloat
     /// Kaydırılan içeriğin yüksekliği, kenar payları dahil; pul yoksa yalnız paylar.
     public let toplamYukseklik: CGFloat
     /// Alana kaydırmadan tam sığan yer sayısı (dolu ya da boş).
@@ -30,10 +38,16 @@ public struct PulDuvari: Equatable, Sendable {
     /// dolduruyorsa ya da taşıyorsa boş aralık. Yuvalar `toplamYukseklik`'e girmez ama hep alanın içindedir.
     public var bosYuvalar: Range<Int> { adet..<max(adet, gorunenYuva) }
 
+    /// Duvarın görünen yüksekliği: taşan duvarda son tam sıranın altı, sığanda bütün alan.
+    public let gorunenYukseklik: CGFloat
+    /// Kaydırılan içeriğin yüksekliği: `gorunenYukseklik` ile arasındaki fark tam sayıda sıradır; sığan duvarda alan kadar.
+    public let icerikYuksekligi: CGFloat
+
     private let sol: CGFloat
 
     /// - Parameters:
-    ///   - alan: Duvarın görünen alanı, pt (`PulOkuDuzeni.duvar`'ın ölçüsü). Yükseklik yalnız `gorunenYuva`'yı etkiler.
+    ///   - alan: Duvarın görünen alanı, pt (`PulOkuDuzeni.duvar`'ın ölçüsü). Yükseklik pulun ölçüsünü ve
+    ///     sütunları değiştirmez.
     ///   - adet: Pul sayısı.
     public init(alan: CGSize, adet: Int) {
         let o = pulOlcusu(alan)
@@ -50,14 +64,37 @@ public struct PulDuvari: Equatable, Sendable {
         let g = max(0, (ic - CGFloat(s - 1) * aralikX) / CGFloat(s))
         pul = CGSize(width: g, height: g * 18 / 15)
         guard g > 0 else {
+            aralikY = Self.enAzAra
             toplamYukseklik = 0
             gorunenYuva = 0
+            gorunenYukseklik = o.height
+            icerikYuksekligi = o.height
             return
         }
-        toplamYukseklik = Self.ustPay + Self.altPay
-            + (satir == 0 ? 0 : CGFloat(satir) * (pul.height + aralikY) - aralikY)
-        let sigan = ((o.height - Self.ustPay - Self.altPay + aralikY + 0.001) / (pul.height + aralikY)).rounded(.down)
-        gorunenYuva = Int(min(max(sigan, 0), 10_000)) * s
+        let bosBoy = o.height - Self.ustPay - Self.altPay, enAzAdim = pul.height + Self.enAzAra
+        let sigan = Int(min(max(((bosBoy + Self.enAzAra + 0.001) / enAzAdim).rounded(.down), 0), 10_000))
+        let artan = max(0, bosBoy + Self.enAzAra - CGFloat(sigan) * enAzAdim)
+        let ara = Self.enAzAra + (sigan > 1 ? min(artan / CGFloat(sigan - 1), Self.enCokEkAra) : 0)
+        aralikY = ara
+        gorunenYuva = sigan * s
+        let adim = pul.height + ara
+        toplamYukseklik = Self.ustPay + Self.altPay + (satir == 0 ? 0 : CGFloat(satir) * adim - ara)
+        if sigan > 0, satir > sigan {
+            gorunenYukseklik = min(o.height, Self.ustPay + CGFloat(sigan) * adim - ara + Self.golgePayi)
+            icerikYuksekligi = gorunenYukseklik + CGFloat(satir - sigan) * adim
+        } else {
+            gorunenYukseklik = o.height
+            icerikYuksekligi = max(toplamYukseklik, o.height)
+        }
+    }
+
+    private static let enAzAra: CGFloat = 14
+
+    /// Kaydırmanın duracağı yer: `y`'ye en yakın sıra başı, içeriğin sınırları içinde.
+    public func kaydirmaYeri(_ y: CGFloat) -> CGFloat {
+        let enCok = max(0, icerikYuksekligi - gorunenYukseklik), adim = pul.height + aralikY
+        guard y.isFinite, adim > 0 else { return 0 }
+        return min(max((y / adim).rounded() * adim, 0), enCok)
     }
 
     /// `sira`'ncı pulun çerçevesi; sıra soldan sağa, yukarıdan aşağı. `adet`'ten büyük sıra da geçerlidir

@@ -32,9 +32,7 @@ public struct PulKitaplikDuzeni: Equatable, Sendable {
     /// - Parameters:
     ///   - genislik: Pencere içeriğinin genişliği, pt (iki yandaki 24'lük paylar dahil).
     ///   - adet: Kart sayısı; eksi değer 0 sayılır.
-    ///   - ekYukseklik: Bütün kartların yazı alanına eklenen yer, pt (ör. "Asıl / Kolay" satırı); eksi ya da
-    ///     geçersizse 0.
-    public init(genislik: CGFloat, adet: Int, ekYukseklik: CGFloat = 0) {
+    public init(genislik: CGFloat, adet: Int) {
         let g = pulOlcusu(CGSize(width: genislik, height: 1)).width
         let n = max(0, adet)
         let yan = min(24, g / 10)
@@ -52,10 +50,16 @@ public struct PulKitaplikDuzeni: Equatable, Sendable {
         let pulEni = min(120, max(0, (en - 2 * icPay - 2 * Self.pulAraligi) / 3))
         pul = CGSize(width: pulEni, height: pulEni * 19 / 15)
         let yaziUstu = Self.pulUstu + pul.height + 15
-        let yaziBoyu = 106 + (ekYukseklik.isFinite ? max(0, ekYukseklik) : 0)
+        let yaziBoyu: CGFloat = 106
         yaziAlani = CGRect(x: icPay, y: yaziUstu, width: en - 2 * icPay, height: yaziBoyu)
         kart = CGSize(width: en, height: yaziUstu + yaziBoyu + 18)
         toplamYukseklik = satir == 0 ? 0 : CGFloat(satir) * (kart.height + aralikY) - aralikY
+    }
+
+    /// Asıl / Kolay seçimi (36 pt yüksek) olan kartta seçimin yeri: tek satır başlığın altı, boş kalan ikinci satır. Kart
+    /// uzamaz; altında kaynak ve yüzde satırına 37 pt kalır.
+    public var secimAlani: CGRect {
+        CGRect(x: yaziAlani.minX, y: yaziAlani.minY + 33, width: min(yaziAlani.width, 264), height: 36)
     }
 
     private static let pulAraligi: CGFloat = 14
