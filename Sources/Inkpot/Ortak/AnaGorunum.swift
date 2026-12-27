@@ -32,6 +32,8 @@ struct AnaGorunum: View {
             } else if durum.ilkAcilisGorunur {
                 // İlk açılış: kenar çubuğu olmadan tam pencere; bitince yay ile solarak ana düzene geçilir.
                 IlkAcilisGorunumu()
+                    // Hep koyu temada cam ilk karede de koyu olsun (pencerenin koyuluğu bir an sonra gelir).
+                    .environment(\.colorScheme, TemaDeposu.ortak.secili.hepKoyu ? .dark : renkDuzeni)
                     .transition(.opacity)
             } else {
                 anaDuzen

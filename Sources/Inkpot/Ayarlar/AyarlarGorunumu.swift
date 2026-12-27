@@ -40,7 +40,9 @@ struct AyarlarGorunumu: View {
             if istek != nil { sekme = .veri }
         }
         // Hep koyu temada Ayarlar da koyudur (renkler tek takımdır).
-        // `preferredColorScheme(nil)` açık pencereyi her zaman geri çevirmez; ana pencere gibi NSWindow'dan verilir.
+        // İkisi birlikte: Ayarlar penceresinin görünümünü SwiftUI kurar (yalnız NSWindow'dan verilen koyuluk siliniyordu),
+        // `preferredColorScheme(nil)` ise açık pencereyi her zaman geri çevirmez (onu `PencereKoyulugu` yapar).
+        .preferredColorScheme(TemaDeposu.ortak.secili.hepKoyu ? .dark : nil)
         .background(PencereKoyulugu(koyu: TemaDeposu.ortak.secili.hepKoyu))
     }
 }

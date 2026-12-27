@@ -87,7 +87,8 @@ jobs:
 
       - name: Paketle
         if: inputs.is != 'derle'
-        timeout-minutes: 15
+        # İki mimari ayrı ayrı derlenir: olağan 12-13 dakika, yavaş makinede 18'i bulabiliyor.
+        timeout-minutes: 25
         run: |
           scripts/paketle.sh
           test -f "paket/Inkpot-$SURUM.dmg"

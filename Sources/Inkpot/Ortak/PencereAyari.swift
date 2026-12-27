@@ -71,8 +71,10 @@ struct PencereKoyulugu: NSViewRepresentable {
     func makeNSView(context: Context) -> Gorunum { Gorunum(koyu: koyu) }
 
     func updateNSView(_ nsView: Gorunum, context: Context) {
+        guard nsView.koyu != koyu else { return }
         nsView.koyu = koyu
-        nsView.window?.koyuluk(koyu)
+        // SwiftUI bu turda kendi görünümünü yazar; son söz bizde kalsın.
+        DispatchQueue.main.async { nsView.window?.koyuluk(nsView.koyu) }
     }
 
     final class Gorunum: NSView {
