@@ -6,9 +6,9 @@ public struct AfisRenkleri: Equatable, Sendable {
     public let zemin: RenkCifti
     /// İki türlü kelimenin sağ yarısı (`AfisIcYerlesimi.sagYari`); ötekilerde `nil`.
     public let ikinciZemin: RenkCifti?
-    /// Açık daire. İki türlüde sol yarısı.
+    /// Açık daire. İki türlüde yalnız `AfisIcYerlesimi.sagYari`nın solunda kalan parçası.
     public let daire: RenkCifti
-    /// İki türlüde dairenin sağ yarısı; ötekilerde `nil`.
+    /// İki türlüde dairenin `sagYari`ya düşen parçası (dairenin kendi yarısı değil); ötekilerde `nil`.
     public let ikinciDaire: RenkCifti?
     /// Dev kelime, anlam ve IPA. Yalnız `zemin` (ve `ikinciZemin`) üstünde okunur, `daire` üstünde değil.
     public let yazi: RenkCifti

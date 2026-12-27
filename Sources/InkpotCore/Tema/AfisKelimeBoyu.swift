@@ -9,7 +9,8 @@ public struct AfisKelimeBoyu: Equatable, Sendable {
         case kucult
         /// Öbek bir boşluktan iki satıra bölündü.
         case kir
-        /// En küçük punto da sığmıyor: yazı ayrıca `sikisma` kadar ölçeklenir.
+        /// En küçük punto da sığmıyor: yazı ayrıca `sikisma` kadar ölçeklenir. Öbek yine iki satır olabilir
+        /// (`satir`, `kirilma`).
         case sikistir
     }
 

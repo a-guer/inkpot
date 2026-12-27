@@ -100,7 +100,8 @@ public struct AfisIcYerlesimi: Equatable, Sendable {
     public let sesYazili: Bool
     /// Alttaki siyah parça şeridi (900 pt'lik afişte 140 pt, alçaldıkça 104'e iner).
     public let serit: CGRect
-    /// İki türlü kelimenin ikinci zemini: şeride kadar sağ yarı.
+    /// İki türlü kelimenin ikinci zemini: şeride kadar sağ yarı. Daire de bu çizgiden (kendi ortasından değil)
+    /// bölünür; çok geniş ve alçak afişte bütünüyle bu yarıdadır.
     public let sagYari: CGRect
 }
 
@@ -127,10 +128,11 @@ private struct AfisOlculeri {
 /// 106 puntoluk iki satır sığar. Afiş 360×480'den küçükse 360×480 sayılır.
 public func afisKelimeAlani(boyut: CGSize) -> CGSize { AfisOlculeri(boyut).kelimeAlani }
 
-/// `boyut`taki afişin içi. `kelimeYuksekligi`: `AfisKelimeBoyu.yukseklik` (alanı aşan ya da geçersiz değer
-/// alana sığdırılır). `onEkEni`: ön ekin 1 puntodaki eni (ölçülen en ÷ punto); 0 ya da geçersizse ön ek yok.
-/// Afiş 360×480'den küçük ya da geçersizse 360×480 sayılır. Sonuçtaki hiçbir çerçeve (daire dışında) taşmaz,
-/// çakışmaz.
+/// `boyut`taki afişin içi. `kelimeYuksekligi`: `AfisKelimeBoyu.yukseklik` (alanı aşan değer alana
+/// sığdırılır; geçersiz ya da 24'ten küçük değer 24 sayılır). `onEkEni`: ön ekin 1 puntodaki eni (ölçülen en ÷
+/// punto); 0 ya da geçersizse ön ek yok.
+/// Afiş 360×480'den küçük ya da geçersizse 360×480 sayılır. Zemin parçaları (`daire`, `sagYari`) dışında hiçbir
+/// çerçeve afişten taşmaz; ön ek, resim, kelime, anlam, düğme ve şerit birbirine değmez.
 public func afisIcYerlesimi(boyut: CGSize, kelimeYuksekligi: CGFloat, onEkEni: CGFloat = 0) -> AfisIcYerlesimi {
     let o = AfisOlculeri(boyut)
     let g = o.g, alan = o.kelimeAlani
@@ -198,8 +200,9 @@ public struct AfisSeridi: Equatable, Sendable {
     public let kayar: Bool
 }
 
-/// `metinEnleri`: her parçanın yazı eni, pt, 22 puntoda (sözcük 22, anlam 16 puntoda; geniş olanı). Sığmazsa
-/// önce aralar daralır, sonra uzun yazılar kısalır (en az 48 pt), sonra şerit kayar. Geçersiz en 48 sayılır.
+/// `metinEnleri`: her parçanın yazı eni, pt, 22 puntoda (sözcük 22, anlam 16 puntoda; geniş olanı). Alçak
+/// şeritte enler puntoyla birlikte küçülür. Sığmazsa önce aralar daralır, sonra uzun yazılar kısalır, sonra şerit
+/// kayar. Geçersiz ya da 48'den küçük en 48 sayılır (o da alçak şeritte orantılı küçülür).
 public func afisSeridi(boyut: CGSize, metinEnleri: [CGFloat]) -> AfisSeridi {
     let g = afisOlcusu(boyut.width, enAz: 360), h = afisOlcusu(boyut.height, enAz: 104)
     let olcek = min(1, h / 140), kenar = 36 * sikistir(g / 676, 0.75, 1.6)

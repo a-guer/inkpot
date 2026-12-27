@@ -161,6 +161,43 @@ private let bozukOlculer: [CGSize] = [
         }
     }
 
+    /// Belge yorumlarının söz verdiği uç değerler.
+    @Test func ucDegerler() {
+        let boyut = CGSize(width: 676, height: 900)
+        for h: CGFloat in [.nan, .infinity, -1, 0, 5] {
+            #expect(afisIcYerlesimi(boyut: boyut, kelimeYuksekligi: h).kelime.height == 24)
+        }
+        #expect(afisIcYerlesimi(boyut: boyut, kelimeYuksekligi: 5000).kelime.height == afisKelimeAlani(boyut: boyut).height)
+        // İki türlünün bölünme çizgisi dairenin ortası değildir.
+        let y = afisIcYerlesimi(boyut: boyut, kelimeYuksekligi: 101)
+        #expect(y.sagYari.minX > y.daire.minX && y.daire.midX - y.sagYari.minX > 100)
+        // En kısa yazı payı şeritle orantılı küçülür.
+        #expect(yakin(afisSeridi(boyut: CGSize(width: 676, height: 140), metinEnleri: [5]).parcalar[0].width, 84 + 12 + 48, 0.01))
+        let alcak = afisSeridi(boyut: CGSize(width: 360, height: 105), metinEnleri: [400, 400, 400])
+        #expect(alcak.kayar && yakin(alcak.parcalar[0].width, 63 + 12 + 36, 0.01))
+    }
+
+    /// Pencereden dev kelimeye bütün zincir: uzun sözcük ve öbeklerde de afiş taşmaz.
+    @Test func uzunKelimelerZincirdeSigar() {
+        for g in genislikler {
+            for h in yukseklikler {
+                let afis = afisPencereYerlesimi(boyut: CGSize(width: g, height: h)).afis.size
+                let alan = afisKelimeAlani(boyut: afis)
+                for em: [CGFloat] in [[2], [4.87], [30], [200], [4.8, 4.6], [26, 25], Array(repeating: 3, count: 40)] {
+                    let b = afisKelimeBoyu(sozcukEnleri: em, boslukEni: 0.25, olcuPuntosu: 1, genislik: alan.width, yukseklik: alan.height)
+                    let y = afisIcYerlesimi(boyut: afis, kelimeYuksekligi: b.yukseklik, onEkEni: 2.65)
+                    let e: Comment = "\(g)x\(h) \(em.prefix(3))"
+                    #expect(y.kelime.height >= b.yukseklik - 0.01, e)
+                    let hepsi = [y.resim, y.kelime, y.anlam, y.sesDugmesi, y.serit] + [y.onEk].compactMap { $0 }
+                    for (i, r) in hepsi.enumerated() {
+                        #expect(icinde(r, CGRect(origin: .zero, size: afis)), e)
+                        for q in hepsi[(i + 1)...] { #expect(!cakisir(r, q), e) }
+                    }
+                }
+            }
+        }
+    }
+
     @Test func gecersizAfisOlcusu() {
         for b in bozukOlculer {
             let y = afisIcYerlesimi(boyut: b, kelimeYuksekligi: .nan, onEkEni: .nan)
@@ -225,6 +262,9 @@ private let bozukOlculer: [CGSize] = [
         // 40 harflik tek sözcük: en küçükte de sığmaz, sıkışır.
         let uzun = boy(26, g: 425)
         #expect(uzun.karar == .sikistir && uzun.punto == 34 && uzun.sikisma < 1)
+        // Sıkışan öbek iki satırda kalır.
+        let uzunObek = boy(26, 25)
+        #expect(uzunObek.karar == .sikistir && uzunObek.satir == 2 && uzunObek.kirilma == 1 && uzunObek.sikisma < 1)
     }
 
     @Test func enIyiYerdenKirilir() {
@@ -312,7 +352,7 @@ private let bozukOlculer: [CGSize] = [
 // MARK: - Afiş duvarı
 
 @Suite struct AfisDuvariTests {
-    private let sayilar = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 17, 40]
+    private let sayilar = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 17, 40, 300]
 
     @Test func altiMetinTaslaktaki() {
         let d = afisDuvari(genislik: 1348, ekranYuksekligi: 900, metinSayisi: 6)
