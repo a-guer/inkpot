@@ -651,6 +651,24 @@ extension EnvironmentValues {
     @Entry var okumaResmi: Bool = false
 }
 
+/// Bir resmin kırpıldığı şekil. `serbest`: kırpılmaz (kâğıtsız çizim sayfanın kendi zemininde durur).
+enum ResimSekli: Equatable, Sendable {
+    case daire
+    case kose(CGFloat)
+    case serbest
+
+    static let kare = ResimSekli.kose(0)
+
+    /// `pay` kadar dışarıdaki eş merkezli şekil (halka, çerçeve).
+    func sekil(pay: CGFloat = 0) -> AnyShape {
+        switch self {
+        case .daire: AnyShape(Circle())
+        case .kose(let r): AnyShape(RoundedRectangle(cornerRadius: r > 0 ? r + pay : 0, style: .continuous))
+        case .serbest: AnyShape(Rectangle())
+        }
+    }
+}
+
 /// Bir kelime resmi. Yüklenirken resim kâğıdı renginde daire; dosya yoksa sessizce boş daire.
 /// `daire` açıkken resim–sözcük kuralı: daireye kırpılır, 1 pt kâğıt halka ve çok hafif gölge
 /// (`y: 1, radius: 2, %12`). Halka ve dolgu resmin kendi kâğıdıdır (açık krem); okuyucuda koyu
@@ -672,6 +690,10 @@ struct SVGResmi: View {
     let bitti: ((Bool) -> Void)?
     /// Resim büyümeden yalnız solarak belirir (kartın 280 pt resmi).
     let solarak: Bool
+    /// Kırpma şekli; nil: `daire` (daire ya da temanın çip köşesi).
+    let sekil: ResimSekli?
+    /// Çizimin arkasındaki kâğıt; nil: krem resim kâğıdı, `.clear`: kâğıtsız.
+    let kagit: Color?
 
     @State private var resim: NSImage?
     @State private var yuklenen: String?
@@ -683,8 +705,10 @@ struct SVGResmi: View {
     private var yumusat: Bool { okumaResmi && renkDuzeni == .dark }
 
     init(_ goreliYol: String?, boyut: CGFloat, daire: Bool = true, cerceve: Bool = true, yerTutucu: Bool = true,
-         solarak: Bool = false, bitti: ((Bool) -> Void)? = nil) {
+         solarak: Bool = false, sekil: ResimSekli? = nil, kagit: Color? = nil, bitti: ((Bool) -> Void)? = nil) {
         self.goreliYol = goreliYol
+        self.sekil = sekil
+        self.kagit = kagit
         self.bitti = bitti
         self.solarak = solarak
         self.boyut = boyut
@@ -719,10 +743,9 @@ struct SVGResmi: View {
     }
 
     private func cerceveli(icAnimasyon: Bool) -> some View {
-        let sekil = daire ? AnyShape(Circle())
-            : AnyShape(RoundedRectangle(cornerRadius: Tema.Kose.cip, style: .continuous))
+        let sekil = (self.sekil ?? (daire ? .daire : .kose(Tema.Kose.cip))).sekil()
         return ZStack {
-            sekil.fill(Tema.Renk.resimKagidi)
+            sekil.fill(kagit ?? Tema.Renk.resimKagidi)
             if let resim {
                 Image(nsImage: resim)
                     .resizable()

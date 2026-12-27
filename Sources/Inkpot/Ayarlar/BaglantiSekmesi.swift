@@ -66,10 +66,14 @@ struct BaglantiSekmesi: View {
                     Button("Bağlantıyı dene") { dene() }
                         .buttonStyle(.glass)
                         .disabled(deneme == .deneniyor)
-                    Button("Kaydet", action: kaydet)
-                        .buttonStyle(.glassProminent)
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(!degisti || adresGecersiz)
+                    Button(action: kaydet) {
+                        // Açık renk düğmede (Akşam'ın kehribarı) beyaz etiket okunmaz: yazı temadan.
+                        Text("Kaydet").foregroundStyle(degisti && !adresGecersiz ? Tema.Renk.dugmeYazi : Color.secondary)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(Tema.Renk.dugme)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!degisti || adresGecersiz)
                 }
                 .frame(minHeight: 30)
                 HStack(spacing: 10) {

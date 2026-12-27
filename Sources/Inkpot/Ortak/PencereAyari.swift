@@ -11,10 +11,23 @@ import SwiftUI
 /// güvenli alanı yok saydığı için bu boş şerit başlığı ve kenar çubuğunun tepesini örtüyordu.
 /// Tam ekranda trafik ışıkları yoktur; araç çubuğunun tek işi olan konumlama gereksizdir.
 struct PencereAyari: NSViewRepresentable {
-    func makeNSView(context: Context) -> Gorunum { Gorunum() }
-    func updateNSView(_ nsView: Gorunum, context: Context) { nsView.uygula() }
+    /// Hep koyu tema (Akşam): pencere sistem açıkken de koyudur (cam, menü, açılan pencereler); yoksa sistemi izler.
+    var koyu = false
+
+    func makeNSView(context: Context) -> Gorunum {
+        let g = Gorunum()
+        g.koyu = koyu
+        return g
+    }
+
+    func updateNSView(_ nsView: Gorunum, context: Context) {
+        nsView.koyu = koyu
+        nsView.uygula()
+    }
 
     final class Gorunum: NSView {
+        var koyu = false
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             uygula()
@@ -29,6 +42,8 @@ struct PencereAyari: NSViewRepresentable {
             pencere.titleVisibility = .hidden
             pencere.titlebarAppearsTransparent = true
             pencere.styleMask.insert(.fullSizeContentView)
+            let gorunum = koyu ? NSAppearance.Name.darkAqua : nil
+            if pencere.appearance?.name != gorunum { pencere.appearance = gorunum.flatMap { NSAppearance(named: $0) } }
             pencere.toolbar?.isVisible = !pencere.styleMask.contains(.fullScreen)
         }
     }

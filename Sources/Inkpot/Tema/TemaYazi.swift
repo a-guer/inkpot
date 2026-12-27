@@ -205,19 +205,51 @@ extension Tema {
 
     /// Okuma yazısının ölçüleri: boşluk genişliği ve yazı kutusu (çıkıntı + iniş). Temanın okuma yazısını izler; yazı
     /// tipi yoksa boşluk 0,25 em, kutu 1 em.
-    static func okumaOlcusu(_ boyut: CGFloat, agirlik: CGFloat = 400) -> (bosluk: CGFloat, kutu: CGFloat) {
-        guard let ct = Yazi.okumaCT(boyut, agirlik: agirlik) else { return (boyut * 0.25, boyut) }
+    static func okumaOlcusu(_ boyut: CGFloat, agirlik: CGFloat = 400) -> OkumaYaziOlcusu {
+        guard let ct = Yazi.okumaCT(boyut, agirlik: agirlik) else {
+            return OkumaYaziOlcusu(bosluk: boyut * 0.25, kutu: boyut, ustBosluk: 0, altBosluk: 0)
+        }
         var karakter: [UniChar] = [0x20]
         var glif: [CGGlyph] = [0]
         var bosluk = boyut * 0.25
         if CTFontGetGlyphsForCharacters(ct, &karakter, &glif, 1) {
             bosluk = CGFloat(CTFontGetAdvancesForGlyphs(ct, .horizontal, &glif, nil, 1))
         }
-        return (bosluk, CTFontGetAscent(ct) + CTFontGetDescent(ct) + CTFontGetLeading(ct))
+        // Kutunun harfin üstünde ve altında boş kalan payı: "d"nin tepesi ve "p"nin kuyruğu kutunun kenarına değmez.
+        let ust = CTFontGetAscent(ct), alt = CTFontGetDescent(ct)
+        let d = harfSiniri(ct, 0x64), p = harfSiniri(ct, 0x70)
+        return OkumaYaziOlcusu(bosluk: bosluk, kutu: ust + alt + CTFontGetLeading(ct),
+                               ustBosluk: d.map { max(0, (ust - $0.maxY).rounded(.down)) } ?? 0,
+                               altBosluk: p.map { max(0, (alt + $0.minY).rounded(.down)) } ?? 0)
+    }
+
+    /// Okuma metninin satır ve resim ölçüleri, temanın okuma yazısıyla.
+    static func okumaOlculeri(_ boyut: CGFloat, agirlik: CGFloat = 400, satir: CGFloat? = nil, cerceve: CGFloat = 0,
+                              paragrafKati: CGFloat = 0.35) -> OkumaOlculeri {
+        let o = okumaOlcusu(boyut, agirlik: agirlik)
+        return OkumaOlculeri(yazi: boyut, kutu: o.kutu, satir: satir, ustBosluk: o.ustBosluk, altBosluk: o.altBosluk,
+                             cerceve: cerceve, paragrafKati: paragrafKati)
+    }
+
+    private static func harfSiniri(_ ct: CTFont, _ kod: UniChar) -> CGRect? {
+        var karakter: [UniChar] = [kod]
+        var glif: [CGGlyph] = [0]
+        guard CTFontGetGlyphsForCharacters(ct, &karakter, &glif, 1) else { return nil }
+        let r = CTFontGetBoundingRectsForGlyphs(ct, .horizontal, &glif, nil, 1)
+        return r.isNull || r.isEmpty ? nil : r
     }
 }
 
 /// Kurulan yazı tipleri: her gövde aynı tanımı yeniden kurmasın.
+/// Okuma yazısının ölçüleri: sözcük arası boşluk, yazı kutusunun yüksekliği ve kutunun harflerin üstünde ("d") ile
+/// altında ("p") boş kalan payları (`OkumaOlculeri`).
+struct OkumaYaziOlcusu: Equatable {
+    let bosluk: CGFloat
+    let kutu: CGFloat
+    let ustBosluk: CGFloat
+    let altBosluk: CGFloat
+}
+
 private final class FontOnbellegi: @unchecked Sendable {
     struct Anahtar: Hashable {
         let dosya: Tema.FontDosyasi

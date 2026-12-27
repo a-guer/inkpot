@@ -4,8 +4,8 @@ import Combine
 import InkpotCore
 import SwiftUI
 
-/// Ana pencere: sıcak zemin, solda cam kenar çubuğu, sağda seçili bölüm. Kasaba ve Akşam yürüyüşü
-/// her zaman gecedir: kenar çubuğu ve içerik koyu görünümle, zemin gece sahnesiyle çizilir.
+/// Ana pencere: temanın kabuğu (`TemaKabugu`) ve içinde seçili bölüm. Kasaba ve Akşam yürüyüşü her temada gecedir:
+/// kabuk ve içerik koyu görünümle, zemin tam pencere gece sahnesiyle çizilir.
 /// Tarama bekliyorsa (ya da ekran modunda `ilk-*`) yerine tam pencere İlk açılış gelir.
 struct AnaGorunum: View {
     /// Ekran görüntüsünün ayrı büyük penceresi (`EkranGoruntusu.buyukPencere`): açılış işleri asıl penceredekinde.
@@ -14,6 +14,8 @@ struct AnaGorunum: View {
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
     @Environment(\.openSettings) private var ayarlariAc
     @Environment(\.colorScheme) private var renkDuzeni
+    /// Pencerenin boyu: kartın yanda mı kipsel mi duracağı (`kartKipi`) ve temaların yerleşimi.
+    @State private var pencere: CGSize = .zero
 
     var body: some View {
         ZStack {
@@ -36,7 +38,8 @@ struct AnaGorunum: View {
         }
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: durum.yuklendi)
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: durum.ilkAcilisGorunur)
-        .background(PencereAyari())
+        .background(PencereAyari(koyu: TemaDeposu.ortak.secili.hepKoyu))
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { pencere = $0 }
         .ignoresSafeArea()
         .frame(minWidth: 900, minHeight: 600)
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.willEnterFullScreenNotification)) {
@@ -79,63 +82,48 @@ struct AnaGorunum: View {
     /// Görüntü ayrı büyük pencereden alınacak: asıl pencere boş kalır (iki okuyucu aynı durumu sürmesin).
     private var bosKalir: Bool { !ekranPenceresi && Baslatma.simdiki.buyukPencere != nil }
 
-    /// Kenar çubuğu ve seçili bölüm, bölümün zemini üstünde.
+    /// Temanın kabuğu ve seçili bölüm; Kasaba ve Akşam yürüyüşünde arkada tam pencere gece sahnesi.
     private var anaDuzen: some View {
-        HStack(spacing: 0) {
-            KenarCubugu()
-                // Kelime kartı açıkken kenar çubuğu soluk ve kapalı: kart kipseldir.
-                .disabled(kartAcik)
-                .opacity(kartAcik ? 0.45 : 1)
-                .accessibilityHidden(kartAcik)
-                .animation(Tema.Hareket.uygun(hareketiAzalt), value: kartAcik)
-                .padding(Self.kenarPayi)
-                .environment(\.colorScheme, bolumDuzeni)
-            icerik
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        let d = DuzenBaglami(durum: durum, pencere: pencere, hareketiAzalt: hareketiAzalt)
+        let pay = TemaKabugu<EmptyView>.gecePayi(pencere)
+        return TemaKabugu(d: d) {
+            icerik(d, pay)
                 // Boş araç çubuğu yalnız trafik ışıklarını konumlar; içerik üstünde kenar bulanıklığı olmaz.
                 .scrollEdgeEffectHidden(true, for: .top)
-                .environment(\.colorScheme, bolumDuzeni)
         }
-        .background { zemin.ignoresSafeArea() }
+        .environment(\.kartKipi, d.genis ? .yanda : .kipsel)
+        .environment(\.gecePayi, pay)
+        .environment(\.geceSahnesi, d.gece)
+        .environment(\.colorScheme, d.gece || TemaDeposu.ortak.secili.hepKoyu ? .dark : renkDuzeni)
+        .background { zemin(pay).ignoresSafeArea() }
     }
 
-    private var kartAcik: Bool { durum.acikKart != nil && durum.bolum.okuMu }
-
-    /// Kasaba ve Akşam yürüyüşü gecedir (sistem görünümü açık da olsa).
-    private var gece: Bool { durum.bolum == .kasaba || durum.bolum == .yuruyus }
-    private var bolumDuzeni: ColorScheme { gece ? .dark : renkDuzeni }
-
-    /// Bölümün zemini. Kasaba ve Akşam yürüyüşü: tam pencere gece sahnesi (kenar çubuğunun arkası dahil,
+    /// Pencerenin en arkası: temanın düz zemini; üstünde Kasaba'nın ya da yürüyüşün gece sahnesi (kabuğun arkası dahil,
     /// tuvaldeki gibi).
-    @ViewBuilder
-    private var zemin: some View {
-        switch durum.bolum {
-        case .kasaba:
-            KasabaSahnesi(icerikSolu: Self.icerikSolu, yananPencere: Sehir.yananSayi(bilinen: durum.kasabaSehir),
-                          karanlik: durum.kasabaKaranlik)
-                .transition(.opacity)
-        case .yuruyus:
-            YuruyusSahnesi(icerikSolu: Self.icerikSolu, yananPencere: Sehir.yananSayi(bilinen: durum.kasabaSehir))
-                .transition(.opacity)
-        case .oku:
-            ArkaPlan(duzen: .oku)
-                .transition(.opacity)
-        case .kitaplik:
-            ArkaPlan(duzen: .kitaplik)
-                .transition(.opacity)
-        case .hikaye:
-            ArkaPlan(duzen: .hikaye)
-                .transition(.opacity)
+    private func zemin(_ pay: GecePayi) -> some View {
+        ZStack {
+            Tema.Renk.zemin
+                .accessibilityHidden(true)
+            switch durum.bolum {
+            case .kasaba:
+                KasabaSahnesi(icerikSolu: pay.solu, yananPencere: Sehir.yananSayi(bilinen: durum.kasabaSehir),
+                              karanlik: durum.kasabaKaranlik)
+                    .transition(.opacity)
+            case .yuruyus:
+                YuruyusSahnesi(icerikSolu: pay.solu, yananPencere: Sehir.yananSayi(bilinen: durum.kasabaSehir))
+                    .transition(.opacity)
+            case .oku, .kitaplik, .hikaye:
+                EmptyView()
+            }
         }
     }
 
-    /// Kenar çubuğunun pencere kenarlarına uzaklığı (trafik ışıkları çubuğun içinde kalsın diye).
+    /// Ortak kenar çubuğunun (`StandartDuzen`) pencere kenarlarına uzaklığı (trafik ışıkları çubuğun içinde kalsın diye).
     static let kenarPayi: CGFloat = 10
-    /// İçerik alanının pencere solundan uzaklığı: kenar çubuğu ve iki yanındaki pay.
+    /// Ortak kabukta içerik alanının pencere solundan uzaklığı: kenar çubuğu ve iki yanındaki pay.
     static let icerikSolu: CGFloat = KenarCubugu.genislik + 2 * kenarPayi
 
-    @ViewBuilder
-    private var icerik: some View {
+    private func icerik(_ d: DuzenBaglami, _ pay: GecePayi) -> some View {
         ZStack {
             switch durum.bolum {
             case .kitaplik:
@@ -150,6 +138,8 @@ struct AnaGorunum: View {
                     .transition(gecis)
             case .yuruyus:
                 YuruyusGorunumu()
+                    .padding(.top, pay.ust)
+                    .padding(.bottom, pay.alt)
                     .transition(gecis)
             case .hikaye:
                 // Ekran görüntüsü `hikaye-turkce`: "Türkçesini göster" açık başlar (yalnız bellekte).

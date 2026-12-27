@@ -330,6 +330,7 @@ private struct GeriYuklemeOnayKatmani: View {
                         Text(dugme.ad)
                             .font(.system(size: 13, weight: .semibold))
                     }
+                    .foregroundStyle(Tema.Renk.dugmeYazi)
                 }
                 .buttonStyle(.glassProminent)
                 .tint(Tema.Renk.dugme)

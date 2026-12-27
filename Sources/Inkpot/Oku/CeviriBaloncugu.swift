@@ -69,6 +69,7 @@ func cumleVurgusu(_ ogeler: [AkisOgesi], parcalar: [OkumaParcasi], aralik: Close
 struct CumleVurgusu: View {
     let capalar: [Anchor<CGRect>]
     let gorunur: Bool
+    @Environment(\.okumaOlculeri) private var olcu
 
     var body: some View {
         GeometryReader { g in
@@ -77,8 +78,8 @@ struct CumleVurgusu: View {
                     let r = g[capa]
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
                         .fill(Tema.Renk.de)
-                        .frame(width: r.width + 6, height: r.height + OkumaOlculeri.vurguUstPayi + 1)
-                        .offset(x: r.minX - 3, y: r.minY - OkumaOlculeri.vurguUstPayi)
+                        .frame(width: r.width + 6, height: max(r.height - olcu.vurguUst - olcu.vurguAlt, 0))
+                        .offset(x: r.minX - 3, y: r.minY + olcu.vurguUst)
                 }
             }
         }
@@ -342,12 +343,10 @@ struct SakinNotSatiri: View {
                     SettingsLink { Text(dugme) }
                         .buttonStyle(.link)
                         .foregroundStyle(Tema.Renk.de)
-                        .fontWeight(.semibold)
                 case .yenidenDene, .yok:
                     Button(dugme, action: yenidenDene)
                         .buttonStyle(.link)
                         .foregroundStyle(Tema.Renk.de)
-                        .fontWeight(.semibold)
                 }
             }
         }

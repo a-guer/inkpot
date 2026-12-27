@@ -20,6 +20,8 @@ struct KasabaGorunumu: View {
 
     @Environment(UygulamaDurumu.self) private var durum
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
+    /// Kabuğun sahnenin üstünde örttüğü şeritler: çipler ve alt kart arasında kalır.
+    @Environment(\.gecePayi) private var pay
     @State private var duzen: KasabaDuzeni
     @State private var yuruyus: Double
     @State private var konum: ScrollPosition
@@ -204,6 +206,8 @@ struct KasabaGorunumu: View {
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
         }
+        .padding(.top, pay.ust)
+        .padding(.bottom, pay.alt)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 

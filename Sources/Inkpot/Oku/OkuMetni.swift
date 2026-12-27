@@ -1,0 +1,377 @@
+#if os(macOS)
+import InkpotCore
+import SwiftUI
+
+/// Sayfadaki metnin biçimi. Varsayılanı ortak Oku'nun biçimidir (23 pt, 3,2 satır, daire resimler).
+struct OkuMetniBicimi: Equatable {
+    /// Resimli sözcüğün üstündeki resim.
+    enum Resim: Equatable {
+        /// Daire; `halka` > 0 ise sözcüğün renginde halka, 0 ise 1 pt kâğıt halkası.
+        case daire(halka: CGFloat = 0)
+        /// Köşeli (pul, fotoğraf); `kenar`: sözcüğün renginde çerçeve.
+        case kare(kenar: CGFloat = 2, kose: CGFloat = 0)
+        /// Resim satırda durmaz. Tema resimleri başka yere koyabilir (`okuSozcukKonumlari`); fareyle açılan baloncuk
+        /// yine çalışır.
+        case yok
+
+        var cerceve: CGFloat {
+            switch self {
+            case .daire(let h): h
+            case .kare(let k, _): k
+            case .yok: 0
+            }
+        }
+
+        var sekil: ResimSekli {
+            switch self {
+            case .daire, .yok: .daire
+            case .kare(_, let kose): .kose(kose)
+            }
+        }
+    }
+
+    /// Kartı yanda açık olan sözcük. Verilmezse sözcüğün renginde açık zemin.
+    struct Secili: Equatable {
+        var zemin: Color
+        var yazi: Color? = nil
+        var kose: CGFloat = 6
+        /// Zeminin sözcüğün iki yanına taşması (satırı kaydırmaz).
+        var pay: CGFloat = 3
+    }
+
+    /// Yazı boyu, okurun seçtiği boyutun (varsayılan 23) katı: 50 pt için `50 / 23`.
+    var katsayi: CGFloat = 1
+    /// Satır yüksekliği, yazının katı; nil: 3,2 (çerçeveli resim sığmazsa daha fazla). Resimli biçimde küçük verilirse
+    /// resimler üst satıra değer.
+    var satirKati: CGFloat? = nil
+    var paragrafKati: CGFloat = 0.35
+    /// Satırın en çok genişliği (pt).
+    var enGenis: CGFloat = 660
+    /// Satırlar ortalanır.
+    var ortala = false
+    var agirlik: CGFloat = 400
+    /// Harf aralığı (em).
+    var harfAraligi: CGFloat = 0
+    /// Yazı rengi; nil: `Tema.Renk.murekkep`.
+    var renk: Color? = nil
+    var resim: Resim = .daire()
+    /// Resimli sözcüğün altında kendi renginde çizgi (kalınlık); nil: yok.
+    var altCizgi: CGFloat? = nil
+    var secili: Secili? = nil
+
+    @MainActor
+    func olcu(_ yaziBoyutu: CGFloat) -> OkumaOlculeri {
+        let yazi = (yaziBoyutu * katsayi * 2).rounded() / 2
+        return Tema.okumaOlculeri(yazi, agirlik: agirlik, satir: satirKati.map { (yazi * $0).rounded() },
+                                  cerceve: resim.cerceve, paragrafKati: paragrafKati)
+    }
+}
+
+// MARK: - Sözcük konumları
+
+/// Resimli sözcüklerin sınırları (belirteç sırası → yer).
+struct OkuSozcukCapalari: PreferenceKey {
+    static var defaultValue: [Int: Anchor<CGRect>] { [:] }
+    static func reduce(value: inout [Int: Anchor<CGRect>], nextValue: () -> [Int: Anchor<CGRect>]) {
+        value.merge(nextValue()) { ilk, _ in ilk }
+    }
+}
+
+extension View {
+    /// İçindeki `OkuMetni`nin resimli sözcüklerinin yerleri, bu görünümün koordinatlarında (sol üst köşe 0, 0): kenar
+    /// resimleri sözcüğünün satırına hizalanır. `ustune` görünümün üstüne çizilir. Kaydırılan içerikte `OkuKaydirma`nın
+    /// içine konur: konumlar içerikle birlikte kayar.
+    func okuSozcukKonumlari<Ust: View>(@ViewBuilder ustune: @escaping ([Int: CGRect], CGSize) -> Ust) -> some View {
+        overlayPreferenceValue(OkuSozcukCapalari.self) { capalar in
+            GeometryReader { g in
+                ustune(capalar.mapValues { g[$0] }, g.size)
+            }
+        }
+    }
+}
+
+// MARK: - Metin
+
+/// Sayfanın metni: tıklanan sözcükler, üstlerindeki resimler, okunan sözcük, cümle vurgusu, fare baloncuğu, sağ tık
+/// menüsü ve VoiceOver. Bütün davranış buradadır; tema yalnız `bicim` verir ve metni yerleştirir.
+///
+/// `parcalar` verilirse sayfanın yalnız o kısmı çizilir (`OkuBaglami.dilim`); verilmezse bütün sayfa (0. sayfada başlık
+/// paragrafı hariç). Genişliği alanına uyar, `bicim.enGenis`i aşmaz. Sayfa değişince `o.gecis` ile değişir.
+struct OkuMetni: View {
+    let o: OkuBaglami
+    var bicim = OkuMetniBicimi()
+    var parcalar: [OkumaParcasi]? = nil
+    @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
+
+    init(_ o: OkuBaglami, bicim: OkuMetniBicimi = OkuMetniBicimi(), parcalar: [OkumaParcasi]? = nil) {
+        self.o = o
+        self.bicim = bicim
+        self.parcalar = parcalar
+    }
+
+    var body: some View {
+        let kolay = o.model.gosterilenKolay != nil
+        ZStack {
+            // Asıl ↔ Kolay: 0,2 sn çapraz solma; "Hareketi azalt"ta anında.
+            ZStack(alignment: .topLeading) {
+                OkuAkisi(o: o, bicim: bicim, parcalar: parcalar)
+                    .id(kolay)
+                    .transition(.opacity)
+            }
+            .animation(hareketiAzalt ? nil : .easeInOut(duration: 0.2), value: kolay)
+            .opacity(o.model.metinGizli ? 0 : 1)
+            .id(o.sayfa)
+            .transition(o.gecis)
+        }
+        .frame(maxWidth: bicim.enGenis)
+        .kartBulaniklastir()
+    }
+}
+
+/// Sayfanın akışı: sözcükler ve üstlerindeki resimler (İngilizce yerel ayarla).
+private struct OkuAkisi: View {
+    let o: OkuBaglami
+    let bicim: OkuMetniBicimi
+    let parcalar: [OkumaParcasi]?
+    @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
+
+    /// Çizilen parçalar, akış öğeleri ve VoiceOver etiketleri.
+    private struct Icerik {
+        let parcalar: [OkumaParcasi]
+        let ogeler: [AkisOgesi]
+        let etiketler: [Int: String]
+    }
+
+    private struct ResimliOge {
+        let oge: Int
+        let parca: OkumaParcasi
+        let boyut: CGFloat
+    }
+
+    private var icerik: Icerik {
+        guard let parcalar else {
+            return Icerik(parcalar: o.icerik.parcalar, ogeler: o.icerik.ogeler, etiketler: o.icerik.etiketler)
+        }
+        let ogeler = akisOgeleri(parcalar)
+        return Icerik(parcalar: parcalar, ogeler: ogeler, etiketler: erisimEtiketleri(ogeler))
+    }
+
+    var body: some View {
+        let ic = icerik
+        let olcu = bicim.olcu(o.yaziBoyutu)
+        let bosluk = Tema.okumaOlcusu(olcu.yazi, agirlik: bicim.agirlik).bosluk + bicim.harfAraligi * olcu.yazi
+        let model = o.model
+        // Açık çeviri: baloncuğun çapalandığı sözcük ve cümle vurgusunu taşıyan öğeler. Yalnız açıldığı metinde
+        // (aynı kimlik) geçerlidir: gösterilen sürüm değişince aynı karede görünmez olur, sonra kapanır.
+        let ceviri = o.durum.acikCeviri.flatMap { $0.kaynak == o.icerik.kimlik ? $0 : nil }
+        let vurguOgeleri = model.vurguAraligi.flatMap { v in
+            v.kaynak == o.icerik.kimlik ? cumleVurgusu(ic.ogeler, parcalar: ic.parcalar, aralik: v.aralik) : nil
+        } ?? []
+        let secili = o.kartYanda ? o.seciliParca?.id : nil
+        let resimliler: [ResimliOge] = bicim.resim == .yok ? [] : ic.ogeler.indices.compactMap { i in
+            guard let p = ic.ogeler[i].parca, ic.parcalar.indices.contains(p),
+                  let b = SozcukGorunumu.resimBoyutu(ic.parcalar[p], olcu) else { return nil }
+            return ResimliOge(oge: i, parca: ic.parcalar[p], boyut: b)
+        }
+
+        AkisDuzeni(olcu: olcu, ortala: bicim.ortala) {
+            ForEach(Array(ic.ogeler.enumerated()), id: \.offset) { i, oge in
+                ogeGorunumu(i, oge, ic, olcu: olcu, bosluk: bosluk, ceviriSozcugu: ceviri?.parca,
+                            cumlede: vurguOgeleri.contains(i), secili: secili)
+                    .akisTuru(oge.tur)
+            }
+            // Resimler akıştan sonra: düzen onları sözcüklerin üstüne koyar, kelimeleri itmez.
+            ForEach(resimliler, id: \.parca.id) { r in
+                SozcukResmi(parca: r.parca, bicim: bicim.resim, fare: model.fare, tikla: { o.kartAc(r.parca) })
+                    .akisResmi(oge: r.oge, boyut: r.boyut)
+                    .transition(hareketiAzalt ? .opacity
+                                : .scale(scale: 0.6, anchor: .bottom).combined(with: .opacity))
+            }
+        }
+        // Açık çevirinin cümlesi: sözcük ve noktalamaların arkasında tek katmanlı %8 vurgu.
+        .backgroundPreferenceValue(CumleVurgusuCapalari.self) { CumleVurgusu(capalar: $0, gorunur: model.vurguGorunur) }
+        // Durum değişince (ör. bakılan kelime yeniden büyür) resim boyutu yay ile değişir; sözcükler
+        // yerinde kalır. "Hareketi azalt"ta solma.
+        .animation(Tema.Hareket.uygun(hareketiAzalt), value: o.durum.ogrenmeSurumu)
+        .environment(\.locale, ingilizceYerel)
+        .environment(\.okumaOlculeri, olcu)
+    }
+
+    @ViewBuilder
+    private func ogeGorunumu(_ sira: Int, _ oge: AkisOgesi, _ ic: Icerik, olcu: OkumaOlculeri, bosluk: CGFloat,
+                             ceviriSozcugu: Int?, cumlede: Bool, secili: Int?) -> some View {
+        switch oge.tur {
+        case .sozcuk:
+            if let i = oge.parca, ic.parcalar.indices.contains(i) {
+                let parca = ic.parcalar[i]
+                let belirtecler = o.belirtecler, model = o.model, durum = o.durum
+                SozcukGorunumu(parca: parca, olcu: olcu, bicim: bicim, etiket: ic.etiketler[sira] ?? parca.metin,
+                               etkin: model.ustunde == parca.id, baloncukAcik: model.baloncuk == parca.id,
+                               okunuyor: o.okunan == parca.id, secili: secili == parca.id, fare: model.fare,
+                               tikla: { o.kartAc(parca) },
+                               ceviriCapasi: ceviriSozcugu == parca.id, cumlede: cumlede,
+                               menu: durum.kartKipselAcik ? nil : SozcukMenusu(
+                                   cevir: { model.cumleyiCevir(parca, belirtecler: belirtecler) },
+                                   dinle: { durum.buradanDinle(parca: parca.id, belirtecler: belirtecler) }))
+                    .anchorPreference(key: OkuSozcukCapalari.self, value: .bounds) {
+                        parca.resim == nil ? [:] : [parca.id: $0]
+                    }
+            } else {
+                // Her öğe tam bir alt görünüm olmalı (düzen öğe sırasına göre resim bağlar).
+                Color.clear.frame(width: 0, height: 0)
+            }
+        case .noktalama:
+            Text(oge.metin)
+                .font(Tema.Yazi.okuma(olcu.yazi, agirlik: bicim.agirlik))
+                .tracking(bicim.harfAraligi * olcu.yazi)
+                .foregroundStyle(bicim.renk ?? Tema.Renk.murekkep)
+                .lineLimit(1)
+                .fixedSize()
+                .anchorPreference(key: CumleVurgusuCapalari.self, value: .bounds) { cumlede ? [$0] : [] }
+                .accessibilityHidden(true)
+        case .bosluk, .yapisikBosluk:
+            Color.clear.frame(width: bosluk, height: 1).accessibilityHidden(true)
+        case .paragraf:
+            Color.clear.frame(width: 0, height: 0).accessibilityHidden(true)
+        }
+    }
+}
+
+// MARK: - Kaydırma
+
+/// Sayfayı kaydıran görünüm: görülen kısmı ziyarete bildirir ("geçti" sinyali), altta devamı varsa yumuşak solma gösterir,
+/// okunan sözcüğü görünür alanda tutar, kipsel kartta bulanıklaşır ve sayfa değişince baştan başlar. Kaydırma çubuğu yer
+/// kaplamaz (tekerlek, iz dörtgeni ve klavyeyle).
+struct OkuKaydirma<Icerik: View>: View {
+    let o: OkuBaglami
+    /// Alttaki solmanın yüksekliği.
+    var solma: CGFloat = 64
+    @ViewBuilder let icerik: Icerik
+
+    init(_ o: OkuBaglami, solma: CGFloat = 64, @ViewBuilder icerik: () -> Icerik) {
+        self.o = o
+        self.solma = solma
+        self.icerik = icerik()
+    }
+
+    var body: some View {
+        ZStack {
+            Govde(o: o, solma: solma, icerik: icerik)
+                .id(o.sayfa)
+                .transition(o.gecis)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private struct Govde: View {
+        let o: OkuBaglami
+        let solma: CGFloat
+        let icerik: Icerik
+        /// Kaydırılabilir içeriğin altında görünmeyen kısım var: altta yumuşak solma ipucu.
+        @State private var asagidaVar = false
+        /// Otomatik kaydırma için en son denetlenen okunan sözcük (her sözcük bir kez denetlenir).
+        @State private var kaydirmaDenetlenen: Int? = nil
+        @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
+
+        var body: some View {
+            let ziyaret = o.model.ziyaret
+            let okunan = o.okunan
+            ScrollViewReader { kaydirma in
+                ScrollView {
+                    icerik
+                        // Kipsel kart: bulanıklık kaydırma görünümünün içinde (dışarıdan `.blur` ulaşmaz).
+                        .kartBulaniklastir()
+                        .frame(maxWidth: .infinity)
+                        // Kaydırılmadan görünen kısım için içerik yüksekliği (kaydırmasız sayfa tamamen görülür).
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { ziyaret.icerikDegisti($0) }
+                }
+                .scrollIndicators(.never)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { ziyaret.kapDegisti($0) }
+                // Ziyaret boyunca görülen en alt nokta: (kaydırma + görünür yükseklik) / içerik yüksekliği.
+                .onScrollGeometryChange(for: Double.self) { g in
+                    guard g.contentSize.height > 0 else { return 0 }
+                    let oran = Double((g.contentOffset.y + g.containerSize.height) / g.contentSize.height)
+                    return (oran * 100).rounded() / 100
+                } action: { _, oran in
+                    ziyaret.goruldu(oran)
+                }
+                // "Aşağıda devamı var": görünür alanın altında içerik kaldıkça altta yumuşak solma.
+                .onScrollGeometryChange(for: Bool.self) { g in
+                    g.visibleRect.maxY < g.contentSize.height - 2
+                } action: { _, yeni in
+                    withAnimation(Tema.Hareket.solma) { asagidaVar = yeni }
+                }
+                .mask {
+                    VStack(spacing: 0) {
+                        Rectangle()
+                        LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
+                            .frame(height: asagidaVar ? solma : 0)
+                    }
+                }
+                // Otomatik kaydırma: okunan sözcük görünür alanın alt 80 pt'sine girince sayfa onu üçte bir
+                // yüksekliğe getirir (yay; "Hareketi azalt"ta animasyonsuz).
+                .overlayPreferenceValue(OkunanCapasi.self) { capa in
+                    GeometryReader { g in
+                        let alt = capa.map { g[$0].maxY }
+                        // Çapa yerleşimden sonra yeni sözcüğe geçer: denetim çapanın konumu değişince yapılır,
+                        // her sözcük için bir kez (elle kaydırma okunan sözcüğü geri çekmez).
+                        Color.clear
+                            .onChange(of: alt) { _, yeniAlt in
+                                guard let okunan, okunan != kaydirmaDenetlenen, let yeniAlt else { return }
+                                kaydirmaDenetlenen = okunan
+                                guard yeniAlt > g.size.height - 80 else { return }
+                                withAnimation(hareketiAzalt ? nil : Tema.Hareket.yay) {
+                                    kaydirma.scrollTo(OkunanCapasi.kimlik, anchor: UnitPoint(x: 0.5, y: 0.35))
+                                }
+                            }
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Baloncuk
+
+/// Açık baloncuk: sözcüğün resminin üstünde; araç çubuğuna değecekse sözcüğün altında. Tıklamayı
+/// ve fareyi almaz (odak çalmaz), fare ayrılınca kapanır.
+struct BaloncukKatmani: View {
+    let capa: BaloncukCapasi.Deger?
+    let baloncuk: Int?
+    let parcalar: [OkumaParcasi]
+    /// Baloncuğun üst kenarının inemeyeceği yer (araç çubuğunun altı).
+    let ustSinir: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
+
+    var body: some View {
+        GeometryReader { g in
+            if let capa, let id = baloncuk, capa.parca == id, let parca = parcalar.first(where: { $0.id == id }),
+               parca.resim != nil {
+                let r = g[capa.capa]
+                let gen = BaloncukGorunumu.genislik
+                let x = min(max(r.midX, gen / 2 + 12), g.size.width - gen / 2 - 12)
+                let alt = r.minY - capa.resimPayi - 8
+                let ustte = alt - BaloncukGorunumu.tahminiYukseklik >= ustSinir
+                BaloncukGorunumu(parca: parca)
+                    .onAppear {
+                        if Baslatma.simdiki.ekranModu {
+                            FileHandle.standardError.write(Data("ekran: baloncuk çizildi \(id)\n".utf8))
+                        }
+                    }
+                    .fixedSize()
+                    .frame(width: g.size.width, height: ustte ? max(alt, 0) : nil,
+                           alignment: ustte ? .bottom : .top)
+                    .offset(x: x - g.size.width / 2, y: ustte ? 0 : r.maxY + 10)
+                    .transition(hareketiAzalt ? .opacity
+                                : .scale(scale: 0.92, anchor: ustte ? .bottom : .top).combined(with: .opacity))
+                    .id(id)
+            }
+        }
+        .allowsHitTesting(false)
+        .animation(hareketiAzalt ? Tema.Hareket.solma : .spring(response: 0.3, dampingFraction: 0.82),
+                   value: baloncuk)
+    }
+}
+#endif

@@ -1,6 +1,7 @@
 #if os(macOS)
 import CoreGraphics
 import Foundation
+import SwiftUI
 import Testing
 import InkpotCore
 @testable import Inkpot
@@ -135,6 +136,89 @@ import InkpotCore
         let b = Baslatma(argumanlar: ["Inkpot", "--ekran", "ayarlar", "--cikti", "/tmp/a.png", "--ayar-bolumu", "gorunum"])
         #expect(b.ayarSekmesi == .gorunum)
         #expect(AyarlarGorunumu.sekmeler == AyarBolumu.allCases)
+    }
+}
+
+@Suite struct KartKonumuTests {
+    /// Uygulama durumu geçici klasörde, ekran modunda (ağ, ayar ve anahtar yok).
+    @MainActor private func durum() throws -> (UygulamaDurumu, URL) {
+        let kok = FileManager.default.temporaryDirectory.appendingPathComponent("inkpot-kart-\(UUID().uuidString)")
+        return (try UygulamaDurumu(kok: kok, ekranModu: true), kok)
+    }
+
+    /// Yandaki kart okuyucuyu kapatmaz; kipsel kart kapatır.
+    @Test @MainActor func yandakiKartKipselDegil() throws {
+        let (d, kok) = try durum()
+        defer { try? FileManager.default.removeItem(at: kok) }
+        #expect(!d.kartKipselAcik)
+        d.acikKart = KelimeAnahtari(lemma: "bicycle", anlamNo: 0)
+        #expect(d.kartKipselAcik)
+        d.kartYanda = true
+        #expect(!d.kartKipselAcik)
+        d.kartYanda = false
+        #expect(d.kartKipselAcik)
+    }
+
+    /// Oku kapanınca kart da kapanır; aynı metin yeniden kurulursa (tema değişti) kart kalır.
+    @Test @MainActor func okudanCikincaKartKapanir() throws {
+        let (d, kok) = try durum()
+        defer { try? FileManager.default.removeItem(at: kok) }
+        let metin = UUID()
+        d.bolum = .oku(metin)
+        d.kartYanda = true
+        d.acikKart = KelimeAnahtari(lemma: "bicycle", anlamNo: 0)
+        d.okudanCikildi(metin)
+        #expect(d.acikKart != nil)
+        #expect(d.kartYanda)
+        d.bolum = .kitaplik
+        d.okudanCikildi(metin)
+        #expect(d.acikKart == nil)
+        #expect(!d.kartYanda)
+    }
+}
+
+@Suite struct TemaYerlesimTests {
+    @Test func artikelSeseGore() {
+        #expect(KartMantigi.artikel(lemma: "bicycle", halka: .sayilabilir, okunus: "/ˈbaɪsɪkl/") == "a")
+        #expect(KartMantigi.artikel(lemma: "apple", halka: .sayilabilir, okunus: nil) == "an")
+        #expect(KartMantigi.artikel(lemma: "hour", halka: .sayilabilir, okunus: "/ˈaʊə/") == "an")
+        #expect(KartMantigi.artikel(lemma: "university", halka: .sayilabilir, okunus: "/ˌjuːnɪˈvɜːsəti/") == "a")
+        #expect(KartMantigi.artikel(lemma: "bread", halka: .sayilamaz, okunus: nil) == "some")
+        #expect(KartMantigi.artikel(lemma: "coffee", halka: .ikili, okunus: nil) == nil)
+        #expect(KartMantigi.artikel(lemma: "go", halka: .duzensiz, okunus: nil) == nil)
+    }
+
+    /// Ortalanan metin (Sahne): her satır kendi genişliğine göre kayar; taşan satır sola yaslı kalır.
+    @Test func satirlarOrtalanir() {
+        let y = akisYerlestir(genislikler: [100, 10, 100, 10, 60], turler: [.sozcuk, .bosluk, .sozcuk, .bosluk, .sozcuk],
+                              enGenis: 220, satirYuksekligi: 50, paragrafAraligi: 0)
+        #expect(y.satirUstleri.count == 2)
+        #expect(y.satirGenislikleri == [210, 60])
+        #expect(y.ortaKayma(satir: 0, alan: 220) == 5)
+        #expect(y.ortaKayma(satir: 1, alan: 220) == 80)
+        #expect(y.ortaKayma(satir: 0, alan: 100) == 0)
+        #expect(y.ortaKayma(satir: 7, alan: 220) == 0)
+    }
+
+    /// Yüksek kutulu yazılarda ve çerçeveli resimlerde satır, en büyük resim üst satırın harflerine değmeyecek kadar
+    /// açılır; satır verilmişse ona uyulur.
+    @Test func satirResmeYerAcar() {
+        #expect(OkumaOlculeri(yazi: 23).satirYuksekligi == 74)
+        let yuksek = OkumaOlculeri(yazi: 23, kutu: 34, cerceve: 3)
+        #expect(yuksek.satirYuksekligi == 86)
+        #expect(yuksek.ustSatiraPay(resim: 44 + 6) >= 2)
+        #expect(OkumaOlculeri(yazi: 25, satir: 44, cerceve: 3).satirYuksekligi == 44)
+    }
+
+    /// Beş temanın her birinin kabuğu gece sahnesine yer bırakır.
+    @Test @MainActor func gecePayiPencereyiAsmaz() {
+        for b in [CGSize(width: 900, height: 600), CGSize(width: 1440, height: 900)] {
+            for p in [AksamDuzen<EmptyView>.gecePayi(b), PulDuzen<EmptyView>.gecePayi(b), KitapDuzen<EmptyView>.gecePayi(b),
+                      AfisDuzen<EmptyView>.gecePayi(b), SahneDuzen<EmptyView>.gecePayi(b)] {
+                #expect(p.solu >= 0 && p.solu <= 320)
+                #expect(p.ust >= 0 && p.alt >= 0 && p.ust + p.alt <= 240)
+            }
+        }
     }
 }
 #endif

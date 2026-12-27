@@ -6,7 +6,7 @@ import SwiftUI
 /// Tuvaldeki cam kenar çubuğu: 236 pt, 26 pt köşe, "Inkpot" Fraunces 28, 44 pt satırlar.
 /// Kasaba ve Akşam yürüyüşünde gece camıdır (koyu görünüm, `AnaGorunum`) ve altında kasabanın toplamı durur.
 struct KenarCubugu: View {
-    @Environment(UygulamaDurumu.self) private var durum
+    let d: DuzenBaglami
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
     @Namespace private var secim
 
@@ -26,40 +26,11 @@ struct KenarCubugu: View {
                 .padding(.bottom, 14)
                 .accessibilityAddTraits(.isHeader)
 
-            KenarSatiri(baslik: "Oku", simge: "book.pages", secili: durum.bolum.okuMu, ad: secim) {
-                gec { durum.okuyaGit() }
-            }
-            KenarSatiri(baslik: "Kasaba", simge: "house", secili: durum.bolum == .kasaba, ad: secim,
-                        rozet: sonukLamba > 0 ? sonukLamba : nil,
-                        erisimEtiketi: sonukLamba > 0 ? "Kasaba, bu akşam \(sonukLamba) lamba sönük" : nil) {
-                gec { durum.bolum = .kasaba }
-            }
-            KenarSatiri(baslik: "Hikâye", simge: "square.grid.2x2", secili: durum.bolum == .hikaye, ad: secim,
-                        nokta: durum.hikayeBekliyorMu,
-                        erisimEtiketi: durum.hikayeBekliyorMu ? HikayeMetni.kenarErisim : nil) {
-                gec { durum.bolum = .hikaye }
-            }
-            KenarSatiri(baslik: "Kitaplık", simge: "books.vertical", secili: durum.bolum == .kitaplik, ad: secim) {
-                gec { durum.bolum = .kitaplik }
-            }
+            ForEach(d.satirlar) { KenarSatiri(satir: $0, ad: secim) }
 
             Spacer(minLength: 12)
 
-            if gece {
-                KasabaToplamKarti(toplam: kasabaToplami(kasaba: durum.kasaba, sehir: durum.kasabaSehir))
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
-            } else if !durum.oturumKelimeleri.isEmpty {
-                OturumKutusu(anahtarlar: durum.oturumKelimeleri, kelimeler: durum.kelimeler)
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
-            }
-
-            if durum.yuklendi && durum.ornekModu {
-                KenarOrnekNotu(kurulamadi: durum.ornekKurulamadi)
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
-            } else if durum.yuklendi && !durum.ayarlarTamam {
-                BaglantiNotu(erisimYok: durum.anahtarErisimiYok)
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
-            }
+            KenarNotlari(d: d)
         }
         .padding(.horizontal, 12)
         .padding(.top, 14)
@@ -67,23 +38,10 @@ struct KenarCubugu: View {
         .frame(width: Self.genislik)
         .frame(maxHeight: .infinity, alignment: .top)
         .camYuzey(RoundedRectangle(cornerRadius: Tema.Kose.yuzey, style: .continuous))
-        .animation(Tema.Hareket.uygun(hareketiAzalt), value: durum.ayarlarTamam)
-        .animation(Tema.Hareket.uygun(hareketiAzalt), value: durum.anahtarErisimiYok)
-        .animation(Tema.Hareket.uygun(hareketiAzalt), value: durum.oturumKelimeleri)
-        .animation(Tema.Hareket.uygun(hareketiAzalt), value: sonukLamba)
-        .animation(Tema.Hareket.uygun(hareketiAzalt), value: durum.hikayeBekliyorMu)
+        .animation(Tema.Hareket.uygun(hareketiAzalt), value: d.satir(.kasaba).rozet)
+        .animation(Tema.Hareket.uygun(hareketiAzalt), value: d.satir(.hikaye).nokta)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Bölümler")
-    }
-
-    /// Kasaba ve Akşam yürüyüşü: gece kenar çubuğu ve kasabanın toplamı.
-    private var gece: Bool { durum.bolum == .kasaba || durum.bolum == .yuruyus }
-
-    /// Bu akşamın sönük lambaları (≤ 12; birikmiş sayı değil, K6). 0'da rozet yok.
-    private var sonukLamba: Int { durum.anlik.sonukler.count }
-
-    private func gec(_ degistir: () -> Void) {
-        withAnimation(Tema.Hareket.uygun(hareketiAzalt), degistir)
     }
 }
 
@@ -91,39 +49,29 @@ struct KenarCubugu: View {
 /// Sağda isteğe bağlı amber rozet (Kasaba: bu akşamın sönük lambaları; kırmızı değil) ya da aynı yerde
 /// sayısız amber nokta (Hikâye: bekleyen hikâye). İkisi birlikte verilmez; verilirse rozet görünür.
 private struct KenarSatiri: View {
-    let baslik: String
-    let simge: String
-    let secili: Bool
+    let satir: DuzenBaglami.Satir
     let ad: Namespace.ID
-    var rozet: Int? = nil
-    /// 8 pt amber nokta (sayı değil, suçluluk değil; K7).
-    var nokta: Bool = false
-    /// Rozet ya da nokta varken VoiceOver etiketi (ör. "Kasaba, bu akşam 6 lamba sönük").
-    var erisimEtiketi: String? = nil
-    let eylem: () -> Void
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
-        Button(action: eylem) {
+        BolumDugmesi(satir) {
             HStack(spacing: 12) {
-                Image(systemName: simge)
+                Image(systemName: satir.simge)
                     .symbolRenderingMode(.hierarchical)
-                    .font(.system(size: 15, weight: secili ? .semibold : .regular))
+                    .font(.system(size: 15, weight: satir.secili ? .semibold : .regular))
                     .frame(width: 22)
-                Text(baslik)
+                Text(satir.ad)
                 Spacer(minLength: 0)
-                if let rozet {
+                if let rozet = satir.rozet {
                     AmberRozet(sayi: rozet)
                         .transition(hareketiAzalt ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
-                } else if nokta {
+                } else if satir.nokta {
                     AmberNokta()
                         .transition(hareketiAzalt ? .opacity : .scale(scale: 0.3).combined(with: .opacity))
                 }
             }
         }
-        .buttonStyle(KenarSatiriBicimi(secili: secili, ad: ad))
-        .accessibilityLabel(erisimEtiketi ?? baslik)
-        .accessibilityAddTraits(secili ? .isSelected : [])
+        .buttonStyle(KenarSatiriBicimi(secili: satir.secili, ad: ad))
     }
 }
 
@@ -131,7 +79,7 @@ private struct KenarSatiri: View {
 private let kenarAmber = Color(nsColor: NSColor(onaltilik: 0xF5BF4F))
 
 /// Tuvaldeki rozet: `#F5BF4F` zemin, mürekkep (`#23302A`, iki görünümde de) 12 pt yarı kalın sayı.
-private struct AmberRozet: View {
+struct AmberRozet: View {
     let sayi: Int
     private static let zemin = kenarAmber
     private static let yazi = Color(nsColor: NSColor(onaltilik: 0x23302A))
@@ -151,7 +99,7 @@ private struct AmberRozet: View {
 }
 
 /// Bekleyen hikâyenin noktası: 8 pt amber daire, rozetin merkezinde (22 pt'lik yerinde) durur.
-private struct AmberNokta: View {
+struct AmberNokta: View {
     var body: some View {
         Circle()
             .fill(kenarAmber)
@@ -177,7 +125,7 @@ private struct KenarSatiriGovdesi<Etiket: View>: View {
     let ad: Namespace.ID
     @State private var uzerinde = false
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
-    private let sekil = RoundedRectangle(cornerRadius: Tema.Kose.satir, style: .continuous)
+    private var sekil: RoundedRectangle { RoundedRectangle(cornerRadius: Tema.Kose.satir, style: .continuous) }
 
     var body: some View {
         etiket
@@ -206,7 +154,7 @@ private struct KenarSatiriGovdesi<Etiket: View>: View {
 
 /// Tuvaldeki kasaba kartı: kasabadaki ve uzak şehirdeki kelimelerin toplamı (Fraunces 34) ve "kelime
 /// kasabanda yaşıyor"; 18 pt köşe, beyaz %10 zemin (tuval).
-private struct KasabaToplamKarti: View {
+struct KasabaToplamKarti: View {
     let toplam: Int
 
     var body: some View {
@@ -231,7 +179,7 @@ private struct KasabaToplamKarti: View {
 
 /// "Bu oturumda N yeni ev": bu oturumda kartı açılan kelimelerin küçük resimleri (en yenisi
 /// solda, en çok beş) ve sayısı. Tuvaldeki kenar çubuğu kutusu; köşesi satırlarla eşmerkezli.
-private struct OturumKutusu: View {
+struct OturumKutusu: View {
     let anahtarlar: [KelimeAnahtari]
     let kelimeler: [KelimeAnahtari: KelimeKaydi]
 
@@ -261,7 +209,7 @@ private struct OturumKutusu: View {
 /// `--ornek`: bağlantı notunun yerinde duran, aynı biçimde ama düğmesiz kısa not. Uygulamanın ağsız
 /// bir deneme kitaplığıyla açıldığını söyler. Örnek kurulamadıysa (çizimler pakette yoksa) aynı
 /// yerde, alarm vermeden bunu söyler: kitaplığın neden boş olduğu anlaşılsın.
-private struct KenarOrnekNotu: View {
+struct KenarOrnekNotu: View {
     let kurulamadi: Bool
 
     var body: some View {
@@ -294,7 +242,7 @@ private struct KenarOrnekNotu: View {
 /// eşmerkezli (satırlarla aynı 14 pt), dolgusu yüzeyin bir tonu: ayrı bir pano gibi durmaz.
 /// Anahtar Zinciri erişimi reddedildiyse kilit simgesiyle bunu söyler. Metin iki dengeli satırdır
 /// (188 pt genişlikte son satırda tek sözcük kalmasın diye satır sonu elle verilir).
-private struct BaglantiNotu: View {
+struct BaglantiNotu: View {
     let erisimYok: Bool
 
     var body: some View {

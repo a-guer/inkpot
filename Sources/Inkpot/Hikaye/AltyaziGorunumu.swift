@@ -24,11 +24,11 @@ struct AltyaziGorunumu: View {
     /// Tuvaldeki `padding-top: 4px`: ilk satırın resmi karenin alt kenarına değmez.
     static let ustBosluk: CGFloat = 4
 
-    static func olcu(kutu: CGFloat) -> OkumaOlculeri { OkumaOlculeri(yazi: yazi, kutu: kutu, satir: satir) }
+    static var olcu: OkumaOlculeri { Tema.okumaOlculeri(yazi, satir: satir) }
 
     var body: some View {
         let o = Tema.okumaOlcusu(Self.yazi)
-        let olcu = Self.olcu(kutu: o.kutu)
+        let olcu = Self.olcu
         let ogeler = akisOgeleri(parcalar)
         let resimliler = ogeler.indices.compactMap { i -> (oge: Int, parca: OkumaParcasi, boyut: CGFloat)? in
             guard let p = ogeler[i].parca, parcalar.indices.contains(p),
@@ -50,6 +50,7 @@ struct AltyaziGorunumu: View {
                 }
             }
             .environment(\.locale, Locale(identifier: "en"))
+            .environment(\.okumaOlculeri, olcu)
             .padding(.top, Self.ustBosluk)
 
             if turkce {

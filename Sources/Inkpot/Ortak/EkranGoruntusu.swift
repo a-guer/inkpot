@@ -43,8 +43,8 @@ enum EkranGoruntusu {
                 .filter { durum.kelimeler[$0]?.guncelCizim != nil }
             let yazi = Baslatma.simdiki.yazi ?? OkumaOlculeri.varsayilan
             let o = Tema.okumaOlcusu(yazi)
-            let olcu = OkumaOlculeri(yazi: yazi, kutu: o.kutu)
-            FileHandle.standardError.write(Data(("ekran: oku yazı \(yazi) kutu \(o.kutu) boşluk \(o.bosluk) "
+            let olcu = Tema.okumaOlculeri(yazi)
+            FileHandle.standardError.write(Data(("ekran: oku yazı \(yazi) kutu \(o.kutu) pay \(o.ustBosluk)/\(o.altBosluk) boşluk \(o.bosluk) "
                 + "satır \(olcu.satirYuksekligi) resim \(olcu.resim()) üst satıra pay \(olcu.ustSatiraPay(resim: olcu.resim()))\n").utf8))
         }
         if bolum.kolayMetinMi {
@@ -93,7 +93,7 @@ enum EkranGoruntusu {
             durum.bolum = .hikaye
             if let z = Baslatma.simdiki.hikayeZorlamasi { durum.hikayeZorla(z) } else { durum.hikayeEkranGunlugu() }
             // Altyazı ölçüsü (tuvalde 48 pt satır, 28 pt resim): resim üst satırın yazısına değmez (pay ≥ 0).
-            let ao = AltyaziGorunumu.olcu(kutu: Tema.okumaOlcusu(AltyaziGorunumu.yazi).kutu)
+            let ao = AltyaziGorunumu.olcu
             let ar = ao.resim(ResimDestegi.hikaye.boyut)
             FileHandle.standardError.write(Data(("ekran: hikâye altyazı satır \(ao.satirYuksekligi) kutu \(ao.kutu) "
                 + "resim \(ar) üst satıra pay \(ao.ustSatiraPay(resim: ar))\n").utf8))

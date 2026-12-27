@@ -33,9 +33,11 @@ extension View {
 ///   tipinde olduğundan taban çizgileri hizalıdır.
 /// - Kelime konumları resimlerden bağımsızdır: çözüm gelince ya da bir çizim bitince hiçbir
 ///   sözcük kaymaz. Çakışan komşu resimler kıpırdar, gerekirse küçülür ya da gizlenir.
+/// - `ortala`: her satır kendi genişliğince ortalanır (Sahne'nin tek cümlesi).
 /// - Alt görünümler: önce akış öğeleri (sırayla), sonra `akisResmi` ile işaretli resimler.
 struct AkisDuzeni: Layout {
     let olcu: OkumaOlculeri
+    var ortala = false
 
     struct Onbellek {
         /// Akış öğelerinin alt görünüm sıraları (resimler hariç).
@@ -98,6 +100,7 @@ struct AkisDuzeni: Layout {
         let y = yer.akis
         let L = olcu.satirYuksekligi
         func satirUstu(_ s: Int) -> CGFloat { y.satirUstleri.indices.contains(s) ? y.satirUstleri[s] : 0 }
+        func sol(_ s: Int) -> CGFloat { bounds.minX + (ortala ? y.ortaKayma(satir: s, alan: bounds.width) : 0) }
 
         for (i, altSira) in cache.akisAltlari.enumerated() {
             let alt = subviews[altSira]
@@ -109,7 +112,7 @@ struct AkisDuzeni: Layout {
                 continue
             }
             let ust = bounds.minY + satirUstu(k.satir) + (L - boyut.height) / 2
-            alt.place(at: CGPoint(x: bounds.minX + k.x, y: ust), anchor: .topLeading, proposal: ProposedViewSize(boyut))
+            alt.place(at: CGPoint(x: sol(k.satir) + k.x, y: ust), anchor: .topLeading, proposal: ProposedViewSize(boyut))
         }
 
         // Resim: alt kenarı sözcüğün yazı kutusunun üstünde (`resimAltKenari`), sözcüğe ortalı + kayma.
@@ -117,12 +120,12 @@ struct AkisDuzeni: Layout {
             let alt = subviews[altSira]
             let k = y.konumlar[oge]
             guard let r = yer.resimler[oge], r.gorunur, k.gorunur else {
-                alt.place(at: CGPoint(x: bounds.minX + k.x, y: bounds.minY + satirUstu(k.satir)), anchor: .bottom,
+                alt.place(at: CGPoint(x: sol(k.satir) + k.x, y: bounds.minY + satirUstu(k.satir)), anchor: .bottom,
                           proposal: ProposedViewSize(width: 0, height: 0))
                 continue
             }
             let kutuUstu = bounds.minY + satirUstu(k.satir) + (L - cache.yukseklikler[oge]) / 2
-            let merkez = bounds.minX + k.x + cache.genislikler[oge] / 2 + r.kayma
+            let merkez = sol(k.satir) + k.x + cache.genislikler[oge] / 2 + r.kayma
             alt.place(at: CGPoint(x: merkez, y: kutuUstu + olcu.resimAltKenari), anchor: .bottom,
                       proposal: ProposedViewSize(width: r.boyut, height: r.boyut))
         }
