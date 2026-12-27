@@ -502,13 +502,15 @@ private let bozukOlculer: [CGSize] = [
         #expect(yakin(kucuk.baslikPuntosu, 23) && yakin(kucuk.resim, 206, 2, 190, 190, 6))
     }
 
-    /// Archivo'nun 1 puntodaki sözcük enleri; kutunun başlık yeri 348 pt.
+    /// Archivo'nun 1 puntodaki sözcük enleri (dev yazı, başlığın harf aralığı); kutunun başlık yeri 348 pt.
     @Test func baslikSatirlariTaslaktaki() {
         func bol(_ enler: [CGFloat], _ punto: CGFloat, _ satir: Int) -> [Range<Int>]? {
             afisBasligi(sozcukEnleri: enler, boslukEni: 0.262, genislik: 347 / punto, enCokSatir: satir)?.satirlar
         }
-        // New bridge / makes the way / to school safer: "safer" son satırda tek kalmaz.
-        #expect(bol([2.81, 3.754, 4.079, 1.986, 2.537, 1.248, 4, 3.143], 33, 3) == [0..<2, 2..<5, 5..<8])
+        // New bridge / makes the way / to school safer. Küçülen yazıda ilk satıra "makes" de sığar ve "safer" son satırda
+        // tek kalırdı: satırlar yine aynıdır.
+        let kopru: [CGFloat] = [2.81, 3.754, 4.039, 1.986, 2.532, 1.248, 4, 3.133]
+        for punto: CGFloat in [33, 31] { #expect(bol(kopru, punto, 3) == [0..<2, 2..<5, 5..<8]) }
         // Unit 3 · Simple / Equations ve Team meeting moved / to Thursday olduğu gibi.
         #expect(bol([2.463, 0.766, 0.383, 4.083, 6.038], 25, 2) == [0..<4, 4..<5])
         #expect(bol([3.495, 4.937, 4.108, 1.248, 5.653], 25, 2) == [0..<3, 3..<5])

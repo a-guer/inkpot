@@ -245,12 +245,15 @@ import InkpotCore
 }
 
 @Suite struct TemaYerlesimTests {
-    /// Afiş duvarındaki başlık taslaktaki gibi bölünür (394 pt'lik uzun kutu); sığmayan başlık olduğu gibi kalır.
+    /// Afiş duvarındaki başlık sözcük yitirmeden bölünür, son satırda tek sözcük kalmaz; sığmayan başlık olduğu gibi
+    /// kalır. Sınamada paketteki yazı tipi olmayabilir: tam satırlar gerçek enlerle `baslikSatirlariTaslaktaki`de.
     @Test @MainActor func afisBasligiDengeli() {
         let y = afisKutuIci(boyut: CGSize(width: 394, height: 560))
-        let b = AfisYazi.baslik("New bridge makes the way to school safer", punto: y.baslikPuntosu,
-                                genislik: y.baslik.width, satir: y.baslikSatiri)
-        #expect(b.metin == "New bridge\nmakes the way\nto school safer")
+        let baslik = "New bridge makes the way to school safer"
+        let b = AfisYazi.baslik(baslik, punto: y.baslikPuntosu, genislik: y.baslik.width, satir: y.baslikSatiri)
+        let satirlar = b.metin.split(separator: "\n")
+        #expect(satirlar.count == 3 && satirlar.joined(separator: " ") == baslik)
+        #expect(satirlar.last?.contains(" ") == true)
         #expect(b.punto == y.baslikPuntosu)
         let uzun = String(repeating: "Extraordinary circumstances ", count: 8)
         #expect(AfisYazi.baslik(uzun, punto: 33, genislik: 348, satir: 3).metin == uzun)
