@@ -37,6 +37,11 @@ struct OkuMetniBicimi: Equatable {
         var kose: CGFloat = 6
         /// Zeminin sözcüğün iki yanına taşması (satırı kaydırmaz).
         var pay: CGFloat = 3
+        /// Satırda sözcüğün iki yanında açılan yer: zemin komşusuna değmesin (0: satır kaymaz).
+        var yer: CGFloat = 0
+        /// Zeminin her zamanki yüksekliğine ek: üstte ve altta.
+        var ust: CGFloat = 0
+        var alt: CGFloat = 0
     }
 
     /// Yazı boyu, okurun seçtiği boyutun (varsayılan 23) katı: 50 pt için `50 / 23`.
@@ -219,6 +224,7 @@ private struct OkuAkisi: View {
                     .anchorPreference(key: OkuSozcukCapalari.self, value: .bounds) {
                         parca.resim == nil ? [:] : [parca.id: $0]
                     }
+                    .padding(.horizontal, secili == parca.id ? bicim.secili?.yer ?? 0 : 0)
             } else {
                 // Her öğe tam bir alt görünüm olmalı (düzen öğe sırasına göre resim bağlar).
                 Color.clear.frame(width: 0, height: 0)

@@ -12,18 +12,21 @@ struct SahneGetirKapsulu: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            KitaplikYapistirDugmesi(k: k)
-                .buttonStyle(SahneDugmesi(tur: .vurgu, yukseklik: 52, yatayPay: 22))
-            KitaplikDosyaDugmesi(k: k, etiket: "Dosya")
-                .buttonStyle(SahneDugmesi(tur: .duz, yatayPay: 16))
-            Button { cevir() } label: { Label("Bağlantı", systemImage: "link") }
-                .buttonStyle(SahneDugmesi(tur: baglantiAcik.wrappedValue ? .koyu : .duz, yatayPay: 16))
+            Button(action: k.yapistir) { SahneEtiket("Yapıştır ⌘V", .yapistir) }
+                .buttonStyle(SahneDugmesi(tur: .vurgu, yukseklik: 52))
+                .help("Panodaki metni Kitaplık'a ekle (⌘V)")
+                .accessibilityLabel(Text("Yapıştır"))
+            Button(action: k.dosyaSec) { SahneEtiket("Dosya", .dosya) }
+                .buttonStyle(SahneDugmesi(tur: .duz))
+                .help("Metin dosyası ya da e-kitap seç (.txt, .md, .epub); pencereye de bırakabilirsin")
+            Button { cevir() } label: { SahneEtiket("Bağlantı", .baglanti) }
+                .buttonStyle(SahneDugmesi(tur: baglantiAcik.wrappedValue ? .koyu : .duz))
                 .help("Bir web sayfasının metnini getir")
                 .accessibilityValue(Text(baglantiAcik.wrappedValue ? "açık" : "kapalı"))
         }
         .padding(7)
         .fixedSize()
-        .sahneCam(Capsule())
+        .sahneCam(Capsule(style: .circular))
     }
 
     private func cevir() {
@@ -58,7 +61,7 @@ struct SahneGetirPaneli: View {
         }
         .padding(14)
         .frame(width: 460, alignment: .leading)
-        .sahneCam(RoundedRectangle(cornerRadius: 30, style: .continuous), ton: Tema.Renk.kartCami)
+        .sahneCam(RoundedRectangle(cornerRadius: 30, style: .circular), .panel)
         .accessibilityElement(children: .contain)
         .accessibilityHint(KitaplikMetni.erisimIpucu)
     }
@@ -87,7 +90,7 @@ struct SahneBirakma: View {
                 .foregroundStyle(SahneRenk.vurguYazi)
                 .padding(.horizontal, 28)
                 .frame(height: 60)
-                .background(SahneRenk.vurgu, in: Capsule())
+                .background(SahneRenk.vurgu, in: Capsule(style: .circular))
         }
         .padding(10)
         .allowsHitTesting(false)

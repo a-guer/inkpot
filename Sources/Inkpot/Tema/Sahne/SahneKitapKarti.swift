@@ -16,7 +16,7 @@ struct SahneKitapKarti: View {
     private var ortada: Bool { kart.yakinlik > 0.5 }
 
     var body: some View {
-        let sekil = RoundedRectangle(cornerRadius: kart.kose, style: .continuous)
+        let sekil = RoundedRectangle(cornerRadius: kart.kose, style: .circular)
         KitaplikResimleri(oge, enFazla: 1) { yollar in
             ZStack {
                 SahneOrtaKitap(oge: oge, yollar: yollar, olcek: olcek, kisayol: kisayol)
@@ -33,7 +33,7 @@ struct SahneKitapKarti: View {
             .frame(width: kart.cerceve.width, height: kart.cerceve.height)
         }
         .clipShape(sekil)
-        .sahneCam(sekil, ton: ortada ? SahneRenk.ortaKart : nil)
+        .sahneCam(sekil, ortada ? .orta : .cam)
         .kitaplikMenusu(oge)
         .accessibilityElement(children: .contain)
     }
@@ -85,7 +85,7 @@ private struct SahneOrtaKitap: View {
 
     private var baslikBoyu: CGFloat {
         let n = oge.baslik.count
-        return ((n > 60 ? 26 : (n > 36 ? 30 : 36)) * olcek).rounded()
+        return ((n > 60 ? 26 : (n > 44 ? 30 : 36)) * olcek).rounded()
     }
     private var satirBoyu: CGFloat { max((17 * olcek).rounded(), 13) }
     private var dugmeBoyu: CGFloat { max((58 * olcek).rounded(), 42) }
@@ -110,7 +110,7 @@ private struct SahneOrtaKitap: View {
             Button(action: oge.ac) {
                 HStack(spacing: 10) {
                     Text(verbatim: eylem)
-                    Image(systemName: "arrow.right")
+                    SahneSimge(.sag, max((19 * olcek).rounded(), 16))
                 }
             }
             .buttonStyle(SahneDugmesi(tur: .koyu, yukseklik: dugmeBoyu, yatayPay: 34 * olcek,
@@ -157,7 +157,7 @@ private struct SahneOrtaKitap: View {
                     .lineLimit(1)
             }
         }
-        .foregroundStyle(Tema.Renk.ikincil)
+        .foregroundStyle(Tema.Renk.murekkep)
     }
 
     /// "Web bağlantısı · 1 sayfa · %90 anlıyorsun".
@@ -192,7 +192,7 @@ private struct SahneYanKitap: View {
                 bilgi
                     .sahneYazisi(max((15 * olcek).rounded(), 12), 400)
                     .monospacedDigit()
-                    .foregroundStyle(Tema.Renk.ikincil)
+                    .foregroundStyle(Tema.Renk.murekkep)
                     .lineLimit(1)
             }
             .padding(.top, 22 * olcek)
@@ -224,9 +224,7 @@ struct SahneBosKarti: View {
     var body: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
-            Image(systemName: "books.vertical")
-                .font(.system(size: 84 * olcek, weight: .light))
-                .symbolRenderingMode(.hierarchical)
+            SahneSimge(.kitaplik, (96 * olcek).rounded())
                 .foregroundStyle(Tema.Renk.murekkep)
                 .frame(width: 240 * olcek, height: 240 * olcek)
                 .background(SahneRenk.sari, in: Circle())
@@ -252,7 +250,7 @@ struct SahneBosKarti: View {
         .multilineTextAlignment(.center)
         .padding(.horizontal, 44 * olcek)
         .frame(width: boyut.width, height: boyut.height)
-        .sahneCam(RoundedRectangle(cornerRadius: 60 * olcek, style: .continuous), ton: SahneRenk.ortaKart)
+        .sahneCam(RoundedRectangle(cornerRadius: 60 * olcek, style: .circular), .orta)
         .accessibilityElement(children: .contain)
     }
 }

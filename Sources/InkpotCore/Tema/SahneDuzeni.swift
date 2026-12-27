@@ -194,7 +194,8 @@ public func sahneDuzeni(pencere: CGSize, karakter: Int, olculenYukseklik: CGFloa
     let cizgiYari = min(cizgiOrtasi - (sekmeler.maxY + 24), etiketY - 24 - cizgiOrtasi)
 
     return SahneDuzeni(
-        marka: CGRect(x: 24, y: 18, width: min(ustYan, 320), height: 56),
+        // Trafik ışıklarının sırası: sistem onları 52 pt'lik başlık şeridinde ortalar.
+        marka: CGRect(x: 24, y: 0, width: min(ustYan, 320), height: 52),
         sekmeler: sekmeler,
         sagUst: CGRect(x: w - 24 - min(ustYan, 320), y: 18, width: min(ustYan, 320), height: 56),
         halka: halka,

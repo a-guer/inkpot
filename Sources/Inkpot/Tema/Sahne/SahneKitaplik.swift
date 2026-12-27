@@ -3,8 +3,9 @@ import InkpotCore
 import SwiftUI
 
 /// Sahne temasının Kitaplık'ı: metinler yan yana büyük cam kartlardır; ortadaki açılır, yandakine tıklamak (ya da ←/→,
-/// sürükleme, alttaki liste) onu ortaya getirir. Altta metin getirme kapsülü. Çerçeveler çekirdekten (`sahneKaruseli`);
-/// kartlar `SahneKitapKarti.swift`, getirme `SahneGetirme.swift`.
+/// sürükleme, alttaki liste) onu ortaya getirir. Yeterince metin varken halka gibi döner: ortadakinin iki yanı hep
+/// doludur. Altta metin getirme kapsülü. Çerçeveler çekirdekten (`sahneKaruseli`); kartlar `SahneKitapKarti.swift`,
+/// getirme `SahneGetirme.swift`.
 struct SahneKitaplik: View {
     let k: KitaplikBaglami
     /// Ortadaki kartın sırası ve sürüklemenin yatay yolu.
@@ -18,19 +19,22 @@ struct SahneKitaplik: View {
 
     private var kimlikler: [UUID] { k.ogeler.map(\.id) }
 
-    /// İlk ortadaki kart: son metin; yoksa ikinci metin (iki yanda da kart görünsün), üçten az metinde birinci.
-    private func ilkSira(_ kimlikler: [UUID]) -> Int {
+    /// İlk ortadaki kart: son okunan metin; yoksa en yenisi (listede ilk). Az metinde halka dönmez; o zaman en yeninin solu
+    /// boş kalmasın diye ikinci metin ortadadır (üçten az metinde birinci).
+    private func ilkSira(_ kimlikler: [UUID], doner: Bool) -> Int {
         if let son = Self.sonMetin, let i = kimlikler.firstIndex(of: son) { return i }
-        return kimlikler.count > 2 ? 1 : 0
+        return !doner && kimlikler.count > 2 ? 1 : 0
     }
 
     var body: some View {
         GeometryReader { g in
-            sahne(g.size, karusel(g.size))
-        }
-        .onAppear { orta = ilkSira(kimlikler) }
-        .onChange(of: kimlikler) { eski, yeni in
-            orta = eski.isEmpty ? ilkSira(yeni) : sahneKaruselSirasi(eski: eski, yeni: yeni, orta: orta)
+            let s = karusel(g.size)
+            sahne(g.size, s)
+                .onAppear { orta = ilkSira(kimlikler, doner: s.doner) }
+                .onChange(of: kimlikler) { eski, yeni in
+                    orta = eski.isEmpty ? ilkSira(yeni, doner: s.doner)
+                        : sahneKaruselSirasi(eski: eski, yeni: yeni, orta: orta)
+                }
         }
         .onChange(of: orta) { _, yeni in
             if k.ogeler.indices.contains(yeni) { Self.sonMetin = k.ogeler[yeni].id }
@@ -41,10 +45,11 @@ struct SahneKitaplik: View {
     }
 
     private func karusel(_ pencere: CGSize) -> SahneKaruseli {
-        let durgun = sahneKaruseli(pencere: pencere, sayi: k.ogeler.count, konum: CGFloat(orta))
+        let durgun = sahneKaruseli(pencere: pencere, sayi: k.ogeler.count, konum: CGFloat(orta), halka: true)
         guard kayma != 0 else { return durgun }
-        let konum = sahneKaruselKonumu(baslangic: orta, kayma: kayma, adim: durgun.adim, sayi: k.ogeler.count)
-        return sahneKaruseli(pencere: pencere, sayi: k.ogeler.count, konum: konum)
+        let konum = sahneKaruselKonumu(baslangic: orta, kayma: kayma, adim: durgun.adim, sayi: k.ogeler.count,
+                                       doner: durgun.doner)
+        return sahneKaruseli(pencere: pencere, sayi: k.ogeler.count, konum: konum, halka: true)
     }
 
     private func sahne(_ pencere: CGSize, _ s: SahneKaruseli) -> some View {
@@ -99,15 +104,15 @@ struct SahneKitaplik: View {
             }
         }
         // Önce sürükleme: 12 pt'den az kıpırdayan basış kartın düğmesine kalır, sürüklerken metin açılmaz.
-        .highPriorityGesture(surukleme(s.adim))
+        .highPriorityGesture(surukleme(s.adim, doner: s.doner))
     }
 
-    private func surukleme(_ adim: CGFloat) -> some Gesture {
+    private func surukleme(_ adim: CGFloat, doner: Bool) -> some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { d in kayma = d.translation.width }
             .onEnded { d in
                 let hedef = sahneKaruselHedefi(baslangic: orta, kayma: d.translation.width, adim: adim,
-                                               sayi: k.ogeler.count)
+                                               sayi: k.ogeler.count, doner: doner)
                 withAnimation(Tema.Hareket.uygun(hareketiAzalt)) {
                     orta = hedef
                     kayma = 0
@@ -134,7 +139,7 @@ struct SahneKitaplik: View {
             if k.ogeler.count > 1 {
                 SahneKitapListesi(ogeler: k.ogeler, orta: orta, sec: { ortala($0) })
                     .sahneYeri(CGRect(x: 24, y: y, width: en, height: 48), .leading)
-                SahneKitapOklari(orta: orta, sayi: k.ogeler.count, kisayol: kisayolAcik, sec: { ortala($0) })
+                SahneKitapOklari(orta: orta, sayi: k.ogeler.count, doner: s.doner, kisayol: kisayolAcik, sec: { ortala($0) })
                     .sahneYeri(CGRect(x: s.eylemler.maxX + 12, y: y, width: en, height: 48), .trailing)
             }
             SahneGetirKapsulu(k: k, baglantiAcik: $baglantiAcik)
@@ -153,7 +158,7 @@ private struct SahneKitapListesi: View {
     var body: some View {
         Button { acik.toggle() } label: {
             HStack(spacing: 10) {
-                Image(systemName: "books.vertical")
+                SahneSimge(.kitaplik)
                 Text(verbatim: "\(min(orta + 1, ogeler.count)) / \(ogeler.count)").monospacedDigit()
             }
         }
@@ -203,8 +208,8 @@ private struct SahneListeSatiri: View {
             .foregroundStyle(Tema.Renk.murekkep)
             .padding(.horizontal, 12)
             .frame(height: 40)
-            .background(Tema.Renk.murekkep.opacity(secili ? 0.10 : (uzerinde ? 0.05 : 0)), in: Capsule())
-            .contentShape(Capsule())
+            .background(Tema.Renk.murekkep.opacity(secili ? 0.10 : (uzerinde ? 0.05 : 0)), in: Capsule(style: .circular))
+            .contentShape(Capsule(style: .circular))
         }
         .buttonStyle(.plain)
         .onHover { uzerinde = $0 }
@@ -216,21 +221,23 @@ private struct SahneListeSatiri: View {
 private struct SahneKitapOklari: View {
     let orta: Int
     let sayi: Int
+    /// Halka: uçlarda durmaz, başa sarar.
+    let doner: Bool
     let kisayol: Bool
     let sec: (Int) -> Void
 
     var body: some View {
         HStack(spacing: 10) {
-            ok("arrow.left", "Önceki metin (sol ok)", "Önceki metin", .leftArrow, -1)
-                .disabled(orta <= 0)
-            ok("arrow.right", "Sonraki metin (sağ ok)", "Sonraki metin", .rightArrow, 1)
-                .disabled(orta >= sayi - 1)
+            ok(.sol, "Önceki metin (sol ok)", "Önceki metin", .leftArrow, -1)
+                .disabled(!doner && orta <= 0)
+            ok(.sag, "Sonraki metin (sağ ok)", "Sonraki metin", .rightArrow, 1)
+                .disabled(!doner && orta >= sayi - 1)
         }
     }
 
-    private func ok(_ simge: String, _ ipucu: String, _ ad: String, _ tus: KeyEquivalent, _ fark: Int) -> some View {
-        Button { sec(orta + fark) } label: {
-            Image(systemName: simge).font(.system(size: 17, weight: .semibold))
+    private func ok(_ simge: SahneSimgesi, _ ipucu: String, _ ad: String, _ tus: KeyEquivalent, _ fark: Int) -> some View {
+        Button { sec(doner ? (orta + fark + sayi) % max(sayi, 1) : orta + fark) } label: {
+            SahneSimge(simge, 20)
         }
         .buttonStyle(SahneDugmesi(tur: .cam, daire: true))
         .keyboardShortcut(kisayol ? KeyboardShortcut(tus, modifiers: []) : nil)

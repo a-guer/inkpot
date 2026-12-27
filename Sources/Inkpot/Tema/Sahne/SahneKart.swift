@@ -15,7 +15,7 @@ struct SahneKart: View {
             let sekil = RoundedRectangle(cornerRadius: Tema.Kose.yuzey, style: .continuous)
             KartKaydirma(k) { SahneKartIcerigi(k: k) }
                 .clipShape(sekil)
-                .sahneCam(sekil, ton: Tema.Renk.kartCami)
+                .sahneCam(sekil, .panel)
                 .overlay(alignment: .topTrailing) {
                     KartKapatDugmesi(k: k, boyut: 34).padding(14)
                 }
@@ -96,7 +96,7 @@ private struct SahneKartYazilari: View {
             baslik
             HStack(spacing: 12) {
                 KartOkunusu(k: k, boyut: olcu.okunus)
-                KartSesDugmesi(k: k)
+                SahneSesDugmesi(k: k, boyut: 19)
                     .buttonStyle(SahneDugmesi(tur: .vurgu, yukseklik: 44, daire: true))
             }
             icerik
@@ -105,12 +105,14 @@ private struct SahneKartYazilari: View {
     }
 
     private var baslik: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        // Artikel ve boşluğu üç harf sayılır; yan panelde yazı alanı 344, kipsel kartta en az 440 pt.
+        let boy = sigan(k.lemma + (k.artikel == nil ? "" : "an "), enCok: olcu.baslik * 0.86, genislik: ortali ? 330 : 440)
+        return HStack(alignment: .firstTextBaseline, spacing: 12) {
             SahneArtikelli(lemma: k.lemma, artikel: k.artikel, halka: k.halka)
-                .sahneYazisi((olcu.baslik * 0.86).rounded(), 700, sikilik: -0.035)
+                .sahneYazisi(boy, 700, sikilik: -0.035)
                 .foregroundStyle(Tema.Renk.murekkep)
                 .lineLimit(1)
-                .minimumScaleFactor(0.45)
+                .fixedSize()
             if k.artikel == nil, k.halka != .notr {
                 HalkaIsareti(halka: k.halka, boyut: olcu.halkaIsareti)
                     .layoutPriority(1)
@@ -193,7 +195,7 @@ private struct SahneKartParcalari: View {
                     .foregroundStyle(Tema.Renk.murekkep)
                     .padding(.horizontal, 14)
                     .frame(height: 34)
-                    .background(Tema.Renk.secili, in: Capsule())
+                    .background(Tema.Renk.secili, in: Capsule(style: .circular))
                     .environment(\.locale, ingilizceYerel)
                     .help(oge.anlam ?? "")
             }
@@ -223,7 +225,7 @@ private struct SahneKartParcasi: View {
         }
         .padding(6)
         .padding(.trailing, 14)
-        .background(Tema.Renk.secili, in: Capsule())
+        .background(Tema.Renk.secili, in: Capsule(style: .circular))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(tugla.metin), \(tugla.anlam)"))
     }

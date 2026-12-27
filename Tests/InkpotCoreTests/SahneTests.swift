@@ -553,6 +553,46 @@ private func icinde(_ r: CGRect, _ p: CGSize) -> Bool {
         }
     }
 
+    /// Halka: yeterince metin varken ilk metnin solunda sonuncular durur, uçlar başa sarar.
+    @Test func halkaBasaSarar() {
+        let p = CGSize(width: 1440, height: 900)
+        let k = sahneKaruseli(pencere: p, sayi: 8, konum: 0, halka: true)
+        #expect(k.doner)
+        #expect(k.kartlar.map(\.sira) == [6, 7, 0, 1, 2])
+        #expect(k.kartlar[2].cerceve == k.merkez && k.kartlar[1].cerceve.minX == 134)
+        #expect(sahneKaruseli(pencere: p, sayi: 8, konum: 8, halka: true) == k)
+        #expect(sahneKaruseli(pencere: p, sayi: 8, konum: .nan, halka: true) == k)
+        // Az metinde ve istenmeyince dönmez.
+        #expect(!sahneKaruseli(pencere: p, sayi: 5, konum: 0, halka: true).doner)
+        #expect(sahneKaruseli(pencere: p, sayi: 6, konum: 0, halka: true).doner)
+        #expect(!sahneKaruseli(pencere: p, sayi: 0, konum: 0, halka: true).doner)
+        #expect(!sahneKaruseli(pencere: p, sayi: 8, konum: 0).doner)
+        #expect(sahneKaruselKonumu(baslangic: 0, kayma: 213, adim: 426, sayi: 8, doner: true) == 7.5)
+        #expect(sahneKaruselHedefi(baslangic: 7, kayma: -200, adim: 426, sayi: 8, doner: true) == 0)
+        #expect(sahneKaruselHedefi(baslangic: 0, kayma: 200, adim: 426, sayi: 8, doner: true) == 7)
+        #expect(sahneKaruselHedefi(baslangic: 3, kayma: .nan, adim: 426, sayi: 8, doner: true) == 3)
+    }
+
+    @Test func halkadaHicbirMetinIkiKezGorunmez() {
+        for p in pencereler {
+            for n in 1...14 {
+                for adim in 0...(4 * n) {
+                    let k = sahneKaruseli(pencere: p, sayi: n, konum: CGFloat(adim) / 4, halka: true)
+                    let siralar = k.kartlar.map(\.sira)
+                    #expect(Set(siralar).count == siralar.count, "\(p) \(n) \(adim)")
+                    #expect(siralar.allSatisfy { (0..<n).contains($0) })
+                    for (a, b) in zip(k.kartlar, k.kartlar.dropFirst()) {
+                        #expect(abs(b.cerceve.minX - a.cerceve.maxX - 20 * k.olcek) < 0.01)
+                    }
+                    // Halkada ortadakinin iki yanı da pencerenin kenarına dek doludur.
+                    if k.doner, let ilk = k.kartlar.first, let son = k.kartlar.last {
+                        #expect(ilk.cerceve.minX <= 20 * k.olcek + 0.01 && son.cerceve.maxX >= p.width - 20 * k.olcek - 0.01)
+                    }
+                }
+            }
+        }
+    }
+
     @Test func gecersizKonumSigdirilir() {
         let p = CGSize(width: 1440, height: 900)
         #expect(sahneKaruseli(pencere: p, sayi: 3, konum: .nan) == sahneKaruseli(pencere: p, sayi: 3, konum: 0))

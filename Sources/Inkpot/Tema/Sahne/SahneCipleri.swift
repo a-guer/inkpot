@@ -72,8 +72,8 @@ private struct SahneKelimeCipi: View {
             .padding(.leading, 26 * olcek)
             .padding(.trailing, 14 * olcek)
             .frame(height: 88 * olcek)
-            .contentShape(Capsule())
-            .sahneCam(Capsule())
+            .contentShape(Capsule(style: .circular))
+            .sahneCam(Capsule(style: .circular))
         }
         .buttonStyle(SahneBasma())
         .help("Kartını aç")
@@ -134,7 +134,7 @@ private struct SahneAnlamCipi: View {
         .padding(.leading, 26 * olcek)
         .padding(.trailing, 14 * olcek)
         .frame(height: 88 * olcek)
-        .sahneCam(Capsule())
+        .sahneCam(Capsule(style: .circular))
     }
 
     private var yazi: some View {
@@ -165,7 +165,7 @@ private struct SahneAnlamCipi: View {
                 .help(hata.metin(ayarlarTamam: k.ayarlarTamam))
                 .transition(.opacity)
         } else {
-            Capsule()
+            Capsule(style: .circular)
                 .fill(Tema.Renk.murekkep.opacity(0.10))
                 .frame(width: 130 * olcek, height: 18 * olcek)
                 .frame(height: 34 * olcek)
@@ -177,7 +177,7 @@ private struct SahneAnlamCipi: View {
     }
 
     private var ses: some View {
-        KartSesDugmesi(k: k, simge: 22 * olcek)
+        SahneSesDugmesi(k: k, boyut: (22 * olcek).rounded())
             .buttonStyle(SahneDugmesi(tur: .vurgu, yukseklik: 56 * olcek, daire: true))
     }
 
@@ -240,14 +240,14 @@ struct SahneParcaCipi: View {
                     .environment(\.locale, ingilizceYerel)
                 Text(verbatim: tugla.anlam)
                     .sahneYazisi(max((15 * olcek).rounded(), 12), 400)
-                    .foregroundStyle(Tema.Renk.ikincil)
+                    .foregroundStyle(Tema.Renk.murekkep)
             }
             .lineLimit(1)
             .fixedSize()
         }
         .padding(8 * olcek)
         .padding(.trailing, 16 * olcek)
-        .sahneCam(Capsule())
+        .sahneCam(Capsule(style: .circular))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(tugla.metin), \(tugla.anlam)"))
     }

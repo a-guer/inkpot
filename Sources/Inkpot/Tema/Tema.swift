@@ -23,8 +23,8 @@ enum Tema {
 
         // Kâğıt, kart, cam üstü
         static var sayfa: Color { cift(palet.sayfa) }
-        /// Saydamlığı azalt açıkken camın yerine geçen opak yüzey.
-        static var kagit: Color { sayfa }
+        /// Saydamlığı azalt açıkken camın yerine geçen opak yüzey. Sahne'de camın taslaktaki uçuk mavisi.
+        static var kagit: Color { tema == .sahne ? ikili(0xD2EEFF, palet.sayfa.koyu) : sayfa }
         static var murekkep: Color { cift(palet.murekkep) }
         static var ikincil: Color { cift(palet.ikincil) }
         static var soluk: Color { cift(palet.soluk) }
