@@ -70,8 +70,7 @@ private struct AksamYandaKart: View {
 
     private var kapat: some View {
         Button(action: k.kapat) {
-            Image(systemName: "xmark")
-                .font(.system(size: 14, weight: .semibold))
+            CizgiSimge(.kapat, 18)
         }
         .buttonStyle(AksamDaireBicimi())
         .help("Kapat (Esc)")
@@ -181,7 +180,7 @@ private struct AksamKartYazisi: View {
         HStack(alignment: .center, spacing: 12) {
             AksamKelimeYazisi(artikel: k.artikel, lemma: k.lemma, halka: k.halka, punto: punto)
                 .accessibilityAddTraits(.isHeader)
-            KartSesDugmesi(k: k, simge: 16)
+            KartSesDugmesi(k: k)
                 .buttonStyle(AksamDaireBicimi())
         }
         .frame(height: AksamKelimeYazisi.satir(punto))

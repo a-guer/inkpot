@@ -193,7 +193,7 @@ private struct AfisUstDugmeler: View {
                     .transition(.opacity)
             } else {
                 Button { o.kolayDegistir(true) } label: {
-                    Label("Kolaylaştır", systemImage: "line.3.horizontal.decrease").fixedSize()
+                    Label("Kolaylaştır", cizgi: .kolay).fixedSize()
                 }
                 .buttonStyle(sade)
                 .help("Sayfayı bildiğin kelimelerle yeniden yaz · ⌘K")
@@ -233,7 +233,7 @@ private struct AfisAltCubuk: View {
             Button { _ = o.cevir(1) } label: {
                 HStack(spacing: 9) {
                     Text("Sonraki").fixedSize()
-                    Image(systemName: "arrow.right").font(.system(size: 15, weight: .semibold))
+                    CizgiSimge(.sag)
                 }
             }
             .help("Sonraki sayfa (sağ ok)")

@@ -201,7 +201,7 @@ private struct AksamGetirme: View {
                 .buttonStyle(AksamKapsulBicimi())
             AksamBaglantiDugmesi(k: k)
             Button(action: k.dosyaSec) {
-                Label("Metin getir", systemImage: "plus")
+                Label("Metin getir", cizgi: .arti)
             }
             .buttonStyle(AksamKapsulBicimi(yuzey: .sari))
             .help("Metin dosyası ya da e-kitap seç (.txt, .md, .epub); pencereye de bırakabilirsin")
@@ -223,7 +223,7 @@ private struct AksamBaglantiDugmesi: View {
 
     var body: some View {
         Button { acik.toggle() } label: {
-            Label("Bağlantı", systemImage: "link")
+            Label("Bağlantı", cizgi: .baglanti)
         }
         .buttonStyle(AksamKapsulBicimi())
         .help("Bir web sayfasını adresinden getir")
@@ -309,8 +309,7 @@ private struct AksamBosSokak: View {
 
     private var davet: some View {
         VStack(spacing: 0) {
-            Image(systemName: "house")
-                .font(.system(size: 30, weight: .medium))
+            CizgiSimge(.kasaba, 36)
                 .foregroundStyle(AksamTon.sari)
                 .frame(width: 76, height: 76)
                 .background(AksamTon.sari.opacity(0.14), in: Circle())

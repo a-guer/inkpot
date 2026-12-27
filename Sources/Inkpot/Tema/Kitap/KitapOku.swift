@@ -342,7 +342,7 @@ private struct KitapAyak: View {
         } else {
             Button { o.kolayDegistir(true) } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: "line.3.horizontal.decrease")
+                    CizgiSimge(.kolay)
                     if !dar { Text("Kolaylaştır").fixedSize() }
                 }
             }

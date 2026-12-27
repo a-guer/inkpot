@@ -84,7 +84,7 @@ private struct AksamKolayDenetimi: View {
                     .transition(.opacity)
             } else {
                 Button { o.kolayDegistir(true) } label: {
-                    Label("Kolaylaştır", systemImage: "line.3.horizontal.decrease")
+                    Label("Kolaylaştır", cizgi: .kolay)
                 }
                 .buttonStyle(AksamKapsulBicimi())
                 .help("Sayfayı bildiğin kelimelerle yeniden yaz · ⌘K")

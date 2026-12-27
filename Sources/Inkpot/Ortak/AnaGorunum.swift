@@ -102,7 +102,8 @@ struct AnaGorunum: View {
         .environment(\.gecePayi, pay)
         .environment(\.geceSahnesi, d.gece)
         .environment(\.colorScheme, d.gece || TemaDeposu.ortak.secili.hepKoyu ? .dark : renkDuzeni)
-        .background { zemin(pay).ignoresSafeArea() }
+        // Arka plan yukarıdaki ortamı görmez: ayın yeri için kabuğun payı ayrıca verilir.
+        .background { zemin(pay).environment(\.gecePayi, pay).ignoresSafeArea() }
     }
 
     /// Pencerenin en arkası: temanın düz zemini; üstünde Kasaba'nın ya da yürüyüşün gece sahnesi (kabuğun arkası dahil,

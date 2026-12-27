@@ -108,7 +108,7 @@ private struct SahneUstSira: View {
 
     @ViewBuilder
     private func simge(_ not: SahneNotu) -> some View {
-        if let ad = not.simge { Image(systemName: ad) } else { SahneSimge(.kasaba, 16) }
+        if let ad = not.simge { Image(systemName: ad) } else { CizgiSimge(.kasaba, 16) }
     }
 
     private func notlar(_ yer: CGRect) -> some View {
@@ -206,7 +206,7 @@ private struct SahneSekmesi: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            SahneSimge(SahneSimgesi(satir.id))
+            CizgiSimge(CizgiSimgesi(satir.id))
             Text(satir.ad)
                 .font(Tema.yazi(.onest, 15, [.wght: 600]))
                 .lineLimit(1)

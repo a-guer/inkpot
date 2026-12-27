@@ -197,9 +197,9 @@ private struct AfisGetirIcerigi: View {
 
     private var pay: CGFloat { tam ? 56 : (boyut.width < 440 || boyut.height < 320 ? 24 : 34) }
     private var baslik: String { k.birakmaHedefi ? "Bırak, ekleyeyim" : "Ne okuyoruz?" }
-    /// Taslakta 52; dar kutuda başlık tek satır kalacak kadar küçülür.
+    /// Taslakta 52; dar kutuda başlık tek satıra sığacak kadar küçülür.
     private var punto: CGFloat {
-        let sigan = (boyut.width - 2 * pay) / AfisYazi.devEni("Ne okuyoruz?")
+        let sigan = (boyut.width - 2 * pay) / AfisYazi.devEni(baslik)
         return max(min(tam ? 84 : 52, sigan).rounded(.down), 24)
     }
 
@@ -209,8 +209,8 @@ private struct AfisGetirIcerigi: View {
                 .font(AfisYazi.dev(punto))
                 .tracking(AfisYazi.devAralik * punto)
                 .foregroundStyle(Tema.Renk.murekkep)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                // Satırın yeri yazı katı kadar: `minimumScaleFactor` olsa bu yüksekliğe sığmak için yazıyı küçültürdü.
+                .fixedSize()
                 .frame(height: punto)
                 .accessibilityAddTraits(.isHeader)
             durum
@@ -276,10 +276,8 @@ private struct AfisBaglantiAlani: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "link")
-                .font(.system(size: 17, weight: .semibold))
+            CizgiSimge(.baglanti, 20)
                 .foregroundStyle(Tema.Renk.murekkep)
-                .accessibilityHidden(true)
             alan
             if k.indiriliyor {
                 ProgressView()
@@ -339,7 +337,7 @@ private struct AfisBosAfis: View {
             Tema.Renk.cift(renk.zemin)
             Path(ellipseIn: CGRect(x: boyut.width * 0.22, y: -cap * 0.12, width: cap, height: cap))
                 .fill(Tema.Renk.cift(renk.daire))
-            AfisSimgesi(ad: .kitaplik, boyut: cap * 0.5)
+            CizgiSimge(.kitaplik, cap * 0.5, kalinlik: 2.2)
                 .foregroundStyle(AfisRengi.siyah)
                 .position(x: boyut.width * 0.22 + cap * 0.40, y: cap * 0.38)
             if yazili { yazi }

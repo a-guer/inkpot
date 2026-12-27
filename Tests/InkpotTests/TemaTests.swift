@@ -272,6 +272,10 @@ import InkpotCore
                       AfisDuzen<EmptyView>.gecePayi(b), SahneDuzen<EmptyView>.gecePayi(b)] {
                 #expect(p.solu >= 0 && p.solu <= 320)
                 #expect(p.ust >= 0 && p.alt >= 0 && p.ust + p.alt <= 240)
+                // Hilal Kasaba'nın çiplerine değmez.
+                let cipler = (p.ust + 22 + p.cip)...(p.ust + 62 + p.cip)
+                #expect(p.ayOrtasi + 18 < cipler.lowerBound || p.ayOrtasi - 18 > cipler.upperBound)
+                #expect(p.ayOrtasi <= 180)
             }
         }
     }

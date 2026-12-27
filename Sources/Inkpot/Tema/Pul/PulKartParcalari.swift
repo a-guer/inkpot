@@ -78,8 +78,8 @@ struct PulKelimeSatiri: View {
                 .environment(\.locale, ingilizceYerel)
                 .accessibilityLabel(Text(verbatim: erisim))
                 .accessibilityAddTraits(.isHeader)
-            KartSesDugmesi(k: k, simge: 16)
-                .buttonStyle(PulDugmeBicimi.krem(daire: true, cizim: k.okunuyor ? nil : .ses))
+            KartSesDugmesi(k: k)
+                .buttonStyle(PulDugmeBicimi.krem(daire: true))
         }
     }
 

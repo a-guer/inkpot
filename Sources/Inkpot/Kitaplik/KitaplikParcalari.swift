@@ -87,21 +87,11 @@ struct KitaplikBaglantiAlani: View {
 /// "Yapıştır ⌘V": panodaki metni (ya da tek bir web adresini) ekler. Biçimi `.buttonStyle` ile.
 struct KitaplikYapistirDugmesi: View {
     let k: KitaplikBaglami
-    var etiket = "Yapıştır"
-    var tusGorunur = true
 
     var body: some View {
-        Button(action: k.yapistir) {
-            HStack(spacing: 8) {
-                Label(etiket, systemImage: "doc.on.clipboard")
-                if tusGorunur {
-                    Text("⌘V")
-                        .opacity(0.65)
-                        .accessibilityHidden(true)
-                }
-            }
-        }
-        .help("Panodaki metni Kitaplık'a ekle (⌘V)")
+        Button(action: k.yapistir) { Label("Yapıştır ⌘V", cizgi: .yapistir) }
+            .help("Panodaki metni Kitaplık'a ekle (⌘V)")
+            .accessibilityLabel(Text("Yapıştır"))
     }
 }
 
@@ -111,7 +101,7 @@ struct KitaplikDosyaDugmesi: View {
     var etiket = "Dosya seç"
 
     var body: some View {
-        Button(action: k.dosyaSec) { Label(etiket, systemImage: "doc.badge.plus") }
+        Button(action: k.dosyaSec) { Label(etiket, cizgi: .dosya) }
             .help("Metin dosyası ya da e-kitap seç (.txt, .md, .epub); pencereye de bırakabilirsin")
     }
 }

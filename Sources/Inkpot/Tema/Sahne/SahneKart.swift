@@ -96,7 +96,7 @@ private struct SahneKartYazilari: View {
             baslik
             HStack(spacing: 12) {
                 KartOkunusu(k: k, boyut: olcu.okunus)
-                SahneSesDugmesi(k: k, boyut: 19)
+                KartSesDugmesi(k: k)
                     .buttonStyle(SahneDugmesi(tur: .vurgu, yukseklik: 44, daire: true))
             }
             icerik

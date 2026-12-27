@@ -29,16 +29,23 @@ enum AksamCamTuru {
         switch self {
         case .panel: 0.42
         case .dock: 0.60
-        case .dugme: 0.42
+        case .dugme: 0.60
         }
     }
 
-    /// Dolgunun rengi. Sistem camı arkasını grileştirir; panelde dolgu daha mavidir ki taslaktaki doygun gece kalsın,
-    /// evlerin ışığı da camdan sızsın.
-    var dolgu: Color {
+    /// Dolgunun rengi. Sistem camı arkasını grileştirip karartır; panelde üst yarı doygun gece mavisi, alt yarı arkadaki
+    /// evlerin sıcak ışığıdır, düğme de gökten açık bir mavidir (taslaktaki gibi).
+    var dolgu: Gradient {
         switch self {
-        case .panel: Tema.Renk.sabit(0x020C4C)
-        case .dock, .dugme: AksamTon.gece
+        case .panel:
+            Gradient(stops: [Gradient.Stop(color: Tema.Renk.sabit(0x020C4C), location: 0.40),
+                             Gradient.Stop(color: Tema.Renk.sabit(0x4A3E64), location: 0.58),
+                             Gradient.Stop(color: Tema.Renk.sabit(0x4A3E64), location: 0.90),
+                             Gradient.Stop(color: Tema.Renk.sabit(0x2A2C58), location: 1)])
+        case .dock:
+            Gradient(colors: [AksamTon.gece])
+        case .dugme:
+            Gradient(colors: [Tema.Renk.sabit(0x32518A)])
         }
     }
 
@@ -82,7 +89,10 @@ struct AksamCam<S: InsettableShape>: ViewModifier {
             }
         } else {
             content
-                .background { sekil.fill(tur.dolgu.opacity(tur.koyuluk)) }
+                .background {
+                    sekil.fill(LinearGradient(gradient: tur.dolgu, startPoint: .top, endPoint: .bottom))
+                        .opacity(tur.koyuluk)
+                }
                 .glassEffect(.regular, in: sekil)
         }
     }
@@ -164,6 +174,7 @@ private struct AksamKapsulGovdesi<Etiket: View>: View {
 
     private var govde: some View {
         etiket
+            .labelStyle(CizgiEtiketi())
             .font(Tema.Yazi.arayuz(b.yazi, .semibold))
             .symbolRenderingMode(.monochrome)
             .foregroundStyle(b.yuzey == .sari ? Tema.Renk.dugmeYazi : Tema.Renk.murekkep)

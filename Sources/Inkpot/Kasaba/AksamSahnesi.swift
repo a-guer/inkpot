@@ -126,6 +126,8 @@ struct YildizliGok: View {
     let duraklar: [Gradient.Stop]
     var ay: AyBicimi = .dolunay
     var yildizlar: [CGPoint] = YildizliGok.yildizYerleri
+    /// Kabuk ve çipler hilalin yerini belirler (`GecePayi.ayOrtasi`).
+    @Environment(\.gecePayi) private var pay
 
     /// Tuvaldeki on bir yıldız (1440×900 pencerede: sol 380, üst 46 ve gölge kaydırmaları), oran olarak.
     static let yildizYerleri: [CGPoint] = ([
@@ -162,7 +164,7 @@ struct YildizliGok: View {
                 }
             case .hilal:
                 GeometryReader { g in
-                    Hilal().position(x: g.size.width - Self.aySagi - 10, y: Self.ayUstu + 20)
+                    Hilal().position(x: g.size.width - Self.aySagi - 10, y: pay.ayOrtasi)
                 }
             }
         }

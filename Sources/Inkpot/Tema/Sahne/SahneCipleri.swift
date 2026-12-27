@@ -177,7 +177,7 @@ private struct SahneAnlamCipi: View {
     }
 
     private var ses: some View {
-        SahneSesDugmesi(k: k, boyut: (22 * olcek).rounded())
+        KartSesDugmesi(k: k, simge: (22 * olcek).rounded())
             .buttonStyle(SahneDugmesi(tur: .vurgu, yukseklik: 56 * olcek, daire: true))
     }
 

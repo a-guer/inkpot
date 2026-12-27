@@ -127,7 +127,7 @@ private struct SahneSirasi: View {
     var body: some View {
         VStack(spacing: 0) {
             if konum.cumle == nil {
-                SahneSimge(.oku, (cap * 0.26).rounded())
+                CizgiSimge(.oku, (cap * 0.26).rounded())
                     .foregroundStyle(Tema.Renk.soluk)
             } else {
                 Text(verbatim: "\(konum.sira + 1)")
@@ -153,7 +153,7 @@ struct SahneKartAraclari: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Button(action: o.kartKapat) {
-                SahneSimge(.kapat, 16)
+                CizgiSimge(.kapat, 16)
             }
             .buttonStyle(SahneDugmesi(tur: .cam, yukseklik: 38, daire: true))
             .help("Kartı kapat (Esc)")
@@ -378,9 +378,9 @@ private struct SahneDenetimleri: View {
         .sahneCam(Capsule(style: .circular))
     }
 
-    private func ok(_ simge: SahneSimgesi, _ ad: String, _ tus: String, _ fark: Int) -> some View {
+    private func ok(_ simge: CizgiSimgesi, _ ad: String, _ tus: String, _ fark: Int) -> some View {
         Button { git(fark) } label: {
-            SahneSimge(simge, 21)
+            CizgiSimge(simge, 21)
         }
         .buttonStyle(SahneDugmesi(tur: .duz, yukseklik: 52, daire: true))
         .help("\(ad) (\(tus))")
@@ -428,9 +428,9 @@ private struct SahneSagDugmeler: View {
         }
     }
 
-    private func etiket(_ ad: String, _ simge: SahneSimgesi) -> some View {
+    private func etiket(_ ad: String, _ simge: CizgiSimgesi) -> some View {
         HStack(spacing: 10) {
-            SahneSimge(simge)
+            CizgiSimge(simge)
             if !kisa { Text(ad) }
         }
     }

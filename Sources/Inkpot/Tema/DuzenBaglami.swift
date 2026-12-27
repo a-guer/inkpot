@@ -24,6 +24,14 @@ struct GecePayi: Equatable, Sendable {
     var cip: CGFloat = 0
     /// Kasaba'nın caddesi sonundan bu kadar adım önce biter: son tezgâhlar alttaki kartın ve dock'un üstünde kalır.
     var yolSonu: Double = 0
+
+    /// Gece göğündeki hilalin ortası (pencerenin üstünden): 94; Kasaba'nın çipleri oradaysa onların hemen altı. Yürüyüşte de
+    /// aynıdır, iki sahne arasında ay yer değiştirmez.
+    var ayOrtasi: CGFloat {
+        let ay: CGFloat = 94, yaricap: CGFloat = 23, cipBoyu: CGFloat = 40
+        let cipUstu = ust + 22 + cip
+        return cipUstu < ay + yaricap && cipUstu + cipBoyu > ay - yaricap ? cipUstu + cipBoyu + yaricap + 6 : ay
+    }
 }
 
 /// Bir temanın kabuğunu (`XDuzen(d:icerik:)`) çizmek için gereken her şey. Bölümler, rozetler ve notlar hazırdır.

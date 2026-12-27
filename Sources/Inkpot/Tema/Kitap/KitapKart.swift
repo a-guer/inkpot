@@ -221,7 +221,7 @@ private struct KitapKelimeSatiri: View {
                 KitapKelimeYazisi(artikel: k.artikel, lemma: k.lemma, halka: k.halka, punto: punto)
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
-                KartSesDugmesi(k: k, simge: 20, renk: KitapRenk.yazi(k.halka))
+                KartSesDugmesi(k: k, simge: 22, renk: KitapRenk.yazi(k.halka))
                     .buttonStyle(KitapSimgeBicimi(boyut: 44))
             }
             // Satırın yeri kart gelmeden de durur: okunuş gelince yazı kaymaz.

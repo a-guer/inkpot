@@ -118,7 +118,7 @@ private struct PulKitaplikBasi: View {
     }
 
     private var dugmeler: some View {
-        func soluk(_ cizim: PulSimgesi.Cizim) -> PulDugmeBicimi {
+        func soluk(_ cizim: CizgiSimgesi) -> PulDugmeBicimi {
             PulDugmeBicimi(zemin: Tema.Renk.zeminYazi.opacity(0.16), yazi: Tema.Renk.zeminYazi, agirlik: 560,
                            cizim: cizim)
         }
@@ -131,9 +131,8 @@ private struct PulKitaplikBasi: View {
             .buttonStyle(soluk(.baglanti))
             .help("Bir web sayfasının adresini ver")
             .accessibilityValue(Text(alanGorunur ? "açık" : "kapalı"))
-            KitaplikYapistirDugmesi(k: k, etiket: "Yapıştır ⌘V", tusGorunur: false)
+            KitaplikYapistirDugmesi(k: k)
                 .buttonStyle(PulDugmeBicimi(zemin: Tema.Renk.zeminYazi, yazi: PulRenk.murekkep, cizim: .yapistir))
-                .accessibilityLabel(Text("Yapıştır"))
         }
         .fixedSize()
     }

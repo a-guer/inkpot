@@ -265,7 +265,7 @@ private struct AfisKelimeAfisi: View {
     private func acIsareti(_ p: AfisPosterOlcusu) -> some View {
         HStack(spacing: 9) {
             if p.y.sesYazili { Text("Kartı aç").fixedSize() }
-            Image(systemName: "arrow.right").font(.system(size: 16, weight: .semibold))
+            CizgiSimge(.sag)
         }
         .font(AfisYazi.metin(15))
         .foregroundStyle(p.dugmeYazi)

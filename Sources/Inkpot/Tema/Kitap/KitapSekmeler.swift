@@ -53,8 +53,7 @@ private struct KitapSekmesiDugmesi: View {
 
     var body: some View {
         BolumDugmesi(satir) {
-            Image(systemName: simge)
-                .font(.system(size: 18, weight: .medium))
+            CizgiSimge(CizgiSimgesi(satir.id), 22)
                 .foregroundStyle(Color.white.opacity(satir.secili ? 1 : 0.88))
                 .overlay(alignment: .topTrailing) { isaret }
                 .offset(x: simgeKaymasi)
@@ -62,9 +61,6 @@ private struct KitapSekmesiDugmesi: View {
         .buttonStyle(KitapSekmeBicimi(renk: KitapRenk.sekme(satir.id, secili: satir.secili), kitapta: kitapta))
         .help(satir.ad)
     }
-
-    /// Oku'nun simgesi taslaktaki açık kitap.
-    private var simge: String { satir.id == .oku ? "book" : satir.simge }
 
     /// Kasaba'nın bu akşamki lamba sayısı ya da Hikâye'nin bekleyen noktası (VoiceOver düğmenin etiketinden okur).
     @ViewBuilder
@@ -79,13 +75,13 @@ private struct KitapSekmesiDugmesi: View {
                 .frame(height: 17)
                 .background(Capsule().fill(Color.white))
                 .fixedSize()
-                .offset(x: 11, y: -9)
+                .offset(x: 10, y: -8)
                 .transition(.opacity)
         } else if satir.nokta {
             Circle()
                 .fill(Color.white)
                 .frame(width: 8, height: 8)
-                .offset(x: 6, y: -4)
+                .offset(x: 5, y: -4)
                 .transition(.opacity)
         }
     }

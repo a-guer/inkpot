@@ -166,25 +166,12 @@ private struct KitapYeniSayfa: View {
 
     private var dugmeler: some View {
         HStack(spacing: 10) {
-            // Ortak düğmelerin işi, taslağın simgeleri ve tek renk yazısıyla.
-            Button(action: k.yapistir) { etiket("Yapıştır ⌘V", simge: "list.clipboard") }
+            KitaplikYapistirDugmesi(k: k)
                 .buttonStyle(KitapDugmesi(tur: .dolu, yatayPay: 20))
-                .help("Panodaki metni Kitaplık'a ekle (⌘V)")
-                .accessibilityLabel(Text("Yapıştır"))
-            Button(action: k.dosyaSec) { etiket("Dosya seç", simge: "doc") }
+            KitaplikDosyaDugmesi(k: k)
                 .buttonStyle(KitapDugmesi(tur: .cerceve, yatayPay: 20))
-                .help("Metin dosyası ya da e-kitap seç (.txt, .md, .epub); pencereye de bırakabilirsin")
         }
         .fixedSize()
-    }
-
-    private func etiket(_ metin: String, simge: String) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: simge)
-                .font(.system(size: 15, weight: .medium))
-                .accessibilityHidden(true)
-            Text(verbatim: metin)
-        }
     }
 }
 
@@ -215,11 +202,8 @@ private struct KitapBaglantiAlani: View {
     private var satir: some View {
         let cizgi: Color = odakta && !kapali ? Tema.Renk.sayilabilir : Tema.Renk.murekkep
         return HStack(spacing: 10) {
-            Image(systemName: "link")
-                .font(.system(size: 15, weight: .semibold))
+            CizgiSimge(.baglanti, 20)
                 .foregroundStyle(Tema.Renk.murekkep)
-                .frame(width: 20)
-                .accessibilityHidden(true)
             alan
             getir
         }

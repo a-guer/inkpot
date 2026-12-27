@@ -158,10 +158,7 @@ private struct AksamDockOgesi: View {
     var body: some View {
         BolumDugmesi(satir) {
             HStack(spacing: 10) {
-                Image(systemName: simge)
-                    .font(.system(size: 17, weight: .semibold))
-                    .symbolRenderingMode(.monochrome)
-                    .frame(width: 22)
+                CizgiSimge(CizgiSimgesi(satir.id), 20)
                     .overlay(alignment: .topTrailing) { isaret.offset(x: 9, y: -9) }
                 Text(satir.ad)
                     .lineLimit(1)
@@ -170,9 +167,6 @@ private struct AksamDockOgesi: View {
         }
         .buttonStyle(AksamDockBicimi(secili: satir.secili, alan: alan))
     }
-
-    /// Taslaktaki simgeler: açık kitap, ev, dört kare, raftaki kitaplar.
-    private var simge: String { satir.id == .oku ? "book" : satir.simge }
 
     /// Rozet ve nokta simgenin köşesinde: çubuğun genişliği değişmez.
     @ViewBuilder

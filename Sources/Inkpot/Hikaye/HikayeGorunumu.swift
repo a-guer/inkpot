@@ -457,20 +457,23 @@ private struct HikayeKelimeKarti: View {
     }
 }
 
-/// Kartın daire resmi: 64 pt bitmap istenir, hücre genişliğine ölçeklenir. VoiceOver etiketi İngilizce lemma.
+/// Kartın daire resmi: bitmap hücreden küçük istenmez (büyütülünce bulanır), hücre genişliğine küçültülür.
+/// VoiceOver etiketi İngilizce lemma.
 private struct KelimeResmi: View {
     let anahtar: KelimeAnahtari
     let yol: String?
 
-    private static let istek: CGFloat = 64
+    /// 40'ın katları: pencere boyutlanırken her noktada yeniden çizilmez.
+    private static func istek(_ en: CGFloat) -> CGFloat { max((en / 40).rounded(.up), 2) * 40 }
 
     var body: some View {
         Color.clear
             .aspectRatio(1, contentMode: .fit)
             .overlay {
                 GeometryReader { g in
-                    SVGResmi(yol, boyut: Self.istek)
-                        .scaleEffect(g.size.width / Self.istek)
+                    let istek = Self.istek(g.size.width)
+                    SVGResmi(yol, boyut: istek)
+                        .scaleEffect(g.size.width / istek)
                         .frame(width: g.size.width, height: g.size.height)
                 }
             }

@@ -157,7 +157,7 @@ private struct AfisAnlamSatiri: View {
             sol
                 .foregroundStyle(p.yazi)
                 .afisYeri(p.y.anlam, .leading)
-            KartSesDugmesi(k: k, etiket: p.y.sesYazili ? "Seslendir" : nil, simge: 16)
+            KartSesDugmesi(k: k, etiket: p.y.sesYazili ? "Seslendir" : nil, kalinlik: 2.4)
                 .buttonStyle(AfisDugme(zemin: p.dugme, yazi: p.dugmeYazi, yatayPay: 0, en: p.y.sesDugmesi.width))
                 .afisYeri(p.y.sesDugmesi)
         }

@@ -14,7 +14,7 @@ struct PulDugmeBicimi: ButtonStyle {
     var daire = false
     /// Taslaktaki çizim: dairede etiketin yerine, kapsülde `Label`in simgesi yerine (adı düğmenin VoiceOver etiketinde
     /// kalır). Verilmezse düğme kendi simgesini gösterir.
-    var cizim: PulSimgesi.Cizim? = nil
+    var cizim: CizgiSimgesi? = nil
 
     func makeBody(configuration: Configuration) -> some View {
         PulDugmeGovdesi(b: self, etiket: configuration.label, basili: configuration.isPressed)
@@ -22,7 +22,7 @@ struct PulDugmeBicimi: ButtonStyle {
 
     /// Sayfanın ve kartın üstündeki krem düğme; `vurgulu`: süren iş (okurken Dinle).
     static func krem(vurgulu: Bool = false, yukseklik: CGFloat = 44, yatayPay: CGFloat = 17,
-                     daire: Bool = false, cizim: PulSimgesi.Cizim? = nil) -> PulDugmeBicimi {
+                     daire: Bool = false, cizim: CizgiSimgesi? = nil) -> PulDugmeBicimi {
         PulDugmeBicimi(zemin: vurgulu ? Tema.Renk.dugme : PulRenk.krem,
                        yazi: vurgulu ? Tema.Renk.dugmeYazi : Tema.Renk.murekkep,
                        yukseklik: yukseklik, yatayPay: yatayPay, daire: daire, cizim: cizim)
@@ -64,7 +64,7 @@ private struct PulDugmeGovdesi<Etiket: View>: View {
     @ViewBuilder
     private var icerik: some View {
         if b.daire, let cizim = b.cizim {
-            PulSimgesi(cizim: cizim, boyut: 19)
+            CizgiSimge(cizim, 19)
         } else {
             etiket.labelStyle(PulEtiketi(cizim: b.cizim))
         }

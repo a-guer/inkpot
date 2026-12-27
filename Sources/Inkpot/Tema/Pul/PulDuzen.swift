@@ -104,18 +104,9 @@ private struct PulGezinme: View {
 private struct PulBolumEtiketi: View {
     let satir: DuzenBaglami.Satir
 
-    private var cizim: PulSimgesi.Cizim {
-        switch satir.id {
-        case .oku: .oku
-        case .kasaba: .kasaba
-        case .hikaye: .hikaye
-        case .kitaplik: .kitaplik
-        }
-    }
-
     var body: some View {
         HStack(spacing: 9) {
-            PulSimgesi(cizim: cizim)
+            CizgiSimge(CizgiSimgesi(satir.id))
             Text(satir.ad)
                 .font(PulYazi.baslik(15, 560))
                 .lineLimit(1)

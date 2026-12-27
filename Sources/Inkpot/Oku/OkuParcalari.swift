@@ -27,10 +27,9 @@ struct OkuDinleDugmesi: View {
                         .accessibilityHidden(true)
                 }
                 if yalnizSimge {
-                    Image(systemName: d.simge)
-                        .contentTransition(.opacity)
+                    simge(d.simge)
                 } else {
-                    Label(d.ad, systemImage: d.simge)
+                    Label { Text(d.ad) } icon: { simge(d.simge) }
                         .contentTransition(.opacity)
                         // Tek satır: "Duraklat" "Dura/klat" diye kırılıyordu (tas-3). Başlık kısalır, düğme kısalmaz.
                         .lineLimit(1)
@@ -43,6 +42,17 @@ struct OkuDinleDugmesi: View {
         .help("\(d.ad) · Boşluk")
         .accessibilityLabel(Text(d.ad))
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: o.dinleme)
+    }
+
+    /// Dururken taslaktaki hoparlör; duraklat ve devam sistemin simgeleriyle.
+    @ViewBuilder
+    private func simge(_ ad: String) -> some View {
+        if o.dinleme == .durgun {
+            CizgiSimge(.ses)
+        } else {
+            Image(systemName: ad)
+                .contentTransition(.opacity)
+        }
     }
 }
 

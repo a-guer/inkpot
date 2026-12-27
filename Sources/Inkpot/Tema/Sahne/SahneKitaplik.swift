@@ -158,7 +158,7 @@ private struct SahneKitapListesi: View {
     var body: some View {
         Button { acik.toggle() } label: {
             HStack(spacing: 10) {
-                SahneSimge(.kitaplik)
+                CizgiSimge(.kitaplik)
                 Text(verbatim: "\(min(orta + 1, ogeler.count)) / \(ogeler.count)").monospacedDigit()
             }
         }
@@ -235,9 +235,9 @@ private struct SahneKitapOklari: View {
         }
     }
 
-    private func ok(_ simge: SahneSimgesi, _ ipucu: String, _ ad: String, _ tus: KeyEquivalent, _ fark: Int) -> some View {
+    private func ok(_ simge: CizgiSimgesi, _ ipucu: String, _ ad: String, _ tus: KeyEquivalent, _ fark: Int) -> some View {
         Button { sec(doner ? (orta + fark + sayi) % max(sayi, 1) : orta + fark) } label: {
-            SahneSimge(simge, 20)
+            CizgiSimge(simge, 20)
         }
         .buttonStyle(SahneDugmesi(tur: .cam, daire: true))
         .keyboardShortcut(kisayol ? KeyboardShortcut(tus, modifiers: []) : nil)

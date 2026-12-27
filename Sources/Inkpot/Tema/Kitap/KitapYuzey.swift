@@ -199,6 +199,7 @@ private struct KitapDugmeGovdesi<Etiket: View>: View {
 
     var body: some View {
         etiket
+            .labelStyle(CizgiEtiketi())
             .font(KitapYazi.orta(b.yazi))
             .foregroundStyle(yaziRengi)
             .lineLimit(1)

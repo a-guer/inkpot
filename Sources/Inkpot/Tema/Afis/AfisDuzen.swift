@@ -98,19 +98,10 @@ private struct AfisRayOgesi: View {
     let satir: DuzenBaglami.Satir
     let yukseklik: CGFloat
 
-    private var simge: AfisSimgesi.Ad {
-        switch satir.id {
-        case .oku: .oku
-        case .kasaba: .kasaba
-        case .hikaye: .hikaye
-        case .kitaplik: .kitaplik
-        }
-    }
-
     var body: some View {
         BolumDugmesi(satir) {
             VStack(spacing: 6) {
-                AfisSimgesi(ad: simge, boyut: 22)
+                CizgiSimge(CizgiSimgesi(satir.id), 22, kalinlik: 2.2)
                 Text(satir.ad)
                     .font(AfisYazi.metin(12))
                     .lineLimit(1)

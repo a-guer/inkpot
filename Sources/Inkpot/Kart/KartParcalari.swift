@@ -935,12 +935,13 @@ struct KartKapatDugmesi: View {
 }
 
 /// "Sesli oku". Yalnız lemmayı okur (`KartMantigi.sesliMetin`); sayfa okunuyorsa duraklatır (R3-30). Okurken hoparlör
-/// dalgalanır. Ses yoksa rehber bu düğmeye çapalı açılır. Biçimi temanın `ButtonStyle`'ıyla değişir; `etiket` verilirse
+/// hafifçe büyür. Ses yoksa rehber bu düğmeye çapalı açılır. Biçimi temanın `ButtonStyle`'ıyla değişir; `etiket` verilirse
 /// simgenin yanında yazı da durur ("Seslendir").
 struct KartSesDugmesi: View {
     let k: KartBaglami
     var etiket: String? = nil
-    var simge: CGFloat = 17
+    var simge: CGFloat = 19
+    var kalinlik: CGFloat = 2
     /// Dolu verilirse simge ve yazı bu renkte; yoksa düğme biçiminin rengi.
     var renk: Color? = nil
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
@@ -948,10 +949,9 @@ struct KartSesDugmesi: View {
     var body: some View {
         Button(action: k.seslendir) {
             HStack(spacing: 8) {
-                Image(systemName: "speaker.wave.2")
-                    .font(.system(size: simge, weight: .medium))
-                    .symbolRenderingMode(.hierarchical)
-                    .symbolEffect(.variableColor.iterative, isActive: k.okunuyor && !hareketiAzalt)
+                CizgiSimge(.ses, simge, kalinlik: kalinlik)
+                    .scaleEffect(k.okunuyor && !hareketiAzalt ? 1.14 : 1)
+                    .animation(Tema.Hareket.uygun(hareketiAzalt), value: k.okunuyor)
                 if let etiket { Text(etiket).lineLimit(1).fixedSize() }
             }
             .modifier(IstegeBagliRenk(renk: renk))

@@ -110,7 +110,7 @@ private struct SahneOrtaKitap: View {
             Button(action: oge.ac) {
                 HStack(spacing: 10) {
                     Text(verbatim: eylem)
-                    SahneSimge(.sag, max((19 * olcek).rounded(), 16))
+                    CizgiSimge(.sag, max((19 * olcek).rounded(), 16))
                 }
             }
             .buttonStyle(SahneDugmesi(tur: .koyu, yukseklik: dugmeBoyu, yatayPay: 34 * olcek,
@@ -227,7 +227,7 @@ struct SahneBosKarti: View {
     var body: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
-            SahneSimge(.kitaplik, (96 * olcek).rounded())
+            CizgiSimge(.kitaplik, (96 * olcek).rounded())
                 .foregroundStyle(Tema.Renk.murekkep)
                 .frame(width: 240 * olcek, height: 240 * olcek)
                 .background(SahneRenk.sari, in: Circle())

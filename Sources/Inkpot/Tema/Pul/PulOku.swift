@@ -236,7 +236,7 @@ private struct PulKolayDenetimi: View {
     private var dugme: some View {
         Button { o.kolayDegistir(true) } label: {
             HStack(spacing: 9) {
-                PulSimgesi(cizim: .kolay)
+                CizgiSimge(.kolay)
                 if !dar { Text("Kolaylaştır") }
             }
         }
