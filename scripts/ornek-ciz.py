@@ -70,7 +70,7 @@ def istemler():
     tarz = open(TARZ, encoding="utf-8").read()
     model = re.search(r'private static let model = "([^"]+)"', open(ISTEM, encoding="utf-8").read())
     return {"kelime": swift_dizesi(tarz, "kelime"), "parca": swift_dizesi(tarz, "parca"),
-            "kare": swift_dizesi(tarz, "kare")}, (model.group(1) if model else "claude-opus-5-5")
+            "kare": swift_dizesi(tarz, "kare")}, (model.group(1) if model else "claude-opus-5-6")
 
 
 def isler():
@@ -170,7 +170,7 @@ def temizle(ham, tur):
 def iste(ayar, model, sistem, ileti):
     govde = {"model": model, "max_tokens": 16000, "system": sistem,
              "messages": [{"role": "user", "content": ileti}],
-             "output_config": {"effort": "medium"}}  # CizimIstemi: düşünme yok, efor medium
+             "output_config": {"effort": "medium"}}  # CizimIstemi: thinking gönderilmez (5.6 uyarlar), efor medium
     # İletiler adresi ya da anahtarı alıntılayabilir (geçersiz URL, başlık değeri): hiçbir istisnanın metni
     # basılmaz, yalnız türü ya da HTTP durum kodu.
     try:

@@ -227,7 +227,7 @@ private final class KolayGonderici: MesajGonderici, @unchecked Sendable {
     var haiku: Int { kilit.withLock { _haiku } }
 
     func gonder(_ istek: MesajIstegi) async throws -> MesajYaniti {
-        if istek.model == "claude-sonnet-5-5" {
+        if istek.model == "claude-sonnet-5-6" {
             let y: String = kilit.withLock {
                 _sonnet += 1
                 return sonnetYanitlari.isEmpty ? varsayilan : sonnetYanitlari.removeFirst()

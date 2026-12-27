@@ -42,6 +42,13 @@ private actor YavasTasiyici: HTTPTasiyici {
     }
 }
 
+private final class CagriSayaci: @unchecked Sendable {
+    private let kilit = NSLock()
+    private var n = 0
+    func artir() -> Int { kilit.withLock { n += 1; return n } }
+    var sayi: Int { kilit.withLock { n } }
+}
+
 private func govde(_ stop: String, _ content: String) -> Data {
     Data(#"{"id":"x","content":\#(content),"stop_reason":"\#(stop)","usage":{"input_tokens":12,"output_tokens":34,"extra":1},"yeni":true}"#.utf8)
 }
@@ -109,6 +116,37 @@ private func istek(dusunme: Bool = false, sema: JSONDegeri? = nil) -> MesajIsteg
             let t = SahteTasiyici { _ in (govde(neden, #"[{"type":"text","text":"a"}]"#), 200) }
             await #expect(throws: beklenen) { try await istemci(t).gonder(istek()) }
         }
+    }
+
+    /// Opus/Sonnet 5.6: çıktı şemaya hiç uymazsa HTTP 200 ile `schema_enforcement_failed` gelir; içerik boş,
+    /// kesik ya da rastlantıyla geçerli olabilir. Hepsi atılır: `.bicim`.
+    @Test(arguments: ["[]", #"[{"type":"text","text":"{\"metin\": \"yar"}]"#, #"[{"type":"text","text":"{\"metin\": \"tam\"}"}]"#])
+    func semaTutmayanYanitAtilir(_ icerik: String) async {
+        let t = SahteTasiyici { _ in (govde("schema_enforcement_failed", icerik), 200) }
+        await #expect(throws: YZHatasi.bicim) { try await istemci(t).gonder(istek(sema: KolayIstemi.sema)) }
+    }
+
+    /// Şemalı istek `schema_enforcement_failed`de en çok bir kez yeniden gider (`bicimdeBirKezDene`);
+    /// ikinci yanıt düzgünse kullanılır, o da tutmazsa `.bicim` yayılır.
+    @Test func semaTutmazsaBirKezYenidenIstenir() async throws {
+        let secim = HikayeSecimi(kelimeler: [], pencere: 7)
+        let kare = #"{\"en\":\"It rains.\",\"tr\":\"Yağmur yağıyor.\",\"sahne\":\"Ayşe yağmurda.\",\"kelimeler\":[]}"#
+        let kareler = Array(repeating: kare, count: 4).joined(separator: ",")
+        let duzgun = #"[{"type":"text","text":"{\"baslik\":\"Rain\",\"baslikTr\":\"Yağmur\",\"kareler\":[\#(kareler)]}"}]"#
+
+        let ilk = CagriSayaci()
+        let t = SahteTasiyici { _ in
+            ilk.artir() == 1 ? (govde("schema_enforcement_failed", duzgun), 200) : (govde("end_turn", duzgun), 200)
+        }
+        #expect(try await HikayeIstemi.getir(secim: secim, gonderici: istemci(t)).baslik == "Rain")
+        #expect(ilk.sayi == 2)
+
+        let hep = CagriSayaci()
+        let u = SahteTasiyici { _ in _ = hep.artir(); return (govde("schema_enforcement_failed", duzgun), 200) }
+        await #expect(throws: YZHatasi.bicim) {
+            _ = try await HikayeIstemi.getir(secim: secim, gonderici: istemci(u))
+        }
+        #expect(hep.sayi == 2)
     }
 
     @Test func httpHatalari() async {

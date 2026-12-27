@@ -20,7 +20,7 @@ private func soz(_ i: Int, _ lemma: String, _ tur: SozcukTuru, bagli: Int? = nil
     @Test func istekBicimi() throws {
         let h = KolayHazirlik(bilinmeyenler: ["vergelijking", "krijt"], bilinenler: ["kat", "huis"], esik: 1500)
         let istek = KolayIstemi.istek(govde: "De kat slaapt.", hazirlik: h)
-        #expect(istek.model == "claude-sonnet-5-5")
+        #expect(istek.model == "claude-sonnet-5-6")
         #expect(istek.dusunme == true)
         #expect(istek.efor == "medium")
         #expect(istek.maxTokens == 16000)

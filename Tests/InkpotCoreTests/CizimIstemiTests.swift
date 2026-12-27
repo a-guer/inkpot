@@ -75,7 +75,7 @@ import Testing
 
     @Test func kelimeIstegi() {
         let i = CizimIstemi.kelimeIstegi(anahtar: KelimeAnahtari(lemma: "hospital", anlamNo: 0), anlam: "hastane")
-        #expect(i.model == "claude-opus-5-5")
+        #expect(i.model == "claude-opus-5-6")
         #expect(i.maxTokens == 16000)
         #expect(i.efor == "medium")
         #expect(i.dusunme == false)
@@ -100,7 +100,7 @@ import Testing
     @Test func kareIstegi() {
         let sahneler = ["Ayşe bisiklete biniyor.", "Yağmur başlıyor.", "Ayşe yağmurluğunu giyiyor.", "Ayşe ıslak ama gülüyor."]
         let i = CizimIstemi.kareIstegi(sahneler: sahneler, no: 2)
-        #expect(i.model == "claude-opus-5-5")
+        #expect(i.model == "claude-opus-5-6")
         #expect(i.maxTokens == 16000)
         #expect(i.efor == "medium")
         #expect(i.dusunme == false)
@@ -140,7 +140,7 @@ import Testing
 
     @Test func parcaIstegi() {
         let i = CizimIstemi.parcaIstegi(anahtar: "ziek", anlam: "hasta")
-        #expect(i.model == "claude-opus-5-5")
+        #expect(i.model == "claude-opus-5-6")
         #expect(i.system == CizimTarzi.parca)
         #expect(i.kullanici == #"Parça: "ziek" (anlamı: hasta)"#)
     }

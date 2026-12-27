@@ -80,7 +80,7 @@ public enum HikayeIstemi {
             "\(i + 1). \(k.anahtar.lemma) (\(turAdi(k.tur))\(k.sayilabilirlik.map { ", \($0.rawValue)" } ?? "")): \(k.anlam)"
         }
         return MesajIstegi(
-            model: "claude-sonnet-5-5", maxTokens: 8000, system: sistem,
+            model: "claude-sonnet-5-6", maxTokens: 8000, system: sistem,
             kullanici: "Kelimeler:\n" + satirlar.joined(separator: "\n"),
             dusunme: false, efor: "medium", jsonSema: sema, zamanAsimi: .seconds(120))
     }

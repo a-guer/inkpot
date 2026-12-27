@@ -50,8 +50,8 @@ depoda herhangi bir sır (sunucu adresi, anahtar, kişisel bilgi).
   konuşan bir uç nokta üzerinden; adres ve anahtar Ayarlar'dan girilir ya da bir ayar dosyasından içe aktarılır,
   anahtar Anahtar Zinciri'nde durur. Commit kimliği GitHub noreply. Plaatje'nin `ozel-desenler` taraması (yerelde,
   depoya girmeyen desen listesiyle) her itişten önce çalışır.
-- **Yapay zekâ modelleri:** çizim Opus (`claude-opus-5-5`), çözümleme/kart/çeviri Haiku (`claude-haiku-5-5`),
-  kolaylaştırma ve hikâye metni Sonnet (`claude-sonnet-5-5`) — Plaatje'deki ölçümlü dağılım.
+- **Yapay zekâ modelleri:** çizim Opus (`claude-opus-5-6`), çözümleme/kart/çeviri Haiku (`claude-haiku-5-5`),
+  kolaylaştırma ve hikâye metni Sonnet (`claude-sonnet-5-6`) — Plaatje'deki ölçümlü dağılım.
 - **Bağımsızlık:** Inkpot Plaatje'den ayrı bir uygulamadır: ayrı paket kimliği (`app.inkpot.mac`), ayrı veri klasörü
   (`~/Library/Application Support/Inkpot/`), ayrı Anahtar Zinciri servisi. İkisi aynı Mac'te yan yana çalışır.
 

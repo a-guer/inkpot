@@ -41,7 +41,7 @@ func hikayeYaniti(baslik: String = "Ayşe en de fiets", baslikTr: String = "Ayş
 
     @Test func istekAlanlari() {
         let i = HikayeIstemi.istek(secim: testSecimi())
-        #expect(i.model == "claude-sonnet-5-5")
+        #expect(i.model == "claude-sonnet-5-6")
         #expect(i.maxTokens == 8000)
         #expect(i.efor == "medium")
         #expect(i.dusunme == false)
@@ -169,6 +169,6 @@ func hikayeYaniti(baslik: String = "Ayşe en de fiets", baslikTr: String = "Ayş
         let t = try await HikayeIstemi.getir(secim: testSecimi(), gonderici: g)
         #expect(t.kareler.count == 4)
         #expect(g.cagri == 2)
-        #expect(g.istekler.allSatisfy { $0.model == "claude-sonnet-5-5" })
+        #expect(g.istekler.allSatisfy { $0.model == "claude-sonnet-5-6" })
     }
 }

@@ -94,7 +94,7 @@ public enum KolayIstemi {
         let sayfa = "Sayfa:\n\(govde)"
         let kullanici = satirlar.isEmpty ? sayfa : satirlar.joined(separator: "\n") + "\n\n" + sayfa
         return MesajIstegi(
-            model: "claude-sonnet-5-5", maxTokens: 16000, system: sistem, kullanici: kullanici,
+            model: "claude-sonnet-5-6", maxTokens: 16000, system: sistem, kullanici: kullanici,
             dusunme: true, efor: "medium", jsonSema: sema, zamanAsimi: zamanAsimi)
     }
 

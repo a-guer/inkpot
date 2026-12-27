@@ -142,6 +142,9 @@ public struct CLIProxyIstemcisi: MesajGonderici, CustomStringConvertible, Custom
         case "end_turn": break
         case "max_tokens": throw YZHatasi.kesildi
         case "refusal": throw YZHatasi.reddedildi
+        // Opus/Sonnet 5.6: çıktı şemaya uymadı (HTTP 200). Yanıt geçerli görünse de atılır; şemalı istekler
+        // `.bicim`de bir kez yeniden istenir (`bicimdeBirKezDene`).
+        case "schema_enforcement_failed": throw YZHatasi.bicim
         default: throw YZHatasi.bicim
         }
         let metin = y.content.filter { $0.type == "text" }.compactMap(\.text).joined()

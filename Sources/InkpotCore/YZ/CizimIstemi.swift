@@ -15,7 +15,7 @@ public struct Cizim: Equatable, Sendable {
 }
 
 public enum CizimIstemi {
-    private static let model = "claude-opus-5-5"
+    private static let model = "claude-opus-5-6"
 
     private static func istek(sistem: String, kullanici: String) -> MesajIstegi {
         MesajIstegi(model: model, maxTokens: 16000, system: sistem, kullanici: kullanici,

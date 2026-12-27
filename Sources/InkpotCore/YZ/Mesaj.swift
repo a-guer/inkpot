@@ -38,6 +38,8 @@ public struct MesajIstegi: Encodable, Sendable {
     public var maxTokens: Int
     public var system: String
     public var kullanici: String
+    /// true: gövdeye `thinking: adaptive` yazılır; false: alan hiç gönderilmez. Opus/Sonnet 5.6'da düşünme
+    /// kapatılamaz (gönderilmezse de uyarlanır) ve `maxTokens`a sayılır; miktarını `efor` belirler.
     public var dusunme: Bool
     public var efor: String
     public var jsonSema: JSONDegeri?
