@@ -2,11 +2,11 @@
 import InkpotCore
 import SwiftUI
 
-/// Akşam yolu temasının Oku'su: limanın üstünde koyu cam okuma paneli; kelimeye dokununca panel sola çekilir, kelimenin
-/// kartı sağına gelir (`AksamOkuYerlesimi`). Denetimler pencerenin üst satırında sağda, sayfa çevirme panelin altındadır.
+/// Akşam yolu temasının Oku'su: limanın üstünde iki koyu cam panel. Solda metin; sağda kelimenin kartı, kart kapalıyken
+/// sayfadan bir kelimenin sakin önizlemesi (`AksamOnizleme`), böylece kart açılıp kapanırken metin yerinden oynamaz
+/// (`AksamOkuYerlesimi`). Dar pencerede yalnız metin durur, kartı konak kipsel açar. Denetimler pencerenin üst satırında sağda, sayfa çevirme panelin altındadır.
 struct AksamOku: TemaOkuDuzeni {
     let o: OkuBaglami
-    @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     init(o: OkuBaglami) { self.o = o }
 
@@ -15,8 +15,10 @@ struct AksamOku: TemaOkuDuzeni {
 
     var body: some View {
         GeometryReader { g in
-            yerlesim(AksamOkuYerlesimi(boyut: g.size, kartAcik: o.kartYanda))
+            yerlesim(AksamOkuYerlesimi(boyut: g.size, kartAcik: true))
         }
+        // Gece kâğıdı resimleri kısmaz: resimler taslaktaki gibi pencere ışığı kadar parlak.
+        .environment(\.okumaResmi, false)
     }
 
     private func yerlesim(_ y: AksamOkuYerlesimi) -> some View {
@@ -28,7 +30,12 @@ struct AksamOku: TemaOkuDuzeni {
                 OkuKarti(o)
                     .frame(width: y.kartYeri.width, height: y.kartYeri.height)
                     .offset(x: y.kartYeri.minX, y: y.kartYeri.minY)
-                    .transition(hareketiAzalt ? .opacity : .offset(x: 80).combined(with: .opacity))
+                    .transition(.opacity)
+            } else if o.genis, y.genis {
+                AksamOnizleme(o: o, resimCapi: y.kartResimCapi)
+                    .frame(width: y.kartYeri.width, height: y.kartYeri.height)
+                    .offset(x: y.kartYeri.minX, y: y.kartYeri.minY)
+                    .transition(.opacity)
             }
             AksamOkuUstSatiri(o: o)
         }
@@ -99,12 +106,13 @@ private struct AksamOkuPaneli: View {
     var body: some View {
         let sekil = RoundedRectangle(cornerRadius: AksamOlcu.panelKosesi, style: .continuous)
         VStack(spacing: 0) {
-            OkuKaydirma(o, solma: 56) {
+            OkuKaydirma(o, solma: 0) {
                 AksamSayfa(o: o)
                     .padding(.top, 34)
                     .padding(.horizontal, yanBosluk)
-                    .padding(.bottom, 20)
+                    .padding(.bottom, 24)
                     .background { bosluk }
+                    .overlay(alignment: .bottom) { AksamDevami() }
                     .overlay(alignment: .topTrailing) {
                         OkuSeridi(o: o)
                             .padding(.top, 8)
@@ -136,6 +144,25 @@ private struct AksamOkuPaneli: View {
     }
 }
 
+/// "Aşağıda devamı var": görünen son satırın altında küçük ok. Sayfanın sonuna gelince kaybolur. İçeriğin altına konur,
+/// oradan görünür alanın altına çekilir.
+private struct AksamDevami: View {
+    var body: some View {
+        Image(systemName: "chevron.compact.down")
+            .font(.system(size: 17, weight: .medium))
+            .foregroundStyle(Tema.Renk.soluk)
+            .frame(height: 12)
+            .visualEffect { icerik, yer in
+                let kalan = yer.bounds(of: .scrollView).map { $0.maxY - yer.size.height } ?? 0
+                return icerik
+                    .offset(y: min(kalan, 0))
+                    .opacity(Double(min(max((-kalan - 20) / 20, 0), 1)))
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 /// Başlık (öbür sayfalarda küçük), e-kitapta bölüm satırı ve metin.
 private struct AksamSayfa: View {
     let o: OkuBaglami
@@ -158,11 +185,14 @@ private struct AksamSayfa: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Taslak: 23 pt yazıda 78 pt satır, sözcüğün renginde ince halka, kartı açık sözcük pencere ışığında.
+    /// Taslak: 23 pt yazıda 78 pt satır, sözcüğün renginde ince halka, kartı açık sözcük pencere ışığında. Koyu zeminde
+    /// açık yazı kalın görünür: ağırlık biraz düşük. Altta yarım satır görünmez.
     private static var bicim: OkuMetniBicimi {
-        OkuMetniBicimi(satirKati: 78.0 / 23.0, paragrafKati: 0.17, enGenis: 760, renk: AksamTon.metin,
+        OkuMetniBicimi(satirKati: 78.0 / 23.0, paragrafKati: 0.17, enGenis: 760, agirlik: 375, renk: AksamTon.metin,
                        resim: .daire(halka: 2.5),
-                       secili: OkuMetniBicimi.Secili(zemin: AksamTon.sari.opacity(0.24), kose: 10, pay: 5))
+                       secili: OkuMetniBicimi.Secili(zemin: AksamTon.sari.opacity(0.24), kose: 9, pay: 4,
+                                                            dikeyPay: 3),
+                       satirSonu: 16)
     }
 }
 

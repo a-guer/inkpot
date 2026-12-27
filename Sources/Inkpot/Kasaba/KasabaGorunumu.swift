@@ -17,6 +17,8 @@ import SwiftUI
 struct KasabaGorunumu: View {
     /// Kasabadaki kelimeler (`durum.kasaba`, en yeni önce).
     let kasaba: [KasabaKelimesi]
+    /// Yürüyüş caddenin sonundan bu kadar adım önce durur (`GecePayi.yolSonu`).
+    let yolSonu: Double
 
     @Environment(UygulamaDurumu.self) private var durum
     @Environment(BolumOturumu.self) private var oturum
@@ -39,12 +41,13 @@ struct KasabaGorunumu: View {
     static let sonZiyaretAnahtari = "kasabaSonZiyaret"
 
     /// `baslangic`: caddede yürünen yer (tema değişince kalınan yer; bölüme girince 0).
-    init(kasaba: [KasabaKelimesi], baslangic: Double) {
+    init(kasaba: [KasabaKelimesi], baslangic: Double, yolSonu: Double = 0) {
         self.kasaba = kasaba
+        self.yolSonu = yolSonu
         let b = Baslatma.simdiki
         let duzen = KasabaDuzeni(kelimeler: kasaba)
         // Ekran görüntüsü: `--yuruyus <adım>` cadde boyunca o kadar ilerlemiş açılır.
-        let y = min(b.ekranModu ? b.kasabaYuruyus ?? 0 : baslangic, duzen.yuruyusSiniri)
+        let y = min(b.ekranModu ? b.kasabaYuruyus ?? 0 : baslangic, max(0, duzen.yuruyusSiniri - yolSonu))
         _duzen = State(initialValue: duzen)
         _yuruyus = State(initialValue: y)
         _konum = State(initialValue: ScrollPosition(idType: Int.self, y: CGFloat(y * KasabaDuzeni.adimYuksekligi)))
@@ -155,12 +158,15 @@ struct KasabaGorunumu: View {
 
     // MARK: Yürüme
 
+    /// Yürünebilecek en uzak yer.
+    private var sinir: Double { max(0, duzen.yuruyusSiniri - yolSonu) }
+
     /// Görünmez içerik: pencere yüksekliği + yürünebilecek derinlik × 140.
     private func yurume(_ boyut: CGSize) -> some View {
         ScrollView(.vertical) {
             Color.clear
                 .frame(maxWidth: .infinity)
-                .frame(height: boyut.height + CGFloat(duzen.yuruyusSiniri * KasabaDuzeni.adimYuksekligi))
+                .frame(height: boyut.height + CGFloat(sinir * KasabaDuzeni.adimYuksekligi))
                 .contentShape(Rectangle())
         }
         .scrollIndicators(.never)
@@ -183,7 +189,7 @@ struct KasabaGorunumu: View {
 
     /// Bir derinlik adımı ileri (+1) ya da geri (−1); yürüyüş sınırında durur.
     private func adim(_ yon: Double) -> KeyPress.Result {
-        let hedef = min(max(0, yuruyus.rounded() + yon), duzen.yuruyusSiniri)
+        let hedef = min(max(0, yuruyus.rounded() + yon), sinir)
         withAnimation(Tema.Hareket.uygun(hareketiAzalt)) {
             konum.scrollTo(y: CGFloat(hedef * KasabaDuzeni.adimYuksekligi))
         }
@@ -196,7 +202,7 @@ struct KasabaGorunumu: View {
         VStack(spacing: 0) {
             if !kasaba.isEmpty {
                 KasabaCipleri(cipler: kasabaCipleri(duzen.sayilar))
-                    .padding(.top, 22)
+                    .padding(.top, 22 + pay.cip)
                     .padding(.horizontal, 22)
                     .transition(.opacity)
             }

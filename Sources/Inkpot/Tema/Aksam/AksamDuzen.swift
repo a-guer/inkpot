@@ -16,10 +16,12 @@ struct AksamDuzen<Icerik: View>: TemaDuzeni {
         self.icerik = icerik()
     }
 
-    /// Üstte adın satırı, altta dock. Çiplerin ve kartların kendi payları (22 ve 24) bunun üstüne eklenir.
+    /// Üstte adın satırı, altta dock. Çiplerin ve kartların kendi payları (22 ve 24) bunun üstüne eklenir. Kasaba'nın
+    /// çipleri ayın altında başlar, caddesi son tezgâhlar kartın üstündeyken biter.
     static func gecePayi(_ pencere: CGSize) -> GecePayi {
         let kabuk = AksamKabuk(boyut: pencere)
-        return GecePayi(solu: 0, ust: kabuk.ustSatir.maxY - 14, alt: kabuk.boyut.height - kabuk.dock.minY)
+        return GecePayi(solu: 0, ust: kabuk.ustSatir.maxY - 14, alt: kabuk.boyut.height - kabuk.dock.minY,
+                        cip: 56, yolSonu: kabuk.kasabaYolSonu)
     }
 
     var body: some View {
@@ -34,6 +36,7 @@ struct AksamDuzen<Icerik: View>: TemaDuzeni {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 // Hikâye panonun içinde durur; öbür bölümler bütün pencerede. Pay bölümle birden değişir (kaymaz).
                 .animation(nil) { $0.padding(icPay(pano)) }
+                .environment(\.panoKosesi, AksamOlcu.panelKosesi)
                 .zIndex(1)
             // Kipsel kartın örtüsü gezinmenin de üstünü kaplar.
             AksamGezinmesi(d: d)
@@ -260,14 +263,14 @@ private struct AksamNotlari: View {
     var body: some View {
         HStack(spacing: 8) {
             if let sayac {
-                AksamNotCipi(simge: sayac.simge, metin: sayac.metin, renk: Tema.Renk.zeminYazi, genis: genis) {
+                AksamNotCipi(simge: sayac.simge, metin: sayac.metin, renk: AksamTon.altBaslik, genis: genis) {
                     KenarSayaci(d: d)
                 }
                 .transition(.opacity)
             }
             if KenarNotu.gorunur(d) {
                 AksamNotCipi(simge: not.simge, metin: not.metin,
-                             renk: not.onemli ? Tema.Renk.het : Tema.Renk.zeminYazi, genis: genislik >= (not.onemli ? 1000 : 1180)) {
+                             renk: not.onemli ? Tema.Renk.het : AksamTon.altBaslik, genis: genislik >= (not.onemli ? 1000 : 1180)) {
                     KenarNotu(d: d)
                 }
                 .transition(.opacity)
@@ -324,7 +327,7 @@ private struct AksamNotCipi<Kutu: View>: View {
         Button { acik.toggle() } label: {
             HStack(spacing: 6) {
                 Image(systemName: simge)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 11.5, weight: .medium))
                 if genis {
                     Text(verbatim: metin)
                         .font(Tema.Yazi.arayuz(13, .medium))
@@ -336,7 +339,7 @@ private struct AksamNotCipi<Kutu: View>: View {
             .padding(.horizontal, genis ? 11 : 0)
             .frame(minWidth: 30)
             .frame(height: 30)
-            .background(Color.white.opacity(uzerinde || acik ? 0.18 : 0.10), in: Capsule())
+            .background(Color.white.opacity(uzerinde || acik ? 0.16 : 0.07), in: Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

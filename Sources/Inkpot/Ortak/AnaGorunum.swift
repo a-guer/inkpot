@@ -139,7 +139,7 @@ struct AnaGorunum: View {
                     .id(id)
                     .transition(gecis)
             case .kasaba:
-                KasabaGorunumu(kasaba: durum.kasaba, baslangic: oturum.kasabaYuruyus)
+                KasabaGorunumu(kasaba: durum.kasaba, baslangic: oturum.kasabaYuruyus, yolSonu: pay.yolSonu)
                     .transition(gecis)
             case .yuruyus:
                 YuruyusGorunumu()
