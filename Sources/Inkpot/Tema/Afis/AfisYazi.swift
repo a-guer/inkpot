@@ -55,6 +55,20 @@ enum AfisYazi {
                               yukseklik: alan.height, enCok: enCok)
     }
 
+    /// Kitaplık başlığının harf aralığı (em).
+    static let baslikAralik: CGFloat = -0.035
+
+    /// Kitaplık başlığı `genislik`te en çok `satir` satıra dengeli bölünmüş (satır sonlarıyla) ve puntosu. Kısaltılmadan
+    /// sığmıyorsa başlığın kendisi.
+    static func baslik(_ metin: String, punto: CGFloat, genislik: CGFloat, satir: Int) -> (metin: String, punto: CGFloat) {
+        let s = metin.split(whereSeparator: \.isWhitespace).map { String($0) }
+        let bosluk = devEni("n n", aralik: baslikAralik) - 2 * devEni("n", aralik: baslikAralik)
+        // 1 pt: sözcük sözcük ölçü ile bütün satırın ölçüsü arasındaki fark satırı taşırmasın.
+        guard punto > 0, let b = afisBasligi(sozcukEnleri: s.map { devEni($0, aralik: baslikAralik) }, boslukEni: bosluk,
+                                             genislik: (genislik - 1) / punto, enCokSatir: satir) else { return (metin, punto) }
+        return (b.satirlar.map { s[$0].joined(separator: " ") }.joined(separator: "\n"), punto * b.olcek)
+    }
+
     static func sozcukler(_ metin: String) -> [String] { metin.split(separator: " ").map { String($0) } }
 }
 

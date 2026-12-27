@@ -502,6 +502,46 @@ private let bozukOlculer: [CGSize] = [
         #expect(yakin(kucuk.baslikPuntosu, 23) && yakin(kucuk.resim, 206, 2, 190, 190, 6))
     }
 
+    /// Archivo'nun 1 puntodaki sözcük enleri; kutunun başlık yeri 348 pt.
+    @Test func baslikSatirlariTaslaktaki() {
+        func bol(_ enler: [CGFloat], _ punto: CGFloat, _ satir: Int) -> [Range<Int>]? {
+            afisBasligi(sozcukEnleri: enler, boslukEni: 0.262, genislik: 347 / punto, enCokSatir: satir)?.satirlar
+        }
+        // New bridge / makes the way / to school safer: "safer" son satırda tek kalmaz.
+        #expect(bol([2.81, 3.754, 4.079, 1.986, 2.537, 1.248, 4, 3.143], 33, 3) == [0..<2, 2..<5, 5..<8])
+        // Unit 3 · Simple / Equations ve Team meeting moved / to Thursday olduğu gibi.
+        #expect(bol([2.463, 0.766, 0.383, 4.083, 6.038], 25, 2) == [0..<4, 4..<5])
+        #expect(bol([3.495, 4.937, 4.108, 1.248, 5.653], 25, 2) == [0..<3, 3..<5])
+        #expect(bol([1, 2, 3], 33, 3) == [0..<3])
+    }
+
+    @Test func baslikSatirlariHepSigar() throws {
+        var uretec: UInt64 = 7
+        func rastgele(_ n: Int) -> Int {
+            uretec = uretec &* 6364136223846793005 &+ 1442695040888963407
+            return Int((uretec >> 33) % UInt64(n))
+        }
+        var bolunen = 0
+        for _ in 0..<600 {
+            let enler = (0..<(1 + rastgele(9))).map { _ in CGFloat(5 + rastgele(60)) / 10 }
+            let genislik = CGFloat(60 + rastgele(90)) / 10, satir = 2 + rastgele(2)
+            guard let b = afisBasligi(sozcukEnleri: enler, boslukEni: 0.26, genislik: genislik, enCokSatir: satir) else { continue }
+            bolunen += 1
+            #expect(b.satirlar.count <= satir && b.satirlar.allSatisfy { !$0.isEmpty })
+            #expect(b.satirlar.flatMap { Array($0) } == Array(enler.indices))
+            #expect(b.olcek >= 0.749 && b.olcek <= 1)
+            for r in b.satirlar {
+                #expect((enler[r].reduce(0, +) + CGFloat(r.count - 1) * 0.26) * b.olcek <= genislik + 0.001)
+            }
+        }
+        #expect(bolunen > 200)
+        // Sığmak için küçülür; hiç sığmayan başlık çağırana kalır.
+        #expect(try #require(afisBasligi(sozcukEnleri: [11], boslukEni: 0.26, genislik: 10, enCokSatir: 2)).olcek < 1)
+        #expect(afisBasligi(sozcukEnleri: [20], boslukEni: 0.26, genislik: 10, enCokSatir: 2) == nil)
+        #expect(afisBasligi(sozcukEnleri: [], boslukEni: 0.26, genislik: 10, enCokSatir: 2) == nil)
+        #expect(afisBasligi(sozcukEnleri: [1], boslukEni: 0.26, genislik: .nan, enCokSatir: 2) == nil)
+    }
+
     @Test func kutununIciHicCakismaz() {
         for g: CGFloat in [300, 338, 394, 470, 560, 808, 1348, 1500, 2908] {
             for h: CGFloat in [240, 280, 340, 479, 480, 560, 900, 1800] {

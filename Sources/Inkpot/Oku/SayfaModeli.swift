@@ -407,14 +407,14 @@ final class SayfaModeli {
 final class ZiyaretKaydi {
     private var ziyaret: SayfaZiyareti?
     private var enBuyukOran = 0.0
-    private var gosterilenler: [ClosedRange<Int>] = []
+    private var gosterilenler: Set<Int> = []
     private var kap: CGFloat = 0
     private var icerik: CGFloat = 0
 
     func basla() {
         var z = SayfaZiyareti(baslangic: Date())
         z.gorundu(enBuyukOran)
-        for g in gosterilenler { z.gosterildi(g) }
+        z.gosterildi(gosterilenler)
         // Ziyaret kurulduktan sonrakiler doğrudan ona yazılır.
         gosterilenler = []
         ziyaret = z
@@ -435,9 +435,15 @@ final class ZiyaretKaydi {
         ziyaret?.gorundu(oran)
     }
 
-    /// Cümle cümle gösteren düzen (Sahne): yalnız ekrana gelen belirteçler görülmüş sayılır.
-    func goruldu(belirtecler: ClosedRange<Int>) {
-        if ziyaret == nil { gosterilenler.append(belirtecler) } else { ziyaret?.gosterildi(belirtecler) }
+    /// Cümle cümle ya da ortasından gösteren düzen (Sahne): yalnız ekrana gelen belirteçler görülmüş sayılır.
+    func goruldu(belirtecler: some Sequence<Int>) {
+        if ziyaret == nil { gosterilenler.formUnion(belirtecler) } else { ziyaret?.gosterildi(belirtecler) }
+    }
+
+    /// Oranla bildirmeyen düzene geçildi (Sahne): önceki düzenin ölçüleri yeni ziyarette sayfanın başını görülmüş yapmasın.
+    func olculeriBirak() {
+        kap = 0
+        icerik = 0
     }
 
     func kapDegisti(_ y: CGFloat) {

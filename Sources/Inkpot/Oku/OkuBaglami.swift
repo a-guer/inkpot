@@ -168,7 +168,7 @@ struct OkuBaglami {
 
     /// Kaydırmasız düzende ekrana gelen belirteçler: "geçti" sinyali için. `OkuKaydirma` gördüğünü kendisi bildirir;
     /// sayfayı parça parça gösteren tema (Sahne) her parçada çağırır.
-    func goruldu(belirtecler: ClosedRange<Int>) { model.ziyaret.goruldu(belirtecler: belirtecler) }
+    func goruldu(belirtecler: some Sequence<Int>) { model.ziyaret.goruldu(belirtecler: belirtecler) }
 }
 
 // MARK: - Klavye

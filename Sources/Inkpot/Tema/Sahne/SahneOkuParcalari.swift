@@ -451,9 +451,10 @@ struct SahneSayfaPaneli: View {
 
     var body: some View {
         let sekil = RoundedRectangle(cornerRadius: Tema.Kose.yuzey, style: .continuous)
-        OkuKaydirma(o) {
+        // Panel sahnedeki cümleden açılır: üstte kalan, gösterilmeyen sözcükler görülmüş sayılmaz.
+        OkuKaydirma(o, sozcukSozcuk: true) {
             VStack(spacing: 28) {
-                OkuMetni(o, bicim: OkuMetniBicimi(enGenis: 700, agirlik: 450))
+                OkuMetni(o, bicim: OkuMetniBicimi(enGenis: 700, agirlik: 450, butunKonumlar: true))
                     .frame(maxWidth: .infinity)
                 ayak
             }

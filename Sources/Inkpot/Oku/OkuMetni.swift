@@ -327,17 +327,21 @@ struct OkuKaydirma<Icerik: View>: View {
     let o: OkuBaglami
     /// Alttaki solmanın yüksekliği.
     var solma: CGFloat = 64
+    /// Görülen oran yerine ekrana gelen sözcükler tek tek bildirilir: sayfanın üstünü göstermeden ortasından açılabilen
+    /// düzen için. Metnin biçimi `butunKonumlar` olmalıdır.
+    var sozcukSozcuk = false
     @ViewBuilder let icerik: Icerik
 
-    init(_ o: OkuBaglami, solma: CGFloat = 64, @ViewBuilder icerik: () -> Icerik) {
+    init(_ o: OkuBaglami, solma: CGFloat = 64, sozcukSozcuk: Bool = false, @ViewBuilder icerik: () -> Icerik) {
         self.o = o
         self.solma = solma
+        self.sozcukSozcuk = sozcukSozcuk
         self.icerik = icerik()
     }
 
     var body: some View {
         ZStack {
-            Govde(o: o, solma: solma, icerik: icerik)
+            Govde(o: o, solma: solma, sozcukSozcuk: sozcukSozcuk, icerik: icerik)
                 .id(o.sayfa)
                 .transition(o.gecis)
         }
@@ -347,7 +351,10 @@ struct OkuKaydirma<Icerik: View>: View {
     private struct Govde: View {
         let o: OkuBaglami
         let solma: CGFloat
+        let sozcukSozcuk: Bool
         let icerik: Icerik
+        /// `sozcukSozcuk`: görünen sözcükler. Sınıftır: kaydırırken sayfa yeniden çizilmez.
+        @State private var izci: GorunenIzcisi
         /// Kaydırılabilir içeriğin altında görünmeyen kısım var: altta yumuşak solma ipucu.
         @State private var asagidaVar = false
         /// Otomatik kaydırma için en son denetlenen okunan sözcük (her sözcük bir kez denetlenir).
@@ -367,15 +374,20 @@ struct OkuKaydirma<Icerik: View>: View {
             let kap: Double
         }
 
-        init(o: OkuBaglami, solma: CGFloat, icerik: Icerik) {
+        init(o: OkuBaglami, solma: CGFloat, sozcukSozcuk: Bool, icerik: Icerik) {
             self.o = o
             self.solma = solma
+            self.sozcukSozcuk = sozcukSozcuk
             self.icerik = icerik
+            _izci = State(initialValue: GorunenIzcisi(donus: o.model.yer))
             _geriYuklenecek = State(initialValue: o.model.yer > 0 ? o.model.yer : nil)
         }
 
         /// Kaydırma ya da yerleşim değişti: önce saklanan yere dönülür, sonra yer izlenir.
         private func olculdu(_ m: Olcu) {
+            if sozcukSozcuk {
+                izci.goruldu(o) { $0.kaydirildi(konum: m.konum, icerik: m.icerik, kap: m.kap, solma: Double(solma / 2)) }
+            }
             guard let oran = geriYuklenecek else {
                 o.model.yer = OkumaYeri.oran(konum: m.konum, icerik: m.icerik)
                 return
@@ -388,17 +400,46 @@ struct OkuKaydirma<Icerik: View>: View {
             }
         }
 
+        private struct Yazi: Equatable {
+            let kimlik: UInt64
+            let gizli: Bool
+        }
+
+        @ViewBuilder
+        private var izlenen: some View {
+            if sozcukSozcuk {
+                icerik
+                    .okuSozcukKonumlari { yerler, _ in
+                        Color.clear
+                            .onChange(of: yerler, initial: true) { _, yeni in izci.goruldu(o) { $0.yerler = yeni } }
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                    // Sürüm geçişinde iki metin bir an üst üstedir ve ziyaret yenilenir: yazı oturunca bildirilir.
+                    .task(id: Yazi(kimlik: o.icerik.kimlik, gizli: o.model.metinGizli)) {
+                        izci.oturan = nil
+                        guard !o.model.metinGizli else { return }
+                        try? await Task.sleep(for: .milliseconds(300))
+                        guard !Task.isCancelled else { return }
+                        izci.oturan = o.icerik.kimlik
+                        izci.goruldu(o)
+                    }
+            } else {
+                icerik
+            }
+        }
+
         var body: some View {
             let ziyaret = o.model.ziyaret
             let okunan = o.okunan
             ScrollViewReader { kaydirma in
                 ScrollView {
-                    icerik
+                    izlenen
                         // Kipsel kart: bulanıklık kaydırma görünümünün içinde (dışarıdan `.blur` ulaşmaz).
                         .kartBulaniklastir()
                         .frame(maxWidth: .infinity)
                         // Kaydırılmadan görünen kısım için içerik yüksekliği (kaydırmasız sayfa tamamen görülür).
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { ziyaret.icerikDegisti($0) }
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !sozcukSozcuk { ziyaret.icerikDegisti($0) } }
                         .background(alignment: .top) {
                             if let capaYeri {
                                 Color.clear
@@ -410,14 +451,14 @@ struct OkuKaydirma<Icerik: View>: View {
                         }
                 }
                 .scrollIndicators(.never)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { ziyaret.kapDegisti($0) }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !sozcukSozcuk { ziyaret.kapDegisti($0) } }
                 // Ziyaret boyunca görülen en alt nokta: (kaydırma + görünür yükseklik) / içerik yüksekliği.
                 .onScrollGeometryChange(for: Double.self) { g in
                     guard g.contentSize.height > 0 else { return 0 }
                     let oran = Double((g.contentOffset.y + g.containerSize.height) / g.contentSize.height)
                     return (oran * 100).rounded() / 100
                 } action: { _, oran in
-                    ziyaret.goruldu(oran)
+                    if !sozcukSozcuk { ziyaret.goruldu(oran) }
                 }
                 .onScrollGeometryChange(for: Olcu.self) { g in
                     Olcu(konum: Double(g.contentOffset.y + g.contentInsets.top), icerik: Double(g.contentSize.height),
@@ -466,6 +507,23 @@ struct OkuKaydirma<Icerik: View>: View {
                 }
             }
         }
+    }
+}
+
+/// Kaydırılan sayfanın görünen sözcüklerini (`GorunenSozcukler`) her değişimde ziyarete yazar.
+@MainActor
+private final class GorunenIzcisi {
+    private var gorunen: GorunenSozcukler
+    /// Ekranda oturmuş metnin kimliği. Sürüm değişince yerler yeni metnindir ama kimlik eskidir: o arada bildirilmez.
+    var oturan: UInt64?
+
+    init(donus: Double) { gorunen = GorunenSozcukler(donus: donus) }
+
+    func goruldu(_ o: OkuBaglami, _ degistir: (inout GorunenSozcukler) -> Void = { _ in }) {
+        degistir(&gorunen)
+        gorunen.hazir = oturan == o.icerik.kimlik && !o.model.metinGizli
+        let belirtecler = gorunen.belirtecler
+        if !belirtecler.isEmpty { o.goruldu(belirtecler: belirtecler) }
     }
 }
 

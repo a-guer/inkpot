@@ -230,9 +230,32 @@ import InkpotCore
         z.yenidenBasla()
         #expect(z.bitir()?.gosterilenler == [])
     }
+
+    /// Kaydıran temadan Sahne'ye geçince onun ölçüsü yeni ziyarette (Asıl ↔ Kolay) sayfanın başını görülmüş yapmaz.
+    @Test @MainActor func birakilanOlcuTasinmaz() async throws {
+        let z = ZiyaretKaydi()
+        z.basla()
+        z.kapDegisti(300)
+        z.icerikDegisti(600)
+        z.olculeriBirak()
+        z.yenidenBasla()
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(z.bitir()?.gorunurOran == 0)
+    }
 }
 
 @Suite struct TemaYerlesimTests {
+    /// Afiş duvarındaki başlık taslaktaki gibi bölünür (394 pt'lik uzun kutu); sığmayan başlık olduğu gibi kalır.
+    @Test @MainActor func afisBasligiDengeli() {
+        let y = afisKutuIci(boyut: CGSize(width: 394, height: 560))
+        let b = AfisYazi.baslik("New bridge makes the way to school safer", punto: y.baslikPuntosu,
+                                genislik: y.baslik.width, satir: y.baslikSatiri)
+        #expect(b.metin == "New bridge\nmakes the way\nto school safer")
+        #expect(b.punto == y.baslikPuntosu)
+        let uzun = String(repeating: "Extraordinary circumstances ", count: 8)
+        #expect(AfisYazi.baslik(uzun, punto: 33, genislik: 348, satir: 3).metin == uzun)
+    }
+
     @Test func artikelSeseGore() {
         #expect(KartMantigi.artikel(lemma: "bicycle", halka: .sayilabilir, okunus: "/ˈbaɪsɪkl/") == "a")
         #expect(KartMantigi.artikel(lemma: "apple", halka: .sayilabilir, okunus: nil) == "an")

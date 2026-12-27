@@ -217,6 +217,60 @@ private final class SahteSaat: @unchecked Sendable {
         #expect(geri.gecilenler(p, bitis: an(11).addingTimeInterval(60)).count == p.filter(\.kelimeMi).count)
     }
 
+    /// "Bütün sayfa" sonraki bir cümleden açılır: üstte kalan sözcükler geçmez, görünenler eksiksiz ve bir kez geçer.
+    @Test func ortadanAcilanSayfa() {
+        // Satırda 1 sözcük, 100 pt arayla; ilk iki belirteç gizli başlık (yeri yok).
+        let p = parcalar(40)
+        let yerler = Dictionary(uniqueKeysWithValues: (2..<40).map {
+            ($0, CGRect(x: 0, y: CGFloat($0 - 2) * 100, width: 50, height: 40))
+        })
+        var g = GorunenSozcukler(donus: 0.5)
+        var z = SayfaZiyareti(baslangic: an(11))
+        func gecen() -> [KelimeAnahtari] { z.gecilenler(p, bitis: an(11).addingTimeInterval(60)).map(\.anahtar) }
+        func adim(_ konum: Double, solma: Double = 0) {
+            g.kaydirildi(konum: konum, icerik: 3800, kap: 600, solma: solma)
+            z.gosterildi(g.belirtecler)
+        }
+        g.yerler = yerler
+        g.hazir = true
+        // İlk ölçüm tepeyi bildirir: okurun yerine kaydırılana dek sayılmaz.
+        adim(0)
+        #expect(gecen().isEmpty)
+        adim(1900)
+        #expect(gecen() == (21..<27).map { Self.k("w\($0)") })
+        // Önce sahnede gösterilen cümleyle birleşir, yinelenmez.
+        z.gosterildi(20...22)
+        #expect(gecen() == (20..<27).map { Self.k("w\($0)") })
+        // Kaydırdıkça eklenir; altta solan satır sayılmaz.
+        adim(2000, solma: 100)
+        #expect(gecen() == (20..<27).map { Self.k("w\($0)") })
+        adim(2000)
+        #expect(gecen() == (20..<28).map { Self.k("w\($0)") })
+        // Okur kendisi tepeye çıkınca ilk sözcükler ve gizli başlık da görülür; aradakiler hâlâ görülmemiştir.
+        adim(0)
+        #expect(gecen() == (Array(0..<8) + Array(20..<28)).map { Self.k("w\($0)") })
+        // Yazı gizliyken ya da sürüm geçişinde hiçbir şey görülmez.
+        g.hazir = false
+        adim(1000)
+        #expect(gecen().count == 16)
+        #expect(z.gorunurOran == 0)
+    }
+
+    /// Tepeden açılan ya da kaydırmasız sayfa bütünüyle sayılır; bozuk ölçü bir şey değiştirmez.
+    @Test func sigandaHepsiGorunur() {
+        for donus in [0, 0.6, .nan] {
+            var g = GorunenSozcukler(donus: donus)
+            g.yerler = [0: CGRect(x: 0, y: 10, width: 10, height: 20), 1: CGRect(x: 0, y: 200, width: 10, height: 20)]
+            #expect(g.belirtecler.isEmpty)
+            g.hazir = true
+            g.kaydirildi(konum: 0, icerik: 0, kap: 500)
+            g.kaydirildi(konum: .nan, icerik: 300, kap: 500)
+            #expect(g.belirtecler.isEmpty)
+            g.kaydirildi(konum: 0, icerik: 300, kap: 500, solma: 32)
+            #expect(g.belirtecler == [0, 1])
+        }
+    }
+
     @Test func gorunurOranYariyi() {
         let p = parcalar(10)
         var z = SayfaZiyareti(baslangic: an(11))

@@ -35,7 +35,11 @@ struct SahneOku: TemaOkuDuzeni {
         .background { SahneOkunanIzleyici(o: o, degisti: { okunaniIzle($0) }) }
         .onChange(of: o.seciliParca?.id) { _, yeni in secileneGit(yeni) }
         .onChange(of: yer, initial: true) { yeriBildir() }
-        .onAppear { SahneKitaplik.sonMetin = o.metin.id }
+        .onChange(of: gosterilen, initial: true) { gorulduBildir() }
+        .onAppear {
+            SahneKitaplik.sonMetin = o.metin.id
+            o.model.ziyaret.olculeriBirak()
+        }
         .onDisappear { o.durum.dinlemeBasi = nil }
     }
 
@@ -205,14 +209,23 @@ struct SahneOku: TemaOkuDuzeni {
         Yer(sayfa: konum.sayfa, sira: konum.sira, sayi: konum.cumleler.count, kimlik: o.icerik.kimlik)
     }
 
-    /// Görülen cümle (okuma ilerlemesi), okurun yeri ve Dinle'nin başlayacağı yer.
+    /// Sahnede duran cümle; "Bütün sayfa" açıkken nil (panel görünen sözcükleri kendisi bildirir).
+    private var gosterilen: Yer? { butunSayfa ? nil : yer }
+
+    /// Okurun yeri ve Dinle'nin başlayacağı yer.
     private func yeriBildir() {
         dinlemeBasiYaz(konum)
         guard konum.sayfa == o.sayfa, let c = konum.cumle else { return }
-        // İlk cümle sayfanın başından sayılır: gövdeden önceki gizli başlık da görülmüştür (öbür temalardaki gibi).
-        let bas = konum.sira > 0 ? c.aralik.lowerBound : 0
-        o.model.yer = OkumaYeri.oran(belirtec: bas, sayi: o.belirtecler.count)
-        let o = self.o
+        o.model.yer = OkumaYeri.oran(belirtec: cumleBasi(c), sayi: o.belirtecler.count)
+    }
+
+    /// İlk cümle sayfanın başından sayılır: gövdeden önceki gizli başlık da görülmüştür (öbür temalardaki gibi).
+    private func cumleBasi(_ c: SahneCumlesi) -> Int { konum.sira > 0 ? c.aralik.lowerBound : 0 }
+
+    /// Görülen cümle (okuma ilerlemesi).
+    private func gorulduBildir() {
+        guard !butunSayfa, konum.sayfa == o.sayfa, let c = konum.cumle else { return }
+        let bas = cumleBasi(c), o = self.o
         // Asıl ↔ Kolay geçişinde ziyaret aynı adımda sıfırlanır: cümle sonraki adımda, yeni ziyarete yazılır.
         Task { @MainActor in o.goruldu(belirtecler: min(bas, c.aralik.upperBound)...c.aralik.upperBound) }
     }

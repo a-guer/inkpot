@@ -19,6 +19,10 @@ Eski krem görünümün yerini Akşam aldı.
 
 **Düzeltme:** sayfa açılırken tanınan kelimelerin resimleri bazen hiç gelmiyordu.
 
+**Düzeltme:** Sahne'de "Bütün sayfa" ortadan açılınca üstte kalan, hiç gösterilmeyen
+kelimeler de okunmuş sayılıyordu. Afiş'in Kitaplık'ında başlığın son kelimesi tek başına
+kalmaz.
+
 ## 0.1.0
 
 İlk sürüm: İngilizce okurken kelime öğreten, resimli bir macOS 26 uygulaması.

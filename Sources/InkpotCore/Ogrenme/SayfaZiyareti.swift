@@ -26,7 +26,7 @@ public struct SayfaZiyareti: Equatable, Sendable {
     /// 0…1: ziyaret boyunca görülen en büyük oran. Başlangıçta 0; görünüm ilk ölçümde bildirir
     /// (kaydırmasız sayfada `gorundu(1)`).
     public private(set) var gorunurOran: Double
-    /// Sayfayı parça parça gösteren düzenin (Sahne) gösterdiği belirteçler; oranın dışında kalsalar da görülmüştür.
+    /// Sayfayı parça parça ya da ortasından gösteren düzenin (Sahne) gösterdiği belirteçler; oranın dışında kalsalar da görülmüştür.
     public private(set) var gosterilenler: Set<Int> = []
 
     public init(baslangic: Date) {
@@ -42,9 +42,9 @@ public struct SayfaZiyareti: Equatable, Sendable {
         gorunurOran = max(gorunurOran, min(1, max(0, oran)))
     }
 
-    /// Ekranda tek başına gösterilen belirteçler (Sahne'nin cümlesi). Orandan ayrıdır: sayfanın son cümlesini görmek
-    /// ondan öncekileri görülmüş yapmaz.
-    public mutating func gosterildi(_ belirtecler: ClosedRange<Int>) { gosterilenler.formUnion(belirtecler) }
+    /// Ekrana gelen belirteçler (Sahne'nin cümlesi, "Bütün sayfa"da görünen sözcükler). Orandan ayrıdır: sayfanın son
+    /// cümlesini görmek ondan öncekileri görülmüş yapmaz.
+    public mutating func gosterildi(_ belirtecler: some Sequence<Int>) { gosterilenler.formUnion(belirtecler) }
 
     /// Süre `max(4, 0.2 × sözcük sayısı)` saniyenin altındaysa (hızlı çevirme) boş. Değilse
     /// görülen kısımdaki, türü sinyal alan, çözümlü, ayrık olmayan, bakılmamış sözcükler;

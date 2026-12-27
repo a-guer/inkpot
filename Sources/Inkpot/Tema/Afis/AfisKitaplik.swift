@@ -98,14 +98,16 @@ private struct AfisMetinKutusu: View {
     }
 
     private func basliklar(_ y: AfisKutuIci) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(verbatim: oge.baslik)
-                .font(AfisYazi.dev(y.baslikPuntosu))
-                .tracking(-0.035 * y.baslikPuntosu)
+        let baslik = AfisYazi.baslik(oge.baslik, punto: y.baslikPuntosu, genislik: y.baslik.width, satir: y.baslikSatiri)
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: baslik.metin)
+                .font(AfisYazi.dev(baslik.punto))
+                .tracking(AfisYazi.baslikAralik * baslik.punto)
                 .lineLimit(y.baslikSatiri)
                 .minimumScaleFactor(0.75)
                 .multilineTextAlignment(.leading)
                 .environment(\.locale, ingilizceYerel)
+                .accessibilityLabel(Text(verbatim: oge.baslik))
             // Taslaktaki gibi tarihsiz. E-kitabın bölümleri çözülürken yüzdenin notu da burada; sığmazsa hiç görünmez.
             ViewThatFits(in: .horizontal) {
                 if oge.yuzde != nil, let not = oge.yuzdeNotu {
