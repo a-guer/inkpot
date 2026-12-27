@@ -1,4 +1,5 @@
 #if os(macOS)
+import InkpotCore
 import SwiftUI
 
 extension EnvironmentValues {
@@ -8,7 +9,20 @@ extension EnvironmentValues {
     @Entry var acikKart: Bool = false
 }
 
-/// Gerçek Liquid Glass yüzey, temanın cam tonuyla. "Saydamlığı azalt" açıkken opak kâğıt yüzey ve ince kenar.
+extension TemaKimligi {
+    /// Zemini düz boya olan temalar (Pul, Açık kitap, Afiş): camın arkasında gösterecek bir şey yoktur, yalnız zeminin rengi
+    /// kâğıdı kirletir (yeşilde nane, bordoda bej). Taslaklarda da yüzey düz kâğıttır; cam yerine kâğıt çizilir. Gece
+    /// sahnelerinde (Kasaba, Akşam yürüyüşü) bu temalarda da gerçek cam kalır.
+    var duzKagit: Bool {
+        switch self {
+        case .pul, .kitap, .afis: true
+        case .aksam, .sahne: false
+        }
+    }
+}
+
+/// Gerçek Liquid Glass yüzey, temanın cam tonuyla; düz kâğıt temalarında kâğıt ve yumuşak gölge. "Saydamlığı azalt"
+/// açıkken opak kâğıt yüzey ve ince kenar.
 struct CamYuzey<S: Shape>: ViewModifier {
     let sekil: S
     /// Verilirse temanın tonu (`Tema.Renk.cam`) yerine bu ton (ör. kelime kartı).
@@ -24,6 +38,12 @@ struct CamYuzey<S: Shape>: ViewModifier {
             content
                 .background(opak ?? Tema.Renk.kagit, in: sekil)
                 .overlay(sekil.stroke(Tema.Renk.murekkep.opacity(0.14), lineWidth: 0.5))
+        } else if !geceSahnesi, TemaDeposu.ortak.secili.duzKagit {
+            // Gölge yalnız kâğıdındır: içindeki yazı ve resimler gölge almaz.
+            content
+                .background((opak ?? Tema.Renk.kagit).shadow(.drop(color: Color.black.opacity(0.12), radius: 9, y: 4)),
+                            in: sekil)
+                .overlay(sekil.stroke(Tema.Renk.murekkep.opacity(0.10), lineWidth: 0.5).allowsHitTesting(false))
         } else {
             content.glassEffect(cam, in: sekil)
         }
@@ -63,14 +83,16 @@ struct CamDenetim<S: Shape>: ViewModifier {
             content.glassEffect(Glass.regular.tint(Tema.Renk.dugme).interactive(), in: sekil)
         } else if geceSahnesi {
             content.glassEffect(.regular.interactive(), in: sekil)
+        } else if TemaDeposu.ortak.secili.duzKagit {
+            content
+                .background(Tema.Renk.kagit, in: sekil)
+                .overlay {
+                    // Kâğıt üstünde kâğıt düğme: kenarı çizer. Afiş'te zemin bembeyaz, kenar daha koyu (`TemaDugmesi` gibi).
+                    sekil.stroke(Tema.Renk.murekkep.opacity(TemaDeposu.ortak.secili == .afis ? 0.24 : 0.16), lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
         } else {
             content.glassEffect(Glass.regular.tint(Tema.Renk.cam).interactive(), in: sekil)
-                .overlay {
-                    // Afiş'te beyaz zemin üstünde beyaz cam görünmez: ince siyah kenar (`TemaDugmesi` gibi).
-                    if TemaDeposu.ortak.secili == .afis {
-                        sekil.stroke(Tema.Renk.murekkep.opacity(0.24), lineWidth: 1).allowsHitTesting(false)
-                    }
-                }
         }
     }
 }

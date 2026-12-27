@@ -160,13 +160,16 @@ private struct SahneOrtaKitap: View {
         .foregroundStyle(Tema.Renk.murekkep)
     }
 
+    /// Tarihsiz (taslaktaki gibi tek satıra sığsın); tarih kartın sesli adında kalır.
+    private var kaynak: String { kaynakSatiri(oge.metin, tarihli: false) }
+
     /// "Web bağlantısı · 1 sayfa · %90 anlıyorsun".
     private var bilgiMetni: Text {
-        guard let y = oge.yuzde else { return Text(verbatim: oge.kaynakSatiri) }
+        guard let y = oge.yuzde else { return Text(verbatim: kaynak) }
         let sayi = Text(verbatim: "%\(y)").font(Tema.yazi(.onest, satirBoyu, [.wght: 700]))
             .foregroundStyle(Tema.Renk.murekkep)
         // Yüzde ile fiil aynı satırda kalır.
-        return Text("\(Text(verbatim: oge.kaynakSatiri)) · \(sayi)\u{00A0}anlıyorsun")
+        return Text("\(Text(verbatim: kaynak)) · \(sayi)\u{00A0}anlıyorsun")
     }
 }
 

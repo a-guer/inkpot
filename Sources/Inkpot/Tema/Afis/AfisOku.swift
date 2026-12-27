@@ -83,8 +83,9 @@ private struct AfisMetinSutunu: View {
             Tema.Renk.sayfa
                 .okuBosTiklama(o)
                 .accessibilityHidden(true)
-            OkuKaydirma(o, solma: 48) {
+            OkuKaydirma(o, solma: 0) {
                 AfisSayfa(o: o, en: y.sutun.width)
+                    .overlay(alignment: .bottom) { OkuDevami() }
             }
             .overlay(alignment: .bottom) {
                 OkuSeridi(o: o)
@@ -125,6 +126,8 @@ private struct AfisSayfa: View {
         let olcu = b.olcu(o.yaziBoyutu)
         b.secili = OkuMetniBicimi.Secili(zemin: Tema.Renk.cift(renk.zemin), yazi: Tema.Renk.cift(renk.yazi), kose: 0,
                                          pay: 5, bosluk: 6, ust: olcu.vurguUst + 5, alt: olcu.vurguAlt + 5, resimUst: 6)
+        // Altta yarım satır ya da satırsız kalmış resim görünmez.
+        b.satirSonu = 14
         return b
     }
 

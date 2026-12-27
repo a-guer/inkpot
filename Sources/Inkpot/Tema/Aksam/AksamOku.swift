@@ -112,7 +112,7 @@ private struct AksamOkuPaneli: View {
                     .padding(.horizontal, yanBosluk)
                     .padding(.bottom, 24)
                     .background { bosluk }
-                    .overlay(alignment: .bottom) { AksamDevami() }
+                    .overlay(alignment: .bottom) { OkuDevami() }
                     .overlay(alignment: .topTrailing) {
                         OkuSeridi(o: o)
                             .padding(.top, 8)
@@ -140,25 +140,6 @@ private struct AksamOkuPaneli: View {
     private var bosluk: some View {
         Color.clear
             .okuBosTiklama(o)
-            .accessibilityHidden(true)
-    }
-}
-
-/// "Aşağıda devamı var": görünen son satırın altında küçük ok. Sayfanın sonuna gelince kaybolur. İçeriğin altına konur,
-/// oradan görünür alanın altına çekilir.
-private struct AksamDevami: View {
-    var body: some View {
-        Image(systemName: "chevron.compact.down")
-            .font(.system(size: 17, weight: .medium))
-            .foregroundStyle(Tema.Renk.soluk)
-            .frame(height: 12)
-            .visualEffect { icerik, yer in
-                let kalan = yer.bounds(of: .scrollView).map { $0.maxY - yer.size.height } ?? 0
-                return icerik
-                    .offset(y: min(kalan, 0))
-                    .opacity(Double(min(max((-kalan - 20) / 20, 0), 1)))
-            }
-            .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 }

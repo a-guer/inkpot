@@ -27,9 +27,18 @@ enum AksamCamTuru {
 
     var koyuluk: Double {
         switch self {
-        case .panel: 0.62
+        case .panel: 0.42
         case .dock: 0.60
         case .dugme: 0.42
+        }
+    }
+
+    /// Dolgunun rengi. Sistem camı arkasını grileştirir; panelde dolgu daha mavidir ki taslaktaki doygun gece kalsın,
+    /// evlerin ışığı da camdan sızsın.
+    var dolgu: Color {
+        switch self {
+        case .panel: Tema.Renk.sabit(0x020C4C)
+        case .dock, .dugme: AksamTon.gece
         }
     }
 
@@ -73,7 +82,7 @@ struct AksamCam<S: InsettableShape>: ViewModifier {
             }
         } else {
             content
-                .background { sekil.fill(AksamTon.gece.opacity(tur.koyuluk)) }
+                .background { sekil.fill(tur.dolgu.opacity(tur.koyuluk)) }
                 .glassEffect(.regular, in: sekil)
         }
     }

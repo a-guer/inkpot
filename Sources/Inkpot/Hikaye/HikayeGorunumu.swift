@@ -273,11 +273,10 @@ private struct HikayeBasligi: View {
     }
 
     private var dugmeler: some View {
-        GlassEffectContainer(spacing: 14) {
-            HStack(spacing: 14) {
-                dinleDugmesiGorunumu
-                turkceDugmesi
-            }
+        // Cam kabı yok: 14 pt aralıkta iki cam birleşmeye yelteniyor, kayan sayfada düğmenin üstünde dörtgen leke kalıyordu.
+        HStack(spacing: 14) {
+            dinleDugmesiGorunumu
+            turkceDugmesi
         }
         .fixedSize()
     }

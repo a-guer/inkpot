@@ -15,8 +15,8 @@ enum SahneRenk {
     /// Ortadaki kitap kartı daha dolu (%62).
     static var ortaKart: Color { Tema.Renk.ikili(0xFFFFFF, 0xA9C4F5, acikAlfa: 0.62, koyuAlfa: 0.13) }
     /// Gerçek camın (Liquid Glass) tonu: cam kendi beyazını kattığından beyaz yerine taslaktaki uçuk mavi.
-    static var camTonu: Color { Tema.Renk.ikili(0xCDEBFF, 0xA9C4F5, acikAlfa: 0.40, koyuAlfa: 0.09) }
-    static var ortaKartTonu: Color { Tema.Renk.ikili(0xCDEBFF, 0xA9C4F5, acikAlfa: 0.58, koyuAlfa: 0.13) }
+    static var camTonu: Color { Tema.Renk.ikili(0xE4F3FF, 0xA9C4F5, acikAlfa: 0.24, koyuAlfa: 0.09) }
+    static var ortaKartTonu: Color { Tema.Renk.ikili(0xDDEEFF, 0xA9C4F5, acikAlfa: 0.55, koyuAlfa: 0.13) }
 
     /// Zemin renklerinin camdan görünen, doygunlaşmış hâli (taslakta `saturate(1.8)`): opak cam bunlarla boyanır.
     static var camZemini: Color { Tema.Renk.ikili(0xACDFFF, 0x14203A) }

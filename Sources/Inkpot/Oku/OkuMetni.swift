@@ -301,6 +301,25 @@ private extension View {
 
 // MARK: - Kaydırma
 
+/// "Aşağıda devamı var": görünen son satırın altında küçük ok. Sayfanın sonuna gelince kaybolur. İçeriğin altına konur,
+/// oradan görünür alanın altına çekilir. Yarım satır göstermeyen biçimlerle (`OkuMetniBicimi.satirSonu`) kullanılır.
+struct OkuDevami: View {
+    var body: some View {
+        Image(systemName: "chevron.compact.down")
+            .font(.system(size: 17, weight: .medium))
+            .foregroundStyle(Tema.Renk.soluk)
+            .frame(height: 12)
+            .visualEffect { icerik, yer in
+                let kalan = yer.bounds(of: .scrollView).map { $0.maxY - yer.size.height } ?? 0
+                return icerik
+                    .offset(y: min(kalan, 0))
+                    .opacity(Double(min(max((-kalan - 20) / 20, 0), 1)))
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 /// Sayfayı kaydıran görünüm: görülen kısmı ziyarete bildirir ("geçti" sinyali), altta devamı varsa yumuşak solma gösterir,
 /// okunan sözcüğü görünür alanda tutar, kipsel kartta bulanıklaşır ve sayfa değişince baştan başlar. Kaydırma çubuğu yer
 /// kaplamaz (tekerlek, iz dörtgeni ve klavyeyle).

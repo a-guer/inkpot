@@ -90,11 +90,12 @@ private struct PulSayfasi: View {
             PulSayfaBasi(o: o, dar: olcu.dar)
                 .padding(.horizontal, olcu.yan)
                 .kartBulaniklastir()
-            OkuKaydirma(o, solma: 44) {
+            OkuKaydirma(o, solma: 0) {
                 OkuMetni(o, bicim: bicim)
                     .padding(.top, 28)
                     .padding(.bottom, 12)
                     .padding(.horizontal, olcu.yan)
+                    .overlay(alignment: .bottom) { OkuDevami() }
             }
             .onScrollGeometryChange(for: Bool.self) { g in
                 g.contentOffset.y + g.contentInsets.top > 2
@@ -127,13 +128,14 @@ private struct PulSayfasi: View {
     }
 
     /// Metnin biçimi: 23 pt'de 80 pt satır; sözcüğün üstünde 2 pt renkli çerçeveli pul resmi. Taslakta resim harften
-    /// ayrı durur ve tanınan kelimede 44'ten 36'ya, 28'e iner (ortak ölçüden az küçülür).
+    /// ayrı durur ve tanınan kelimede 44'ten 36'ya, 28'e iner (ortak ölçüden az küçülür). Altta yarım satır görünmez.
     private var bicim: OkuMetniBicimi {
         let halka = o.seciliParca.map { SozcukGorunumu.halka($0) } ?? .notr
         return OkuMetniBicimi(satirKati: 80.0 / 23.0, paragrafKati: 4.0 / 23.0, enGenis: olcu.en, renk: PulRenk.yazi,
                               resim: .kare(kenar: 2, kose: 0), resimKagidi: PulRenk.resimKagidi,
                               resimBoslugu: 5, resimKuculmesi: 0.6,
-                              secili: OkuMetniBicimi.Secili(zemin: PulRenk.secili(halka), kose: 7, pay: 4))
+                              secili: OkuMetniBicimi.Secili(zemin: PulRenk.secili(halka), kose: 7, pay: 4),
+                              satirSonu: 14)
     }
 
     /// Kayan metin başlığın altında sert kesilmesin; baştayken görünmez.

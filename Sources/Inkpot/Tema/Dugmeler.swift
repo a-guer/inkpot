@@ -70,7 +70,7 @@ struct TemaDugmesi: ButtonStyle {
                 case .dolu:
                     govde.background(sekil.fill(dolguRengi))
                 case .cam(let vurgulu):
-                    if vurgulu && saydamligiAzalt {
+                    if vurgulu && (saydamligiAzalt || TemaDeposu.ortak.secili.duzKagit) {
                         govde.background(sekil.fill(dolguRengi))
                     } else {
                         govde.camYuzey(sekil, ton: vurgulu ? dolguRengi : nil)
