@@ -15,6 +15,8 @@ extension EnvironmentValues {
     @Entry var kartOlcu: KartOlcu = .normal
     /// Okuyucunun üstünde kipsel kart açık: sayfa ve araç çubuğu kendi içlerinde bulanıklaşır.
     @Entry var kartAcik: Bool = false
+    /// Kipsel kartın en çok yüksekliği (pt); 0: ölçülmedi. Alanı tam dolduran kart (Afiş) boyunu bundan alır.
+    @Entry var kartAlani: CGFloat = 0
 }
 
 // MARK: - Zemin
@@ -159,6 +161,7 @@ struct KelimeKarti: View {
         }
         .frame(height: kartGovdeYuksekligi)
         .environment(\.kartOlcu, olcu)
+        .environment(\.kartAlani, max(alanYuksekligi - 2 * KartOlcu.disPay, 0))
         .frame(maxWidth: KartOlcu.enGenis)
         // Kartın boş yerine tıklamak arkadaki zemine geçip kartı kapatmasın.
         .contentShape(sekil)
