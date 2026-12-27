@@ -118,11 +118,21 @@ private struct AfisSayfa: View {
         let renk = AfisRenkleri.renkler(halka)
         return OkuMetniBicimi(
             katsayi: 24 / 23, satirKati: 78 / 24, paragrafKati: 4 / 24, enGenis: en, resim: .daire(halka: 3),
+            resimKagidi: AfisRengi.beyaz, resimUst: 2, resimGolgesi: false,
             secili: OkuMetniBicimi.Secili(zemin: Tema.Renk.cift(renk.zemin), yazi: Tema.Renk.cift(renk.yazi), kose: 0,
-                                          pay: 5))
+                                          pay: 5, bosluk: 6, dikeyPay: 5, resimUst: 6))
+    }
+
+    /// Başlığın altındaki boşluk: ilk satırın en büyük resmi başlığın kuyruklu harflerine değmeyecek kadar (taslakta 10,
+    /// ilk satırda yalnız küçük resim var). Sabittir: resimler sonradan gelince metin kaymaz.
+    private func baslikAltPayi(_ bicim: OkuMetniBicimi) -> CGFloat {
+        let olcu = bicim.olcu(o.yaziBoyutu)
+        let resim = olcu.resim() + 2 * olcu.cerceve + bicim.resimUst - olcu.resimAltKenari
+        return max(10, (resim - olcu.ustPay + 2).rounded(.up))
     }
 
     var body: some View {
+        let bicim = self.bicim
         VStack(alignment: .leading, spacing: 0) {
             Text(verbatim: o.baslik)
                 .font(AfisYazi.dev(baslikPuntosu))
@@ -132,7 +142,7 @@ private struct AfisSayfa: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .environment(\.locale, ingilizceYerel)
                 .accessibilityAddTraits(.isHeader)
-                .padding(.top, 14)
+                .padding(.top, 13)
             if o.bolumKonumu != nil || o.kolayGosteriliyor {
                 HStack(spacing: 12) {
                     OkuBolumDugmesi(o: o)
@@ -141,7 +151,7 @@ private struct AfisSayfa: View {
                 .padding(.top, 10)
             }
             OkuMetni(o, bicim: bicim)
-                .padding(.top, 10)
+                .padding(.top, baslikAltPayi(bicim))
         }
         .frame(width: en, alignment: .leading)
         .padding(.bottom, 28)
@@ -213,9 +223,9 @@ private struct AfisAltCubuk: View {
             OkuSonrakiDugmesi(o: o)
         } else {
             Button { _ = o.cevir(1) } label: {
-                HStack(spacing: 10) {
+                HStack(spacing: 9) {
                     Text("Sonraki").fixedSize()
-                    Image(systemName: "arrow.right").font(.system(size: 16, weight: .semibold))
+                    Image(systemName: "arrow.right").font(.system(size: 15, weight: .semibold))
                 }
             }
             .help("Sonraki sayfa (sağ ok)")

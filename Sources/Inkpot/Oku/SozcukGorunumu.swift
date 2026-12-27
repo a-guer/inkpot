@@ -198,8 +198,9 @@ struct OkunanVurgusu: View {
 struct SozcukResmi: View {
     let parca: OkumaParcasi
     let bicim: OkuMetniBicimi.Resim
-    /// Köşeli resmin kâğıdı; nil: krem.
+    /// Çerçeveli resmin kâğıdı; nil: krem.
     var kagit: Color? = nil
+    var golge = true
     let fare: OkumaFaresi
     let tikla: () -> Void
     @State private var geldi = false
@@ -239,9 +240,9 @@ struct SozcukResmi: View {
                 .background {
                     if geldi {
                         bicim.sekil.sekil(pay: bicim.cerceve)
-                            .fill(Tema.Renk.halkaDolgusu(SozcukGorunumu.halka(parca)))
+                            .fill(Tema.Renk.resimHalkasi(SozcukGorunumu.halka(parca)))
                             .padding(-bicim.cerceve)
-                            .shadow(color: Color.black.opacity(0.12), radius: 2, y: 1)
+                            .shadow(color: Color.black.opacity(golge ? 0.12 : 0), radius: 2, y: 1)
                             .transition(.opacity)
                     }
                 }
@@ -281,8 +282,8 @@ private struct Zemin: View {
         RoundedRectangle(cornerRadius: bicim?.kose ?? 6, style: .continuous)
             .fill(ton)
             .padding(.horizontal, -(bicim?.pay ?? 3))
-            .padding(.top, olcu.vurguUst)
-            .padding(.bottom, olcu.vurguAlt)
+            .padding(.top, bicim?.dikeyPay.map { -$0 } ?? olcu.vurguUst)
+            .padding(.bottom, bicim?.dikeyPay.map { -$0 } ?? olcu.vurguAlt)
     }
 }
 

@@ -224,6 +224,8 @@ private let bozukOlculer: [CGSize] = [
         #expect(yakin(s.sozcukPuntosu, 22))
         #expect(yakin(s.parcalar[0], 36, 28, 151, 84) && yakin(s.parcalar[1].minX, 269) && yakin(s.artilar[0].midX, 228))
         #expect(!s.kayar)
+        // Sağında düğme olan şerit: daralan alanda sol pay afişinki olarak kalır.
+        #expect(yakin(afisSeridi(boyut: CGSize(width: 524, height: 140), metinEnleri: [55, 55], afisEni: 676).kenar, 36))
     }
 
     @Test func seritHerSayidaCakismaz() {
@@ -379,6 +381,38 @@ private let bozukOlculer: [CGSize] = [
         #expect(d.yukseklik == 900)
         #expect(d.kutular.map(\.renkSirasi) == [0, 1, 2, 3, 4, 5])
         #expect(d.kutular.map(\.sira) == [0, 1, 2, 3, 4, 5])
+    }
+
+    /// Metin çoğalınca ilk ekran taslaktaki gibi kalır, artanlar alta iner: ilk metin daralmaz.
+    @Test func cokMetindeIlkKutuDaralmaz() {
+        for n in [5, 6, 7, 8, 9, 12, 40] {
+            let d = afisDuvari(genislik: 1348, ekranYuksekligi: 900, metinSayisi: n)
+            #expect(d.kutular[0].cerceve == CGRect(x: 0, y: 0, width: 560, height: 560), "n=\(n)")
+            #expect(d.getir == CGRect(x: 0, y: 560, width: 560, height: 340), "n=\(n)")
+        }
+        let sekiz = afisDuvari(genislik: 1348, ekranYuksekligi: 900, metinSayisi: 8)
+        let alti = afisDuvari(genislik: 1348, ekranYuksekligi: 900, metinSayisi: 6)
+        #expect(sekiz.kutular.prefix(6).map(\.cerceve) == alti.kutular.map(\.cerceve))
+    }
+
+    /// Küçük kutuda yüzde (ve altındaki sürüm seçimi) resimden de daireden de ayrı durur.
+    @Test func kucukKutudaYuzdeAyriDurur() {
+        for g: CGFloat in [300, 305, 334, 394, 477] {
+            for h: CGFloat in [240, 251, 280, 340, 415, 479, 560] {
+                for em: CGFloat in [1.9, 2.65] {
+                    for surumlu in [false, true] {
+                        let i = afisKutuIci(boyut: CGSize(width: g, height: h), yuzdeEni: em, surumlu: surumlu)
+                        guard !i.buyuk else { continue }
+                        let e: Comment = "\(g)x\(h) \(em) \(surumlu)"
+                        var alan = i.yuzde
+                        if surumlu { alan.size = CGSize(width: max(alan.width, 94), height: alan.height + 34) }
+                        #expect(uzaklik(alan, i.resim.midX, i.resim.midY) >= i.resim.width / 2 + 9.9, e)
+                        #expect(uzaklik(alan, i.daire.midX, i.daire.midY) >= i.daire.width / 2 + 9.9, e)
+                        #expect(i.resim.width >= 96 && i.daire.maxY <= i.baslik.minY + 0.01, e)
+                    }
+                }
+            }
+        }
     }
 
     @Test func bosDuvarYalnizGetirKutusudur() {

@@ -128,8 +128,9 @@ func kaynakAdresi(_ metin: Metin) -> URL? {
 }
 
 /// Kart altındaki kaynak satırı: "Dosya · 9 Ara · 2 sayfa"; e-kitapta bölüm sayısıyla
-/// "E-kitap · 9 Ara · 3 bölüm · 12 sayfa" (bölümsüz kayıtta bölüm parçası yok). Tarih bu yıldansa yılsız yazılır.
-func kaynakSatiri(_ metin: Metin, simdi: Date = Date(), takvim: Calendar = .current) -> String {
+/// "E-kitap · 9 Ara · 3 bölüm · 12 sayfa" (bölümsüz kayıtta bölüm parçası yok). Tarih bu yıldansa yılsız yazılır;
+/// `tarihli` yanlışsa hiç yazılmaz.
+func kaynakSatiri(_ metin: Metin, simdi: Date = Date(), takvim: Calendar = .current, tarihli: Bool = true) -> String {
     let kaynak: String
     switch metin.kaynak {
     case .yapistirma: kaynak = "Yapıştırılan metin"
@@ -144,6 +145,7 @@ func kaynakSatiri(_ metin: Metin, simdi: Date = Date(), takvim: Calendar = .curr
     let ayniYil = takvim.component(.year, from: metin.eklenme) == takvim.component(.year, from: simdi)
     bicim.setLocalizedDateFormatFromTemplate(ayniYil ? "dMMM" : "dMMMy")
     let bolum = metin.bolumler.map { " · \($0.count) bölüm" } ?? ""
-    return "\(kaynak) · \(bicim.string(from: metin.eklenme))\(bolum) · \(metin.sayfalar.count) sayfa"
+    let tarih = tarihli ? " · \(bicim.string(from: metin.eklenme))" : ""
+    return "\(kaynak)\(tarih)\(bolum) · \(metin.sayfalar.count) sayfa"
 }
 #endif

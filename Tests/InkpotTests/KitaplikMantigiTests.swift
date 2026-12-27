@@ -170,6 +170,7 @@ import InkpotCore
     @Test func buYilTarihYilsiz() {
         let m = Metin(baslik: "x", kaynak: .dosya, sayfalar: ["a"], eklenme: tarih(2026, 12, 9))
         #expect(kaynakSatiri(m, simdi: tarih(2026, 12, 10), takvim: takvim) == "Dosya · 9 Ara · 1 sayfa")
+        #expect(kaynakSatiri(m, takvim: takvim, tarihli: false) == "Dosya · 1 sayfa")
     }
 
     @Test func gecenYilTarihYilli() {

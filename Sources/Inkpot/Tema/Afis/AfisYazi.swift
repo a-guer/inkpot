@@ -149,7 +149,8 @@ struct AfisDugme: ButtonStyle {
                 .lineLimit(1)
                 .padding(.horizontal, b.en == nil ? b.yatayPay : 0)
                 .frame(width: b.en, height: b.yukseklik)
-                .background(b.zemin)
+                // Kenar yok: yoksa pencerenin tepesine yakın düğmenin zemini başlık çubuğunun altına uzar.
+                .background(b.zemin, ignoresSafeAreaEdges: [])
                 .overlay { b.yazi.opacity(ton).allowsHitTesting(false) }
                 .contentShape(Rectangle())
                 .scaleEffect(basili && !hareketiAzalt ? 0.98 : 1)
@@ -196,6 +197,62 @@ struct AfisAlanBicimi: ButtonStyle {
                 .animation(Tema.Hareket.dokunus, value: uzerinde)
                 .animation(Tema.Hareket.dokunus, value: basili)
         }
+    }
+}
+
+// MARK: - Simgeler
+
+/// Rayın çizgi simgeleri: taslaktakilerin aynısı (24'lük kutuda, 2,2 kalınlık). SF Symbols karşılıkları farklı görünüyor.
+struct AfisSimgesi: View {
+    enum Ad { case oku, kasaba, hikaye, kitaplik }
+    let ad: Ad
+    let boyut: CGFloat
+    /// 24'lük kutudaki çizgi kalınlığı.
+    var kalinlik: CGFloat = 2.2
+
+    var body: some View {
+        AfisSimgeCizgisi(ad: ad)
+            .stroke(style: StrokeStyle(lineWidth: kalinlik * boyut / 24, lineCap: .round, lineJoin: .round))
+            .frame(width: boyut, height: boyut)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct AfisSimgeCizgisi: Shape {
+    let ad: AfisSimgesi.Ad
+
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        func n(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
+        switch ad {
+        case .oku:
+            p.move(to: n(2, 5))
+            p.addCurve(to: n(12, 6), control1: n(5, 4), control2: n(8, 4))
+            p.addCurve(to: n(22, 5), control1: n(16, 4), control2: n(19, 4))
+            p.addLine(to: n(22, 19))
+            p.addCurve(to: n(12, 20), control1: n(19, 18), control2: n(16, 18))
+            p.addCurve(to: n(2, 19), control1: n(8, 18), control2: n(5, 18))
+            p.closeSubpath()
+            p.move(to: n(12, 6))
+            p.addLine(to: n(12, 20))
+        case .kasaba:
+            p.addLines([n(3, 11), n(8, 6), n(13, 11), n(13, 20), n(3, 20)])
+            p.closeSubpath()
+            p.addLines([n(13, 13), n(17, 9), n(21, 13), n(21, 20), n(13, 20)])
+        case .hikaye:
+            for x: CGFloat in [3, 13] {
+                for y: CGFloat in [4, 13] {
+                    p.addRoundedRect(in: CGRect(x: x, y: y, width: 8, height: 7), cornerSize: CGSize(width: 1.5, height: 1.5))
+                }
+            }
+        case .kitaplik:
+            p.addRect(CGRect(x: 4, y: 4, width: 4, height: 16))
+            p.addRect(CGRect(x: 10, y: 4, width: 4, height: 16))
+            p.addLines([n(16, 5), n(19.5, 4), n(22.5, 19), n(19, 20)])
+            p.closeSubpath()
+        }
+        let s = min(r.width, r.height) / 24
+        return p.applying(CGAffineTransform(a: s, b: 0, c: 0, d: s, tx: r.minX, ty: r.minY))
     }
 }
 

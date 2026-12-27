@@ -211,10 +211,11 @@ public struct AfisSeridi: Equatable, Sendable {
 
 /// `metinEnleri`: her parçanın yazı eni, pt, 22 puntoda (sözcük 22, anlam 16 puntoda; geniş olanı). Alçak
 /// şeritte enler puntoyla birlikte küçülür. Sığmazsa önce aralar daralır, sonra uzun yazılar kısalır, sonra şerit
-/// kayar. Geçersiz ya da 48'den küçük en 48 sayılır (o da alçak şeritte orantılı küçülür).
-public func afisSeridi(boyut: CGSize, metinEnleri: [CGFloat]) -> AfisSeridi {
+/// kayar. Geçersiz ya da 48'den küçük en 48 sayılır (o da alçak şeritte orantılı küçülür). `afisEni`: şeridin bir
+/// kısmı başka denetimdeyse afişin bütün eni; sol pay ondan gelir ve dev kelimeyle hizalı kalır.
+public func afisSeridi(boyut: CGSize, metinEnleri: [CGFloat], afisEni: CGFloat? = nil) -> AfisSeridi {
     let g = afisOlcusu(boyut.width, enAz: 360), h = afisOlcusu(boyut.height, enAz: 104)
-    let olcek = min(1, h / 140), kenar = 36 * sikistir(g / 676, 0.75, 1.6)
+    let olcek = min(1, h / 140), kenar = 36 * sikistir(max(afisEni ?? g, g) / 676, 0.75, 1.6)
     let resim = 84 * olcek, n = metinEnleri.count
     var enler = metinEnleri.map { ($0.isFinite ? max($0, 48) : 48) * olcek }
     func toplam(_ e: [CGFloat], _ ara: CGFloat) -> CGFloat {

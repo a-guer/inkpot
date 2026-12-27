@@ -146,10 +146,14 @@ private func ilkBlok(_ g: CGFloat, _ h: CGFloat, _ n: Int) -> Blok {
     // Tek sütun her ende geçerlidir: ilk metin üstte, getirme altta.
     var enIyi = Blok(metinler: [CGRect(x: 0, y: 0, width: g, height: h - getirBoyu)],
                      getir: CGRect(x: 0, y: h - getirBoyu, width: g, height: getirBoyu), maliyet: 0)
+    // Taslakta ilk metin duvarın 560/1348'idir. Çok metinde sütun eklemek onu daraltır: yeğlenen, taslağın ilk
+    // ekranını koruyup kalan metinleri alta almaktır.
+    let ilkEn = Double(min(560, g * 560 / 1348))
     func deger(_ b: Blok) -> Double {
         let kalan = n - b.metinler.count
-        return maliyet(b.metinler + [b.getir].compactMap { $0 }, ekranAlani: g * h)
-            + (kalan == 0 ? 0 : kalan == 1 ? 0.9 : kalan == 2 ? 0.6 : 0.4)
+        let daralma: Double = b.metinler.first.map { max(0, log(ilkEn / Double($0.width))) } ?? 0
+        return maliyet(b.metinler + [b.getir].compactMap { $0 }, ekranAlani: g * h) + 2 * daralma
+            + (kalan == 0 ? 0 : kalan == 1 ? 0.9 : kalan == 2 ? 0.44 : 0.4)
     }
     enIyi.maliyet = deger(enIyi)
     func dene(_ metinler: [CGRect], _ getir: CGRect) {
@@ -226,9 +230,12 @@ public struct AfisKutuIci: Equatable, Sendable {
 }
 
 /// `boyut`taki kutunun içi. `yuzdeEni`: "%93" yazısının 1 puntodaki eni (ölçülen en ÷ punto); geçersizse 2,65.
-/// `yaziDairedeOkunur` (`AfisKutuRengi`) yanlışsa daire yüzdeye de değmez. 300×240'tan küçük ya da geçersiz ölçü
+/// Büyük kutuda daire yüzdenin altına girebilir (taslaktaki gibi), `yaziDairedeOkunur` (`AfisKutuRengi`) yanlışsa
+/// giremez; küçük kutuda yüzde, resim ve daire arasında hep en az 10 pt boşluk vardır. 300×240'tan küçük ya da geçersiz ölçü
 /// 300×240 sayılır.
-public func afisKutuIci(boyut: CGSize, yuzdeEni: CGFloat = 2.65, yaziDairedeOkunur: Bool = true) -> AfisKutuIci {
+/// `surumlu`: yüzdenin altında 28 pt'lik Asıl/Kolay seçimi de var.
+public func afisKutuIci(boyut: CGSize, yuzdeEni: CGFloat = 2.65, yaziDairedeOkunur: Bool = true,
+                        surumlu: Bool = false) -> AfisKutuIci {
     let g = afisOlcusu(boyut.width, enAz: enAzEn), h = afisOlcusu(boyut.height, enAz: enAzBoy)
     let em = yuzdeEni.isFinite && yuzdeEni > 0 ? yuzdeEni : 2.65
     let buyuk = g >= enAzGetirEni && h >= 480
@@ -244,14 +251,20 @@ public func afisKutuIci(boyut: CGSize, yuzdeEni: CGFloat = 2.65, yaziDairedeOkun
 
     let sagPay: CGFloat = buyuk ? 14 : 0, ustPay: CGFloat = buyuk ? 14 : 2
     let istenen = buyuk ? min(g * 0.84, h * 0.72) : min(190 + (h - 280) * 0.267, g * 0.9)
-    /// Yüzdenin, merkezi (x, y) olan çembere uzaklığı.
+    /// Resmin ve küçük kutuda dairenin uzak durduğu yer: yüzde ve altındaki sürüm seçimi.
+    let engel = surumlu ? CGRect(x: yuzde.minX, y: yuzde.minY, width: max(yuzde.width, 94), height: yuzde.height + 34) : yuzde
+    let bosluk: CGFloat = buyuk ? 0 : 10
+    /// Engelin (x, y) noktasına uzaklığı.
     func uzaklik(_ x: CGFloat, _ y: CGFloat) -> CGFloat {
-        let dx = max(yuzde.minX - x, 0, x - yuzde.maxX), dy = max(yuzde.minY - y, 0, y - yuzde.maxY)
+        let dx = max(engel.minX - x, 0, x - engel.maxX), dy = max(engel.minY - y, 0, y - engel.maxY)
         return (dx * dx + dy * dy).squareRoot()
     }
     // Ya yüzdenin yanında, üst köşede ya da altında; hangisi büyükse.
     var yan: CGFloat = 0, ust = min(istenen, baslik.minY - ustPay)
-    func yandaSigar(_ s: CGFloat) -> Bool { uzaklik(g - sagPay - s / 2, ustPay + s / 2) >= s / 2 }
+    func yandaSigar(_ s: CGFloat) -> Bool {
+        uzaklik(g - sagPay - s / 2, ustPay + s / 2) >= s / 2 + bosluk
+            && (buyuk || uzaklik(g - 0.41 * s, 0.41 * s) >= 0.57 * s + bosluk)
+    }
     if yandaSigar(ust) {
         yan = ust
     } else {
@@ -260,17 +273,26 @@ public func afisKutuIci(boyut: CGSize, yuzdeEni: CGFloat = 2.65, yaziDairedeOkun
             if yandaSigar(orta) { yan = orta } else { ust = orta }
         }
     }
-    let altBasi = yuzde.maxY + 4
+    let altBasi = engel.maxY + max(bosluk, 4)
     let alt = min(istenen, baslik.minY - altBasi, g - 2 * sagPay)
     let s = max(yan, alt)
     let kayma = yan >= alt ? 0 : (baslik.minY - altBasi - alt) / 2
     let resim = CGRect(x: g - sagPay - s, y: yan >= alt ? ustPay : altBasi + kayma, width: s, height: s)
 
-    let r = 0.57 * s, y = 0.41 * s + kayma
-    var x = g - 0.41 * s
-    if !yaziDairedeOkunur {
-        let dy = max(yuzde.minY - y, 0, y - yuzde.maxY)
-        if dy < r { x = max(x, yuzde.maxX + (r * r - dy * dy).squareRoot() + 2) }
+    let r = 0.57 * s
+    var x = g - 0.41 * s, y = 0.41 * s + kayma
+    if !buyuk || !yaziDairedeOkunur {
+        let pay = max(bosluk, 2)
+        if yan < alt {
+            // Resim altta: daire önce resme doğru iner, yetmezse sağa kayar.
+            let dx = max(engel.minX - x, 0, x - engel.maxX)
+            if dx < r + pay {
+                let gereken = engel.maxY + ((r + pay) * (r + pay) - dx * dx).squareRoot()
+                y = max(y, min(gereken, resim.midY, baslik.minY - r))
+            }
+        }
+        let dy = max(engel.minY - y, 0, y - engel.maxY)
+        if dy < r + pay { x = max(x, engel.maxX + ((r + pay) * (r + pay) - dy * dy).squareRoot()) }
     }
     return AfisKutuIci(buyuk: buyuk, kenar: kenar, yuzdePuntosu: yuzdePuntosu, yuzde: yuzde, baslikPuntosu: punto,
                        baslikSatiri: satir, baslik: baslik, resim: resim,

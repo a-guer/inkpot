@@ -98,15 +98,19 @@ private struct AfisRayOgesi: View {
     let satir: DuzenBaglami.Satir
     let yukseklik: CGFloat
 
-    /// Taslaktaki açık kitap; öbürleri ortak simgeler.
-    private var simge: String { satir.id == .oku ? "book" : satir.simge }
+    private var simge: AfisSimgesi.Ad {
+        switch satir.id {
+        case .oku: .oku
+        case .kasaba: .kasaba
+        case .hikaye: .hikaye
+        case .kitaplik: .kitaplik
+        }
+    }
 
     var body: some View {
         BolumDugmesi(satir) {
             VStack(spacing: 6) {
-                Image(systemName: simge)
-                    .font(.system(size: 20, weight: .semibold))
-                    .frame(height: 22)
+                AfisSimgesi(ad: simge, boyut: 22)
                 Text(satir.ad)
                     .font(AfisYazi.metin(12))
                     .lineLimit(1)
@@ -122,8 +126,9 @@ private struct AfisRayOgesi: View {
     private var isaret: some View {
         if let rozet = satir.rozet {
             AmberRozet(sayi: rozet)
+                // Simgenin çatısına değmesin.
                 .padding(.top, 5)
-                .padding(.trailing, 4)
+                .padding(.trailing, 1)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         } else if satir.nokta {
