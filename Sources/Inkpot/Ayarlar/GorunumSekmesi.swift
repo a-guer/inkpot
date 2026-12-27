@@ -9,8 +9,8 @@ struct GorunumSekmesi: View {
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
     @FocusState private var odakta: Bool
 
-    private static let sutunSayisi = 2
-    private let sutunlar = Array(repeating: GridItem(.flexible(), spacing: 14), count: Self.sutunSayisi)
+    private static let sutunSayisi = 3
+    private let sutunlar = Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: Self.sutunSayisi)
 
     var body: some View {
         let secili = TemaDeposu.ortak.secili
@@ -85,7 +85,7 @@ private struct TemaKutusu: View {
         Button(action: sec) {
             VStack(alignment: .leading, spacing: 7) {
                 TemaOnizleme(tema: tema)
-                    .frame(height: 128)
+                    .frame(height: 92)
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay {
                         RoundedRectangle(cornerRadius: 10, style: .continuous)

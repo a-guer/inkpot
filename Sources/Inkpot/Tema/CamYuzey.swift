@@ -65,6 +65,12 @@ struct CamDenetim<S: Shape>: ViewModifier {
             content.glassEffect(.regular.interactive(), in: sekil)
         } else {
             content.glassEffect(Glass.regular.tint(Tema.Renk.cam).interactive(), in: sekil)
+                .overlay {
+                    // Afiş'te beyaz zemin üstünde beyaz cam görünmez: ince siyah kenar (`TemaDugmesi` gibi).
+                    if TemaDeposu.ortak.secili == .afis {
+                        sekil.stroke(Tema.Renk.murekkep.opacity(0.24), lineWidth: 1).allowsHitTesting(false)
+                    }
+                }
         }
     }
 }

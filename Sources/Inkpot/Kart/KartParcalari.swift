@@ -341,7 +341,8 @@ struct KartIskeletPaneli: View {
         let dolgu = Tema.Renk.murekkep.opacity(0.06)
         VStack(alignment: .leading, spacing: olcu.panelAraligi) {
             Capsule().fill(dolgu).frame(width: 120, height: 12).frame(height: 16)
-            HStack(spacing: 18) {
+            // Panel gibi sarar: yandaki kartta sonuç tuğlaların altına iner.
+            SarmaDuzeni(yatay: olcu.tuglaArasi, dikey: 14) {
                 ForEach(0..<2, id: \.self) { _ in
                     RoundedRectangle(cornerRadius: Tema.Kose.kart, style: .continuous)
                         .fill(dolgu)
@@ -353,7 +354,7 @@ struct KartIskeletPaneli: View {
                     Capsule().fill(dolgu).frame(width: 130, height: 13)
                 }
             }
-            HStack(spacing: 10) {
+            SarmaDuzeni(yatay: 10, dikey: 10) {
                 Capsule().fill(dolgu).frame(width: 150, height: 12)
                 ForEach(0..<2, id: \.self) { _ in
                     RoundedRectangle(cornerRadius: Tema.Kose.cip, style: .continuous)
@@ -392,9 +393,9 @@ struct KartKurulusPaneli: View {
                 .foregroundStyle(Tema.Renk.soluk)
                 .accessibilityAddTraits(.isHeader)
 
-            SarmaDuzeni(yatay: 18, dikey: 14) {
+            SarmaDuzeni(yatay: olcu.tuglaArasi, dikey: 14) {
                 ForEach(tuglalar) { t in
-                    HStack(spacing: 18) {
+                    HStack(spacing: olcu.tuglaArasi) {
                         TuglaGorunumu(k: k, tugla: t)
                         Text(verbatim: t.id == tuglalar.count - 1 ? "=" : "+")
                             .font(Tema.Yazi.baslik(olcu.isaret, agirlik: 500))

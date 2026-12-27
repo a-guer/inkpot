@@ -105,31 +105,36 @@ private struct OkuEkrani: View {
         let model = modeller.al(metin, sayfa: sayfa, durum: durum)
         let o = baglam(model)
         let ustSinir = TemaOku.ustSinir
-        ZStack {
-            okuyucu(o)
-                // Kipsel kart açıkken sayfa ve araç çubuğu kendi içlerinde bulanıklaşır; tıklama ve fare
-                // kartın zeminine (sıcak örtü) gider.
-                .environment(\.kartAcik, kipselKart)
-                .allowsHitTesting(!kipselKart)
-                .accessibilityHidden(kipselKart)
-                .overlayPreferenceValue(BaloncukCapasi.self) { capa in
-                    // Çeviri baloncuğu açıkken resim baloncuğu açılmaz (iki cam baloncuk üst üste binmesin).
-                    BaloncukKatmani(capa: capa, baloncuk: gecerliCeviri(o) == nil ? model.baloncuk : nil,
-                                    parcalar: o.parcalar, ustSinir: ustSinir)
+        okuyucu(o)
+            // Kipsel kart açıkken sayfa ve araç çubuğu kendi içlerinde bulanıklaşır; tıklama ve fare
+            // kartın zeminine (sıcak örtü) gider.
+            .environment(\.kartAcik, kipselKart)
+            .allowsHitTesting(!kipselKart)
+            .accessibilityHidden(kipselKart)
+            .overlayPreferenceValue(BaloncukCapasi.self) { capa in
+                // Çeviri baloncuğu açıkken resim baloncuğu açılmaz (iki cam baloncuk üst üste binmesin).
+                BaloncukKatmani(capa: capa, baloncuk: gecerliCeviri(o) == nil ? model.baloncuk : nil,
+                                parcalar: o.parcalar, ustSinir: ustSinir)
+            }
+            // Çeviri baloncuğu: sağ tıklanan sözcüğün satırının altında (yer yoksa üstünde).
+            .overlayPreferenceValue(CeviriCapasi.self) { capa in
+                CeviriKatmani(capa: capa, ceviri: gecerliCeviri(o), ustSinir: ustSinir,
+                              kapat: { durum.ceviriyiKapat() }, yenidenDene: { durum.ceviriyiYenidenDene() })
+            }
+        // Kipsel kart üst katmandır (`overlay`): boyu Oku alanının boyunu değiştirmez. Alanı dolduran kart yığının içindeyken
+        // pencerenin düzenini birkaç nokta kısaltıyor, altta boş bir şerit bırakıyordu.
+        .overlay {
+            ZStack {
+                if kipselKart, let anahtar = durum.acikKart {
+                    KartZemini(kapat: kartiKapat)
+                        // Örtü bütün pencereyi kaplar: kabuk da kartın arkasında kalır.
+                        .padding(-3000)
+                        .transition(.opacity)
+                    KelimeKarti(anahtar: anahtar, alanYuksekligi: alanYuksekligi, kapat: kartiKapat)
+                        .padding(.horizontal, 24)
+                        .transition(kartGecisi)
+                        .zIndex(1)
                 }
-                // Çeviri baloncuğu: sağ tıklanan sözcüğün satırının altında (yer yoksa üstünde).
-                .overlayPreferenceValue(CeviriCapasi.self) { capa in
-                    CeviriKatmani(capa: capa, ceviri: gecerliCeviri(o), ustSinir: ustSinir,
-                                  kapat: { durum.ceviriyiKapat() }, yenidenDene: { durum.ceviriyiYenidenDene() })
-                }
-
-            if kipselKart, let anahtar = durum.acikKart {
-                KartZemini(kapat: kartiKapat)
-                    .transition(.opacity)
-                KelimeKarti(anahtar: anahtar, alanYuksekligi: alanYuksekligi, kapat: kartiKapat)
-                    .padding(.horizontal, 24)
-                    .transition(kartGecisi)
-                    .zIndex(1)
             }
         }
         // Ses rehberi (İngilizce ses yok): pencere içi cam katman, açan düğmenin altında; kartın da üstünde.

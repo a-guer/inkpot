@@ -32,7 +32,7 @@ struct KitaplikBaglantiAlani: View {
         VStack(alignment: .leading, spacing: 5) {
             TextField("Web bağlantısı",
                       text: k.baglanti,
-                      prompt: Text(verbatim: "https://…").foregroundStyle(Tema.Renk.soluk))
+                      prompt: Text(verbatim: ""))
                 .textFieldStyle(.plain)
                 .font(Tema.Yazi.arayuz(16))
                 .foregroundStyle(Tema.Renk.murekkep)
@@ -42,6 +42,16 @@ struct KitaplikBaglantiAlani: View {
                 .focused($odakta)
                 .onSubmit(k.baglantiGonder)
                 .disabled(kapali || indiriliyor)
+                // Yer tutucu alanın kendisinden değil: sistemin yer tutucusu paketteki yazılarda metinden birkaç nokta
+                // yukarıda duruyor.
+                .background(alignment: .leading) {
+                    if k.baglanti.wrappedValue.isEmpty {
+                        Text(verbatim: "https://…")
+                            .font(Tema.Yazi.arayuz(16))
+                            .foregroundStyle(Tema.Renk.soluk)
+                            .accessibilityHidden(true)
+                    }
+                }
                 .padding(.leading, 16)
                 .padding(.trailing, indiriliyor ? 40 : 16)
                 .frame(width: genislik, height: yukseklik)

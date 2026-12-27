@@ -8,6 +8,8 @@ struct TemaOnizleme: View {
     let tema: TemaKimligi
     @Environment(\.colorScheme) private var renkDuzeni
 
+    private static let tasarimBoyu: CGFloat = 128
+
     private var koyu: Bool { tema.hepKoyu || renkDuzeni == .dark }
 
     private func renk(_ yol: KeyPath<TemaPaleti, RenkCifti>) -> Color {
@@ -17,7 +19,9 @@ struct TemaOnizleme: View {
 
     var body: some View {
         GeometryReader { g in
-            let en = g.size.width, boy = g.size.height
+            // Çizimler 128 pt yüksekliğe göredir; daha küçük kutuda oranları bozulmadan küçülür.
+            let olcek = g.size.height / Self.tasarimBoyu
+            let en = g.size.width / max(olcek, 0.01), boy = Self.tasarimBoyu
             ZStack(alignment: .topLeading) {
                 renk(\.zemin)
                 switch tema {
@@ -29,6 +33,7 @@ struct TemaOnizleme: View {
                 }
             }
             .frame(width: en, height: boy, alignment: .topLeading)
+            .scaleEffect(olcek, anchor: .topLeading)
         }
         .environment(\.locale, Locale(identifier: "en"))
         .accessibilityHidden(true)

@@ -74,6 +74,13 @@ struct TemaDugmesi: ButtonStyle {
                         govde.background(sekil.fill(dolguRengi))
                     } else {
                         govde.camYuzey(sekil, ton: vurgulu ? dolguRengi : nil)
+                            .overlay {
+                                // Afiş'te beyaz zemin üstünde beyaz cam görünmez: ince siyah kenar.
+                                if TemaDeposu.ortak.secili == .afis, !vurgulu {
+                                    sekil.strokeBorder(Tema.Renk.murekkep.opacity(0.24), lineWidth: 1)
+                                        .allowsHitTesting(false)
+                                }
+                            }
                     }
                 case .sade:
                     govde

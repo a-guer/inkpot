@@ -166,9 +166,9 @@ struct StandartKartIcerigi: View {
     /// Gelecek düğmelerin yeri ("Daha fazla", "Resmi yeniden çiz").
     private var iskeletDugmeler: some View {
         HStack(spacing: 10) {
-            Capsule().fill(Tema.Renk.murekkep.opacity(0.07)).frame(width: 150, height: KartOlcu.dugmeYuksekligi)
+            Capsule().fill(Tema.Renk.murekkep.opacity(0.07)).frame(maxWidth: 150).frame(height: KartOlcu.dugmeYuksekligi)
             if k.cizilir {
-                Capsule().fill(Tema.Renk.murekkep.opacity(0.05)).frame(width: 150, height: KartOlcu.dugmeYuksekligi)
+                Capsule().fill(Tema.Renk.murekkep.opacity(0.05)).frame(maxWidth: 150).frame(height: KartOlcu.dugmeYuksekligi)
             }
         }
         .parilti()
