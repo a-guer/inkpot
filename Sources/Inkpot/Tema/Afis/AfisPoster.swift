@@ -1,0 +1,395 @@
+#if os(macOS)
+import InkpotCore
+import SwiftUI
+
+// Afişin gövdesi: zemin, açık daire, dev kelime ve ön ek. Kart kapalıyken de açıkken de aynı çerçeveler
+// (`afisIcYerlesimi`) kullanılır: kart açılınca kelime ve resim yerinden oynamaz.
+
+/// Bir kelimenin afişi: ölçüler ve renkler bir kez hesaplanır.
+struct AfisPosterOlcusu {
+    let boyut: CGSize
+    let kelime: String
+    let onEk: String?
+    let renk: AfisRenkleri
+    let boy: AfisKelimeBoyu
+    let y: AfisIcYerlesimi
+
+    /// `ayri`: sistemin artırılmış kontrastı; açık daire beyaz kelimeye binmez.
+    init(kelime: String, onEk: String?, halka: HalkaRengi, boyut: CGSize, ayri: Bool) {
+        self.boyut = boyut
+        self.kelime = kelime
+        self.onEk = onEk
+        renk = AfisRenkleri.renkler(halka)
+        let boy = AfisYazi.kelimeBoyu(kelime, alan: afisKelimeAlani(boyut: boyut))
+        self.boy = boy
+        y = afisIcYerlesimi(boyut: boyut, kelimeYuksekligi: boy.yukseklik, onEkEni: onEk.map { AfisYazi.devEni($0) } ?? 0,
+                            kelimeSatiri: boy.satir, bindir: !ayri)
+    }
+
+    var zemin: Color { Tema.Renk.cift(renk.zemin) }
+    var yazi: Color { Tema.Renk.cift(renk.yazi) }
+    var dugme: Color { Tema.Renk.cift(renk.dugme) }
+    var dugmeYazi: Color { Tema.Renk.cift(renk.dugmeYazi) }
+    /// Yazının beyaz olduğu afiş: üstüne konan ortak parçalar koyu görünümle çizilir.
+    var yaziBeyaz: Bool { renk.yazi.acik == 0xFFFFFF }
+}
+
+/// Düz renk ve taşan açık daire; iki türlü kelimede sağ yarı ikinci renkte.
+struct AfisZemini: View {
+    let p: AfisPosterOlcusu
+    var daire = true
+
+    var body: some View {
+        ZStack {
+            Rectangle().fill(p.zemin)
+            if let ikinci = p.renk.ikinciZemin {
+                Path(p.y.sagYari).fill(Tema.Renk.cift(ikinci))
+            }
+            if daire {
+                Path(ellipseIn: p.y.daire).fill(Tema.Renk.cift(p.renk.daire))
+                    .transition(.opacity)
+                if let ikinci = p.renk.ikinciDaire {
+                    Path(ellipseIn: p.y.daire).fill(Tema.Renk.cift(ikinci))
+                        .mask { Path(p.y.sagYari).fill(Color.black) }
+                        .transition(.opacity)
+                }
+            }
+        }
+        .frame(width: p.boyut.width, height: p.boyut.height)
+        .clipped()
+        .accessibilityHidden(true)
+    }
+}
+
+/// Sol üstteki dev "a" / "some" / "≠".
+struct AfisOnEki: View {
+    let p: AfisPosterOlcusu
+
+    var body: some View {
+        if let onEk = p.onEk, let yer = p.y.onEk {
+            Text(verbatim: onEk)
+                .font(AfisYazi.dev(p.y.onEkPuntosu))
+                .tracking(AfisYazi.devAralik * p.y.onEkPuntosu)
+                .foregroundStyle(Tema.Renk.cift(p.renk.onEk))
+                .lineLimit(1)
+                .fixedSize()
+                .afisYeri(yer, .leading)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// Resmi olmayan (ya da çizilmeyen) kelimede dairenin içinde duran baş harf.
+struct AfisHarfi: View {
+    let metin: String
+    let boyut: CGFloat
+    let renk: Color
+
+    private var harf: String {
+        metin.first { $0.isLetter || $0.isNumber }.map { String($0).uppercased(with: ingilizceYerel) } ?? "?"
+    }
+
+    /// Geniş harf (W, M) daireden taşmasın.
+    private var punto: CGFloat { min(boyut * 0.78, boyut * 0.66 / max(AfisYazi.devEni(harf), 0.3)).rounded() }
+
+    var body: some View {
+        Text(verbatim: harf)
+            .font(AfisYazi.dev(punto))
+            .foregroundStyle(renk)
+            .lineLimit(1)
+            .fixedSize()
+            .frame(width: boyut, height: boyut)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Afişin büyük resmi: çizimin kendi renkli dairesi açık dairenin üstünde, kâğıtsız.
+struct AfisResmi: View {
+    let yol: String?
+    let boyut: CGFloat
+
+    var body: some View {
+        SVGResmi(yol, boyut: boyut.rounded(), cerceve: false, yerTutucu: false, solarak: true, sekil: .serbest,
+                 kagit: .clear)
+            .environment(\.okumaResmi, false)
+    }
+}
+
+// MARK: - Şerit
+
+/// Siyah şeritteki bir yazının ölçüsü ve çizimi: üstte sözcük, altında ikinci satır.
+enum AfisSeritYazisi {
+    static func en(_ ust: String, _ alt: String) -> CGFloat {
+        max(AfisYazi.metinEni(ust, 22, 800, en: 112, aralik: -0.02), AfisYazi.metinEni(alt, 16, 550)).rounded(.up) + 2
+    }
+}
+
+struct AfisSeritMetni: View {
+    let ust: String
+    let alt: String
+    /// Sözcüğün puntosu (`AfisSeridi.sozcukPuntosu`).
+    let punto: CGFloat
+    var yazi: Color = AfisRengi.beyaz
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: ust)
+                .font(AfisYazi.metin(punto, 800, en: 112))
+                .tracking(-0.02 * punto)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .environment(\.locale, ingilizceYerel)
+            if !alt.isEmpty {
+                Text(verbatim: alt)
+                    .font(AfisYazi.metin(punto * 16 / 22, 550))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.75)
+                    .multilineTextAlignment(.leading)
+            }
+        }
+        .foregroundStyle(yazi)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Şeridin yerleşimi: öğeler ve isteğe bağlı "+" işaretleri; sığmazsa yatay kayar.
+struct AfisSeritDizisi<Oge: View>: View {
+    let serit: AfisSeridi
+    let yukseklik: CGFloat
+    let artili: Bool
+    @ViewBuilder let oge: (Int) -> Oge
+
+    var body: some View {
+        if serit.kayar {
+            ScrollView(.horizontal) { dizi }
+                .scrollIndicators(.never)
+        } else {
+            dizi
+        }
+    }
+
+    private var dizi: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(serit.parcalar.indices, id: \.self) { i in
+                oge(i).afisYeri(serit.parcalar[i], .leading)
+            }
+            if artili {
+                ForEach(serit.artilar.indices, id: \.self) { i in
+                    Text(verbatim: "+")
+                        .font(AfisYazi.dev(34 * serit.sozcukPuntosu / 22))
+                        .foregroundStyle(AfisRengi.beyaz)
+                        .fixedSize()
+                        .afisYeri(serit.artilar[i], .center)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .frame(width: serit.icerikEni, height: yukseklik, alignment: .topLeading)
+    }
+}
+
+// MARK: - Kart kapalıyken
+
+/// Oku'nun afiş yarısı, kart kapalıyken: öne çıkan kelime (Türkçesi yok, tıklayınca kartı açılır) ve şeritte sayfanın
+/// öbür resimli kelimeleri. Sayfada resimli kelime yoksa metnin adı.
+struct AfisKapaliPoster: View {
+    let o: OkuBaglami
+    let ozet: KelimeOzeti?
+    let boyut: CGSize
+
+    var body: some View {
+        ZStack {
+            if let ozet {
+                AfisKelimeAfisi(o: o, ozet: ozet, boyut: boyut)
+                    .id(ozet.anahtar)
+                    .transition(.opacity)
+            } else {
+                AfisMetinAfisi(baslik: o.baslik, boyut: boyut)
+                    .transition(.opacity)
+            }
+        }
+        .animation(Tema.Hareket.solma, value: ozet)
+    }
+}
+
+private struct AfisKelimeAfisi: View {
+    let o: OkuBaglami
+    let ozet: KelimeOzeti
+    let boyut: CGSize
+    @Environment(\.colorSchemeContrast) private var karsitlik
+
+    var body: some View {
+        let p = AfisPosterOlcusu(kelime: ozet.lemma, onEk: ozet.artikel ?? ozet.halka.isaret, halka: ozet.halka,
+                                 boyut: boyut, ayri: karsitlik == .increased)
+        ZStack(alignment: .topLeading) {
+            Button { if let parca = ozet.parca { o.kartAc(parca) } } label: { govde(p) }
+                .buttonStyle(AfisAlanBicimi())
+                .help("Kartı aç")
+                .accessibilityLabel(Text(verbatim: erisim))
+                .accessibilityHint(Text("Kartı açar"))
+            AfisSayfaKelimeleri(o: o, haric: ozet.anahtar, boyut: p.y.serit.size)
+                .afisYeri(p.y.serit)
+        }
+        .frame(width: boyut.width, height: boyut.height, alignment: .topLeading)
+    }
+
+    private var erisim: String { [ozet.lemma, ozet.halka.erisimEtiketi].compactMap { $0 }.joined(separator: ", ") }
+
+    private func govde(_ p: AfisPosterOlcusu) -> some View {
+        ZStack(alignment: .topLeading) {
+            AfisZemini(p: p)
+            AfisOnEki(p: p)
+            Group {
+                if ozet.resim != nil {
+                    AfisResmi(yol: ozet.resim, boyut: p.y.resim.width)
+                } else {
+                    AfisHarfi(metin: ozet.lemma, boyut: p.y.resim.width, renk: p.zemin)
+                }
+            }
+            .afisYeri(p.y.resim, .center)
+            AfisDevKelime(metin: p.kelime, boy: p.boy)
+                .foregroundStyle(p.yazi)
+                .afisYeri(p.y.kelime)
+            if let okunus = ozet.okunus {
+                Text(verbatim: okunus)
+                    .font(Tema.Yazi.okunus(22, agirlik: .medium))
+                    .foregroundStyle(p.yazi)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .afisYeri(p.y.anlam, .leading)
+            }
+            acIsareti(p)
+                .afisYeri(p.y.sesDugmesi)
+        }
+        .frame(width: boyut.width, height: boyut.height, alignment: .topLeading)
+    }
+
+    /// Açık kartta Seslendir'in durduğu yerde: bütün afiş düğmedir, bu onun görünen yüzü.
+    private func acIsareti(_ p: AfisPosterOlcusu) -> some View {
+        HStack(spacing: 9) {
+            if p.y.sesYazili { Text("Kartı aç").fixedSize() }
+            Image(systemName: "arrow.right").font(.system(size: 16, weight: .semibold))
+        }
+        .font(AfisYazi.metin(15))
+        .foregroundStyle(p.dugmeYazi)
+        .frame(width: p.y.sesDugmesi.width, height: p.y.sesDugmesi.height)
+        .background(p.dugme)
+    }
+}
+
+/// Siyah şeritte sayfanın öbür resimli kelimeleri (en çok üç); her biri kartını açar. Yoksa kısa ipucu.
+private struct AfisSayfaKelimeleri: View {
+    let o: OkuBaglami
+    let haric: KelimeAnahtari
+    let boyut: CGSize
+
+    private var kelimeler: [OkumaParcasi] {
+        var gorulen: Set<KelimeAnahtari> = [haric]
+        var sonuc: [OkumaParcasi] = []
+        for p in o.govde {
+            guard let a = p.anahtar, p.resim != nil, gorulen.insert(a).inserted else { continue }
+            sonuc.append(p)
+            if sonuc.count == 3 { break }
+        }
+        return sonuc
+    }
+
+    var body: some View {
+        let hepsi = kelimeler
+        let (adet, serit) = sigan(hepsi)
+        ZStack(alignment: .leading) {
+            AfisRengi.siyah
+            if adet == 0 {
+                AfisIpucu(metin: "Bir kelimeye tıkla, kartı burada açılsın.")
+            } else {
+                AfisSeritDizisi(serit: serit, yukseklik: boyut.height, artili: false) { i in
+                    dugme(hepsi[i], serit)
+                }
+            }
+        }
+        .frame(width: boyut.width, height: boyut.height)
+    }
+
+    /// Yazısı kısalmadan sığan en çok kelime.
+    private func sigan(_ hepsi: [OkumaParcasi]) -> (Int, AfisSeridi) {
+        let enler: [CGFloat] = hepsi.map { AfisSeritYazisi.en(ad($0), isaret($0)) }
+        var adet = hepsi.count
+        while adet > 1 {
+            let s = afisSeridi(boyut: boyut, metinEnleri: Array(enler.prefix(adet)))
+            let dogal: CGFloat = enler.prefix(adet).reduce(CGFloat(0), +) * s.sozcukPuntosu / 22
+            let toplam: CGFloat = s.parcalar.reduce(CGFloat(0)) { $0 + $1.width }
+            let verilen: CGFloat = toplam - CGFloat(adet) * (s.resim + 12)
+            if !s.kayar, verilen >= dogal - 1 { return (adet, s) }
+            adet -= 1
+        }
+        return (adet, afisSeridi(boyut: boyut, metinEnleri: Array(enler.prefix(adet))))
+    }
+
+    private func ad(_ p: OkumaParcasi) -> String { p.anahtar?.lemma ?? p.metin }
+    private func isaret(_ p: OkumaParcasi) -> String { SozcukGorunumu.halka(p).isaret ?? "" }
+
+    private func dugme(_ p: OkumaParcasi, _ serit: AfisSeridi) -> some View {
+        Button { o.kartAc(p) } label: {
+            HStack(spacing: 12) {
+                SVGResmi(p.resim, boyut: serit.resim.rounded(), cerceve: false, sekil: .daire, kagit: AfisRengi.beyaz)
+                    .environment(\.okumaResmi, false)
+                AfisSeritMetni(ust: ad(p), alt: isaret(p), punto: serit.sozcukPuntosu)
+            }
+        }
+        .buttonStyle(AfisAlanBicimi(ton: AfisRengi.beyaz))
+        .help("Kartı aç")
+        .accessibilityLabel(Text(verbatim: ad(p)))
+        .accessibilityHint(Text("Kartı açar"))
+    }
+}
+
+/// Şeritteki kısa ipucu.
+struct AfisIpucu: View {
+    let metin: String
+
+    var body: some View {
+        Text(metin)
+            .font(AfisYazi.metin(17, 600))
+            .foregroundStyle(AfisRengi.beyaz)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 36)
+    }
+}
+
+/// Sayfada resimli kelime yokken: metnin adı afiş olur.
+private struct AfisMetinAfisi: View {
+    let baslik: String
+    let boyut: CGSize
+    @Environment(\.colorSchemeContrast) private var karsitlik
+
+    /// Uzun başlık okunur boyda kalsın diye sözcük sınırında kesilir.
+    private var kisa: String {
+        var s = ""
+        for sozcuk in AfisYazi.sozcukler(baslik) {
+            if !s.isEmpty, s.count + sozcuk.count > 36 { return s + "…" }
+            s += (s.isEmpty ? "" : " ") + sozcuk
+        }
+        return s.count > 40 ? String(s.prefix(38)) + "…" : s
+    }
+
+    var body: some View {
+        let p = AfisPosterOlcusu(kelime: kisa, onEk: nil, halka: .sayilabilir, boyut: boyut, ayri: karsitlik == .increased)
+        ZStack(alignment: .topLeading) {
+            AfisZemini(p: p)
+            AfisHarfi(metin: baslik, boyut: p.y.resim.width, renk: p.zemin)
+                .afisYeri(p.y.resim, .center)
+            AfisDevKelime(metin: p.kelime, boy: p.boy)
+                .foregroundStyle(p.yazi)
+                .afisYeri(p.y.kelime)
+            ZStack(alignment: .leading) {
+                AfisRengi.siyah
+                AfisIpucu(metin: "Bir kelimeye tıkla, kartı burada açılsın.")
+            }
+            .afisYeri(p.y.serit)
+        }
+        .frame(width: boyut.width, height: boyut.height, alignment: .topLeading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: baslik))
+    }
+}
+#endif

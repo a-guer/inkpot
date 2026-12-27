@@ -123,8 +123,15 @@ private let bozukOlculer: [CGSize] = [
         #expect(yakin(y.onEkPuntosu, 150))
         let onEk = try #require(y.onEk)
         #expect(yakin(onEk.minX, 36) && yakin(onEk.minY, 30))
-        // Daire taslaktaki boyda, ama kelimenin üstünde biter (beyaz yazı açık daireye binmesin).
-        #expect(yakin(y.daire, 130, -78, 640, 640))
+        // Daire taslaktaki yerinde: kelimenin üst 44 pt'sine iner.
+        #expect(yakin(y.daire, 130, -34, 640, 640))
+        // Küçük punto ve iki satırda pay ilk satırla küçülür; artırılmış kontrastta daire kelimeye değmez.
+        let kucuk = afisIcYerlesimi(boyut: boyut, kelimeYuksekligi: 40)
+        #expect(yakin(kucuk.daire.maxY - kucuk.kelime.minY, 17.6 - (kucuk.kelime.minY - 562) / 2, 0.5))
+        let iki = afisIcYerlesimi(boyut: boyut, kelimeYuksekligi: 80, kelimeSatiri: 2)
+        #expect(iki.daire.maxY <= iki.kelime.minY + 17.6)
+        let ayri = afisIcYerlesimi(boyut: boyut, kelimeYuksekligi: 101, bindir: false)
+        #expect(ayri.daire.maxY <= ayri.kelime.minY + 0.01)
         // İki türlü kelimenin sağ yarısı.
         #expect(y.sagYari == CGRect(x: 338, y: 0, width: 338, height: 760))
     }
@@ -149,7 +156,7 @@ private let bozukOlculer: [CGSize] = [
                     for (i, a) in sira.enumerated() { for b in sira[(i + 1)...] { #expect(!cakisir(a, b), e) } }
                     #expect(!cakisir(y.anlam, y.sesDugmesi), e)
                     #expect(y.daire.width > 0 && y.daire.width == y.daire.height, e)
-                    #expect(y.daire.maxY <= y.kelime.minY + 0.01, e)
+                    #expect(y.daire.maxY <= y.kelime.minY + 0.44 * y.kelime.height + 0.01, e)
                     #expect(y.resim.width == y.resim.height && y.resim.width >= 100, e)
                     #expect((y.onEk == nil) == (ek == 0), e)
                     if let onEk = y.onEk {
@@ -327,6 +334,10 @@ private let bozukOlculer: [CGSize] = [
             for z in [r.zemin, r.ikinciZemin].compactMap({ $0 }) {
                 #expect(ikisi(r.yazi, z) >= 4.5, "\(h) yazı")
                 #expect(ikisi(r.onEk, z) >= 3, "\(h) ön ek")
+            }
+            // Dev kelimenin üstü daireye biner. Taslağın mavisi (ve onun gibi mor) bilerek düşük karşıtlıdır.
+            for d in [r.daire, r.ikinciDaire].compactMap({ $0 }) where h != .sayilabilir && h != .duzensiz {
+                #expect(ikisi(r.yazi, d) >= 3, "\(h) yazı daire")
             }
             // Ön ek dairenin kenarına binebilir.
             for d in [r.daire, r.ikinciDaire].compactMap({ $0 }) { #expect(ikisi(r.onEk, d) >= 3, "\(h) ön ek daire") }

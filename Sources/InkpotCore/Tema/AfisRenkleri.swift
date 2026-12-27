@@ -10,7 +10,8 @@ public struct AfisRenkleri: Equatable, Sendable {
     public let daire: RenkCifti
     /// İki türlüde dairenin `sagYari`ya düşen parçası (dairenin kendi yarısı değil); ötekilerde `nil`.
     public let ikinciDaire: RenkCifti?
-    /// Dev kelime, anlam ve IPA. Yalnız `zemin` (ve `ikinciZemin`) üstünde okunur, `daire` üstünde değil.
+    /// Dev kelime, anlam ve IPA. `zemin` (ve `ikinciZemin`) üstünde en az 4,5:1. Dev kelimenin ilk satırının üstü
+    /// taslaktaki gibi `daire`ye biner; mavi ve morda beyaz harfin orada kalan parçası bilerek düşük karşıtlıdır.
     public let yazi: RenkCifti
     /// Dev "a" / "some" / "≠": zeminde de dairede de okunur.
     public let onEk: RenkCifti
@@ -43,7 +44,8 @@ public struct AfisRenkleri: Equatable, Sendable {
             afis(cift(0x7C4DEE, 0x7A4CE6), cift(0xCDB8FF, 0xBFA8F5), yazi: beyaz, onEk: siyah, dugme: beyaz,
                  dugmeYazi: tek(0x5A2BC4))
         case .notr:
-            afis(cift(0x1D222B, 0x262C36), tek(0xD9DDE3), yazi: beyaz, onEk: tek(0x6F7783), dugme: beyaz,
+            // Daire koyu gri: üstüne binen beyaz kelime seçilsin.
+            afis(cift(0x1D222B, 0x262C36), tek(0x7D8694), yazi: beyaz, onEk: beyaz, dugme: beyaz,
                  dugmeYazi: siyah)
         }
     }

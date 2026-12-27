@@ -78,8 +78,8 @@ public func afisRayYerlesimi(yukseklik: CGFloat, ogeSayisi: Int) -> AfisRayYerle
 /// Afişin içi; afişin kendi koordinatında, pt. Kart kapalıyken de aynı çerçeveler kullanılır (anlam ve
 /// parçalar çizilmez), kart açılınca hiçbir şey yerinden oynamaz.
 public struct AfisIcYerlesimi: Equatable, Sendable {
-    /// Açık daire: sağdan (yüksek afişte üstten de) taşabilir, afişe kırpılır. Dev kelimenin üstünde biter:
-    /// kelimenin rengi yalnız `zemin` üstünde okunur.
+    /// Açık daire: sağdan ve üstten taşabilir, afişe kırpılır. Taslaktaki gibi dev kelimenin ilk satırının üst
+    /// yarısına iner; satırın gövdesi hep `zemin` üstünde kalır.
     public let daire: CGRect
     /// Dev resim (kare).
     public let resim: CGRect
@@ -131,9 +131,12 @@ public func afisKelimeAlani(boyut: CGSize) -> CGSize { AfisOlculeri(boyut).kelim
 /// `boyut`taki afişin içi. `kelimeYuksekligi`: `AfisKelimeBoyu.yukseklik` (alanı aşan değer alana
 /// sığdırılır; geçersiz ya da 24'ten küçük değer 24 sayılır). `onEkEni`: ön ekin 1 puntodaki eni (ölçülen en ÷
 /// punto); 0 ya da geçersizse ön ek yok.
+/// `kelimeSatiri`: `AfisKelimeBoyu.satir`; daire ilk satırın en çok %44'üne biner. `bindir` yanlışsa (sistemin
+/// artırılmış kontrastı) daire kelimenin üstünde biter.
 /// Afiş 360×480'den küçük ya da geçersizse 360×480 sayılır. Zemin parçaları (`daire`, `sagYari`) dışında hiçbir
 /// çerçeve afişten taşmaz; ön ek, resim, kelime, anlam, düğme ve şerit birbirine değmez.
-public func afisIcYerlesimi(boyut: CGSize, kelimeYuksekligi: CGFloat, onEkEni: CGFloat = 0) -> AfisIcYerlesimi {
+public func afisIcYerlesimi(boyut: CGSize, kelimeYuksekligi: CGFloat, onEkEni: CGFloat = 0, kelimeSatiri: Int = 1,
+                            bindir: Bool = true) -> AfisIcYerlesimi {
     let o = AfisOlculeri(boyut)
     let g = o.g, alan = o.kelimeAlani
     let kelimeBoyu = min(afisOlcusu(kelimeYuksekligi, enAz: 24), alan.height)
@@ -149,7 +152,10 @@ public func afisIcYerlesimi(boyut: CGSize, kelimeYuksekligi: CGFloat, onEkEni: C
     let s = min(g / 676, ust / 562)
     let dikeyPay = (ust - 562 * s) / 2, yatayPay = (g - 676 * s) / 3
     var resim = CGRect(x: g - 500 * s - yatayPay, y: 30 * s + dikeyPay, width: 500 * s, height: 500 * s)
-    let daire = CGRect(x: g - 546 * s - yatayPay, y: ust - 640 * s - dikeyPay, width: 640 * s, height: 640 * s)
+    // Taslakta daire kelimenin 100,7 pt'lik satırına 44 pt iner (y = -34). Küçük puntoda pay satırla küçülür.
+    let binme = bindir ? min(44 * s, 0.44 * kelimeBoyu / CGFloat(max(1, kelimeSatiri))) : 0
+    let daire = CGRect(x: g - 546 * s - yatayPay, y: ust + binme - 640 * s - dikeyPay, width: 640 * s,
+                       height: 640 * s)
 
     var onEk: CGRect?
     var punto: CGFloat = 0
