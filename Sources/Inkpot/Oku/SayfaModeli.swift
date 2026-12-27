@@ -46,13 +46,6 @@ enum KolayDurumu: Equatable {
     case not(SakinNot)
 }
 
-/// GEÇİCİ tanı.
-@MainActor
-func tani(_ s: String) {
-    guard Baslatma.simdiki.ekran != nil else { return }
-    FileHandle.standardError.write(Data("tani \(Int(ProcessInfo.processInfo.systemUptime * 1000) % 100000) \(s)\n".utf8))
-}
-
 /// Açık sayfanın durumu. Okunan alanlar (`cozum`, `kolay`, `ustunde`, `baloncuk`…) değişince yalnız onları okuyan
 /// görünümler yenilenir.
 @MainActor
@@ -318,7 +311,6 @@ final class SayfaModeli {
     // MARK: Çözüm
 
     fileprivate func coz() async {
-        tani("coz basla model \(ObjectIdentifier(self).hashValue % 100000)")
         if durum.ekranModu, let z = Baslatma.simdiki.okuZorlamasi {
             switch z {
             case .cozuluyor: cozum = .cozuluyor
@@ -339,13 +331,8 @@ final class SayfaModeli {
         do {
             let c = try await durum.servis.sayfaCozumu(metin: metin, sayfa: sayfa)
             // Resimler yay ile belirir (SVGResmi: 0,25 sn, 0,6 → 1); hareketi azaltta solma.
-            tani("coz geldi \(c.sozcukler.count)")
-            if ProcessInfo.processInfo.environment["INKPOT_DENEY"] == "duz" {
+            withAnimation(hareketiAzalt ? Tema.Hareket.solma : .spring(response: 0.25, dampingFraction: 0.8)) {
                 cozum = .hazir(c)
-            } else {
-                withAnimation(hareketiAzalt ? Tema.Hareket.solma : .spring(response: 0.25, dampingFraction: 0.8)) {
-                    cozum = .hazir(c)
-                }
             }
             yoklamaAdimi = nil
             ekranBaloncugu()

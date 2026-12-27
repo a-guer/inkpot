@@ -66,14 +66,6 @@ cek() {
   echo "::warning::$ad ekran görüntüsü alınamadı ($((SECONDS - t0)) sn)"; eksik=$((eksik + 1))
 }
 
-# GEÇİCİ tanı
-if [ "${EKRAN_SUZ:-}" = tani ]; then
-  for i in $(seq 1 45); do echo "== duzen $i"; cek "tani-a$i" kart ornek --tema kitap --pencere 1440x900
-    echo "== duz $i"; INKPOT_DENEY=duz cek "tani-b$i" kart ornek --tema kitap --pencere 1440x900
-    echo "== pul $i"; cek "tani-c$i" kart ornek --tema pul --pencere 1440x900; done
-  exit 0
-fi
-
 # Kitaplık ve Ayarlar (boş ve dolu, açık ve koyu)
 cek kitaplik kitaplik bos
 cek kitaplik-koyu kitaplik bos --koyu
