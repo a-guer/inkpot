@@ -118,7 +118,8 @@ struct OkuBaglami {
     /// Sayfada olmayan bir kelimenin kartını açar (Pul'un pul duvarı). Kelime bu sayfadaysa ilk geçişi seçilir.
     func kartAc(_ anahtar: KelimeAnahtari) {
         if let p = govde.first(where: { $0.anahtar == anahtar }) { return kartAc(p) }
-        guard acikKart != anahtar, let kayit = durum.kelimeler[anahtar] else { return }
+        guard let kayit = durum.kelimeler[anahtar],
+              KartIstegi.gerekli(anahtar, cozumlu: kayit.turBiliniyor, acikKart: acikKart, istek: durum.kartIstegi) else { return }
         let durum = self.durum
         Task { await durum.kartAc(anahtar, tur: kayit.tur, cumle: "", cozumlu: kayit.turBiliniyor) }
     }

@@ -6,7 +6,7 @@ import SwiftUI
 /// "Bu hikâye senin kelimelerinle" cam kartı. Bütün metinler ve kararlar çekirdektendir; görünüm yalnız çizer.
 ///
 /// - Türkçe varsayılan olarak görünmez: "Türkçesini göster" başlığın ve altyazıların Türkçesini yay ile açar. Seçim
-///   yalnız bu görünümde durur, her açılışta kapalı başlar ve diske yazılmaz.
+///   yalnız bellekte durur (`BolumOturumu`), bölüme her girişte kapalı başlar ve diske yazılmaz.
 /// - Dinle dört altyazıyı okur (`hikayeDinle`, K10); okunan sözcük vurgulanır, okunan karenin çevresinde amber halka.
 ///   Boşluk yalnız görünüm odaktayken çalışır (R3-23). Esc önce ses rehberini kapatır, yoksa okumayı durdurur.
 /// - İngilizce ses yoksa ses rehberi Dinle'nin altında pencere içi katmandır (R4-2, R3-7: açılır pencere değil).
@@ -14,17 +14,11 @@ import SwiftUI
 ///   bittikten sonra görünür (karar o ana dek "yüklenmedi"dir); öbür durumlar, "hazırlanıyor" dahil, hemen görünür.
 struct HikayeGorunumu: View {
     @Environment(UygulamaDurumu.self) private var durum
+    @Environment(BolumOturumu.self) private var oturum
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
-    /// "Türkçesini göster" açık mı (yalnız bellekte).
-    @State private var turkce: Bool
     /// Görünümün ilk `hikayeyiSurdur` + `hikayeyiDenetle` turu bitti.
     @State private var ilkDenetimBitti = false
     @FocusState private var odakta: Bool
-
-    /// `turkceBaslangic`: ekran görüntüsü `hikaye-turkce` Türkçe açık başlar.
-    init(turkceBaslangic: Bool = false) {
-        _turkce = State(initialValue: turkceBaslangic)
-    }
 
     /// Geçişin anahtarı: durumun türü (hikâyenin kendisi değil; kareler kendi geçişleriyle gelir).
     private var ekranTuru: String {
@@ -108,11 +102,6 @@ struct HikayeGorunumu: View {
         .onChange(of: durum.seslendirici.rehber) { _, yeni in
             if yeni != .sesYok, durum.sesRehberiYeri == .hikaye { durum.sesRehberiYeri = nil }
         }
-        // Bölümden çıkınca okuma durur ve rehber kapanır.
-        .onDisappear {
-            durum.seslendirici.durdur()
-            if durum.sesRehberiYeri != nil { durum.sesRehberiYeri = nil }
-        }
     }
 
     // MARK: Durumlar
@@ -121,7 +110,8 @@ struct HikayeGorunumu: View {
     private func icerik(_ ekran: HikayeEkrani) -> some View {
         switch ekran {
         case .hikaye(let h):
-            HikayeSayfasi(hikaye: h, turkce: $turkce)
+            @Bindable var oturum = oturum
+            HikayeSayfasi(hikaye: h, turkce: $oturum.hikayeTurkce)
         case .hazirlaniyor:
             BosDurum(simge: HikayeMetni.hazirlaniyorSimge, baslik: HikayeMetni.hazirlaniyorBaslik,
                      aciklama: HikayeMetni.hazirlaniyorAciklama) {

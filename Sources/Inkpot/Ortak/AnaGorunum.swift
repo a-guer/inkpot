@@ -16,6 +16,8 @@ struct AnaGorunum: View {
     @Environment(\.colorScheme) private var renkDuzeni
     /// Pencerenin boyu: kartın yanda mı kipsel mi duracağı (`kartKipi`) ve temaların yerleşimi.
     @State private var pencere: CGSize = .zero
+    /// Bölümlerin tema değişince de süren durumu.
+    @State private var oturum = BolumOturumu()
 
     var body: some View {
         ZStack {
@@ -91,6 +93,9 @@ struct AnaGorunum: View {
                 // Boş araç çubuğu yalnız trafik ışıklarını konumlar; içerik üstünde kenar bulanıklığı olmaz.
                 .scrollEdgeEffectHidden(true, for: .top)
         }
+        // Kabuğun dışında: tema değişince yalnız görünüm yenilenir, bölümün işleri sürer.
+        .background { BolumSurucusu() }
+        .environment(oturum)
         .environment(\.kartKipi, d.genis ? .yanda : .kipsel)
         .environment(\.gecePayi, pay)
         .environment(\.geceSahnesi, d.gece)
@@ -134,7 +139,7 @@ struct AnaGorunum: View {
                     .id(id)
                     .transition(gecis)
             case .kasaba:
-                KasabaGorunumu(kasaba: durum.kasaba)
+                KasabaGorunumu(kasaba: durum.kasaba, baslangic: oturum.kasabaYuruyus)
                     .transition(gecis)
             case .yuruyus:
                 YuruyusGorunumu()
@@ -142,8 +147,7 @@ struct AnaGorunum: View {
                     .padding(.bottom, pay.alt)
                     .transition(gecis)
             case .hikaye:
-                // Ekran görüntüsü `hikaye-turkce`: "Türkçesini göster" açık başlar (yalnız bellekte).
-                HikayeGorunumu(turkceBaslangic: Baslatma.simdiki.hikayeZorlamasi == .turkce)
+                HikayeGorunumu()
                     .transition(gecis)
             }
         }

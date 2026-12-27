@@ -274,7 +274,41 @@ struct OkuKaydirma<Icerik: View>: View {
         @State private var asagidaVar = false
         /// Otomatik kaydırma için en son denetlenen okunan sözcük (her sözcük bir kez denetlenir).
         @State private var kaydirmaDenetlenen: Int? = nil
+        /// Okurun yeri (`SayfaModeli.yer`): tema değişince yeni düzen aynı yerden açılır. Yerine gelene dek yeni yer
+        /// yazılmaz (ilk ölçüm tepeyi bildirir).
+        @State private var geriYuklenecek: Double?
+        /// Görünmez çapanın yüksekliği (pt, içeriğin tepesinden).
+        @State private var capaYeri: CGFloat? = nil
         @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
+
+        private static var capaKimligi: String { "okumaYeri" }
+
+        private struct Olcu: Equatable {
+            let konum: Double
+            let icerik: Double
+            let kap: Double
+        }
+
+        init(o: OkuBaglami, solma: CGFloat, icerik: Icerik) {
+            self.o = o
+            self.solma = solma
+            self.icerik = icerik
+            _geriYuklenecek = State(initialValue: o.model.yer > 0 ? o.model.yer : nil)
+        }
+
+        /// Kaydırma ya da yerleşim değişti: önce saklanan yere dönülür, sonra yer izlenir.
+        private func olculdu(_ m: Olcu) {
+            guard let oran = geriYuklenecek else {
+                o.model.yer = OkumaYeri.oran(konum: m.konum, icerik: m.icerik)
+                return
+            }
+            guard m.icerik > 0, m.kap > 0, capaYeri == nil else { return }
+            if let y = OkumaYeri.konum(oran: oran, icerik: m.icerik, kap: m.kap) {
+                capaYeri = CGFloat(y)
+            } else {
+                geriYuklenecek = nil
+            }
+        }
 
         var body: some View {
             let ziyaret = o.model.ziyaret
@@ -287,6 +321,15 @@ struct OkuKaydirma<Icerik: View>: View {
                         .frame(maxWidth: .infinity)
                         // Kaydırılmadan görünen kısım için içerik yüksekliği (kaydırmasız sayfa tamamen görülür).
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { ziyaret.icerikDegisti($0) }
+                        .background(alignment: .top) {
+                            if let capaYeri {
+                                Color.clear
+                                    .frame(width: 1, height: 1)
+                                    .id(Self.capaKimligi)
+                                    .padding(.top, capaYeri)
+                                    .accessibilityHidden(true)
+                            }
+                        }
                 }
                 .scrollIndicators(.never)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { ziyaret.kapDegisti($0) }
@@ -297,6 +340,18 @@ struct OkuKaydirma<Icerik: View>: View {
                     return (oran * 100).rounded() / 100
                 } action: { _, oran in
                     ziyaret.goruldu(oran)
+                }
+                .onScrollGeometryChange(for: Olcu.self) { g in
+                    Olcu(konum: Double(g.contentOffset.y + g.contentInsets.top), icerik: Double(g.contentSize.height),
+                         kap: Double(g.containerSize.height))
+                } action: { _, yeni in olculdu(yeni) }
+                .onChange(of: capaYeri) { _, yeni in
+                    guard yeni != nil else { return }
+                    // Çapa yerleştikten sonra: aynı güncellemede kaydırma görünümü onu daha tanımaz.
+                    Task { @MainActor in
+                        kaydirma.scrollTo(Self.capaKimligi, anchor: .top)
+                        geriYuklenecek = nil
+                    }
                 }
                 // "Aşağıda devamı var": görünür alanın altında içerik kaldıkça altta yumuşak solma.
                 .onScrollGeometryChange(for: Bool.self) { g in

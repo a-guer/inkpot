@@ -21,30 +21,17 @@ struct OkuGorunumu: View {
     }
 }
 
-/// Açık sayfanın modelini tutar: sayfa değişince yenisi kurulur. Gözlenmez; gövdede kurulması çizimi tetiklemez.
-@MainActor
-private final class SayfaModelDeposu {
-    private var model: SayfaModeli?
-
-    func al(_ metin: Metin, sayfa: Int, durum: UygulamaDurumu) -> SayfaModeli {
-        if let model, model.metinID == metin.id, model.sayfa == sayfa { return model }
-        let yeni = SayfaModeli(metin: metin, sayfa: sayfa, durum: durum)
-        model = yeni
-        return yeni
-    }
-}
-
 /// Oku'nun konağı: `OkuBaglami`yı kurar, temanın düzenini çizer; klavye, kipsel kart, baloncuk, çeviri, ses rehberi ve
-/// bölüm listesi katmanları burada, her temada aynıdır.
+/// bölüm listesi katmanları burada, her temada aynıdır. Sayfanın işleri ve ziyareti temanın dışında sürer (`OkumaSurucusu`).
 private struct OkuEkrani: View {
     let metin: Metin
     @Environment(UygulamaDurumu.self) private var durum
+    @Environment(BolumOturumu.self) private var oturum
     @Environment(\.kartKipi) private var kartKipi
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
     @AppStorage("okumaYaziBoyutu") private var kayitliBoyut: Double = Double(OkumaOlculeri.varsayilan)
     /// Son sayfa çevirme yönü (+1 ileri, −1 geri): geçişin hangi yandan geleceği.
     @State private var yon = 1
-    @State private var modeller = SayfaModelDeposu()
     @State private var tuslar = OkuTuslari()
     @FocusState private var odakta: Bool
     /// Okuma alanının yüksekliği: kartın üst kenarı buna göre yerleşir.
@@ -52,9 +39,7 @@ private struct OkuEkrani: View {
     /// E-kitabın bölüm listesi açık mı (pencere içi katman, R4-17). Ekran görüntüsünde `oku-kitap-bolumler` açık başlar.
     @State private var bolumListesiAcik = Baslatma.simdiki.ekran == .okuKitapBolumler
 
-    private var sayfa: Int {
-        metin.sayfalar.indices.contains(metin.sonSayfa) ? metin.sonSayfa : 0
-    }
+    private var sayfa: Int { metin.acikSayfa }
 
     /// Ekran görüntüsü modunda `--yazi` (yoksa varsayılan); ayarlara yazılmaz.
     private var yaziBoyutu: CGFloat {
@@ -66,9 +51,6 @@ private struct OkuEkrani: View {
     private var kartAcik: Bool { durum.acikKart != nil }
     /// Kart okuyucunun üstünde kipsel katman olarak açık (dar pencere).
     private var kipselKart: Bool { kartAcik && kartKipi == .kipsel }
-
-    /// Açık sayfanın bölümü (1 tabanlı); bölümsüz metinde nil. Değişince yalnız o bölüm çözülür (K9).
-    private var bolumNo: Int? { bolumBul(metin, sayfa: sayfa)?.no }
 
     /// "Bunun %x'ini anlıyorsun": kolay modda kolay yüzde (R3-5); metnin henüz kolay
     /// sayfası yoksa (ilk sayfa hazırlanırken asıl metin okunur) asıl yüzde.
@@ -102,7 +84,7 @@ private struct OkuEkrani: View {
     }
 
     var body: some View {
-        let model = modeller.al(metin, sayfa: sayfa, durum: durum)
+        let model = oturum.model(metin, sayfa: sayfa, durum: durum)
         let o = baglam(model)
         let ustSinir = TemaOku.ustSinir
         okuyucu(o)
@@ -164,23 +146,16 @@ private struct OkuEkrani: View {
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: durum.sesRehberiYeri)
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: bolumListesiAcik)
         .environment(\.okumaResmi, true)
-        // Metin açılınca sayfaları bir kez çözülür (yüzde için, K11): bölümsüz metinde hepsi, e-kitapta açık
-        // bölüm (K9); bağlantı sonradan kurulursa o zaman. E-kitapta okur başka bir bölüme geçince o bölüm.
-        .task(id: durum.ayarlarTamam) { durum.butunSayfalariCozdur(metin, acikSayfa: sayfa) }
-        .onChange(of: bolumNo) { durum.butunSayfalariCozdur(metin, acikSayfa: sayfa) }
         // Kart açılınca okuma duraklar; kapanınca kendiliğinden sürmez, düğme "Devam et" der (R3-30).
         // Kart kapanınca odak okuyucuya döner: ←/→ yeniden sayfa çevirir.
         .onChange(of: durum.acikKart) { _, acik in
             if acik != nil { durum.seslendirici.duraklat() } else { odagaDon() }
         }
         // Kartın nerede durduğunu uygulama durumu da bilir: yandaki kart menüleri ve Boşluk'u kapatmaz.
-        .onChange(of: kartKipi, initial: true) { _, yeni in durum.kartYanda = yeni == .yanda }
-        // Sayfa çevrilince ve Oku'dan çıkınca (metin değişince görünüm `.id` ile yenilenir) okuma durur. Yandaki kart
-        // sayfa çevrilince açık kalır, Oku'dan çıkınca kapanır.
-        .onChange(of: sayfa) { okumayiBitir() }
-        .onDisappear {
-            okumayiBitir()
-            durum.okudanCikildi(metin.id)
+        // Açık kipsel kart pencere genişleyince yana geçerse odak kartla gitmesin: okuyucunun klavyesi canlı kalır.
+        .onChange(of: kartKipi, initial: true) { eski, yeni in
+            durum.kartYanda = yeni == .yanda
+            if eski == .kipsel, yeni == .yanda, kartAcik { odagaDon() }
         }
         // Ses indi (rehber artık "ses yok" değil): açık rehber kapanır, bir daha kendiliğinden açılmaz.
         .onChange(of: durum.seslendirici.rehber) { _, yeni in
@@ -195,13 +170,6 @@ private struct OkuEkrani: View {
     /// Açık çeviri, yalnız gösterilen metinde açıldıysa.
     private func gecerliCeviri(_ o: OkuBaglami) -> AcikCeviri? {
         durum.acikCeviri.flatMap { $0.kaynak == o.icerik.kimlik ? $0 : nil }
-    }
-
-    /// Sayfa çevrilince ve Oku'dan çıkınca: okuma durur, rehber ve çeviri baloncuğu kapanır.
-    private func okumayiBitir() {
-        durum.seslendirici.durdur()
-        if durum.sesRehberiYeri != nil { durum.sesRehberiYeri = nil }
-        durum.ceviriyiKapat()
     }
 
     private func rehberiKapat() {
@@ -233,11 +201,6 @@ private struct OkuEkrani: View {
                 .accessibilityHidden(true)
             TemaOku(o: o)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .background {
-            SayfaSurucusu(model: o.model)
-                .id(o.sayfa)
-                .transition(.identity)
         }
         .focusable(!kipselKart)
         .focusEffectDisabled()

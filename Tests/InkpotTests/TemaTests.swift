@@ -177,6 +177,48 @@ import InkpotCore
     }
 }
 
+/// Okurken tema değişince görünüm yeniden kurulur ama sayfanın modeli, ziyareti ve yeri kabuğun dışında sürer.
+@Suite struct BolumOturumuTests {
+    @MainActor private func durum() throws -> (UygulamaDurumu, URL) {
+        let kok = FileManager.default.temporaryDirectory.appendingPathComponent("inkpot-oturum-\(UUID().uuidString)")
+        return (try UygulamaDurumu(kok: kok, ekranModu: true), kok)
+    }
+
+    private func metin() -> Metin {
+        Metin(baslik: "Rain", kaynak: .yapistirma, sayfalar: ["Rain\n\nIt rains.", "It stops."])
+    }
+
+    @Test @MainActor func ayniSayfaninModeliKalir() throws {
+        let (d, kok) = try durum()
+        defer { try? FileManager.default.removeItem(at: kok) }
+        let oturum = BolumOturumu()
+        let a = metin(), b = metin()
+        let ilk = oturum.model(a, sayfa: 0, durum: d)
+        ilk.yer = 0.4
+        #expect(oturum.model(a, sayfa: 0, durum: d) === ilk)
+        // Metinden metne geçerken solan görünüm kendi modelini çizer.
+        let oteki = oturum.model(b, sayfa: 0, durum: d)
+        #expect(oturum.model(a, sayfa: 0, durum: d) === ilk)
+        #expect(oturum.model(b, sayfa: 0, durum: d) === oteki)
+        // Sayfa değişince yeni model, tepeden.
+        let sonraki = oturum.model(a, sayfa: 1, durum: d)
+        #expect(sonraki !== ilk)
+        #expect(sonraki.yer == 0)
+        #expect(oturum.model(b, sayfa: 0, durum: d) === oteki)
+    }
+
+    @Test @MainActor func bitenZiyaretOraniTasimaz() throws {
+        let z = ZiyaretKaydi()
+        z.goruldu(0.3)
+        z.basla()
+        z.goruldu(0.8)
+        #expect(z.bitir()?.gorunurOran == 0.8)
+        #expect(z.bitir() == nil)
+        z.basla()
+        #expect(z.bitir()?.gorunurOran == 0)
+    }
+}
+
 @Suite struct TemaYerlesimTests {
     @Test func artikelSeseGore() {
         #expect(KartMantigi.artikel(lemma: "bicycle", halka: .sayilabilir, okunus: "/ˈbaɪsɪkl/") == "a")

@@ -19,6 +19,7 @@ struct KasabaGorunumu: View {
     let kasaba: [KasabaKelimesi]
 
     @Environment(UygulamaDurumu.self) private var durum
+    @Environment(BolumOturumu.self) private var oturum
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
     /// Kabuğun sahnenin üstünde örttüğü şeritler: çipler ve alt kart arasında kalır.
     @Environment(\.gecePayi) private var pay
@@ -37,12 +38,13 @@ struct KasabaGorunumu: View {
     /// Son ziyaretin tarihi (`UserDefaults`): sonra eklenen evler kasaba açılınca yerleşir.
     static let sonZiyaretAnahtari = "kasabaSonZiyaret"
 
-    init(kasaba: [KasabaKelimesi]) {
+    /// `baslangic`: caddede yürünen yer (tema değişince kalınan yer; bölüme girince 0).
+    init(kasaba: [KasabaKelimesi], baslangic: Double) {
         self.kasaba = kasaba
         let b = Baslatma.simdiki
         let duzen = KasabaDuzeni(kelimeler: kasaba)
         // Ekran görüntüsü: `--yuruyus <adım>` cadde boyunca o kadar ilerlemiş açılır.
-        let y = b.ekranModu ? min(b.kasabaYuruyus ?? 0, duzen.yuruyusSiniri) : 0
+        let y = min(b.ekranModu ? b.kasabaYuruyus ?? 0 : baslangic, duzen.yuruyusSiniri)
         _duzen = State(initialValue: duzen)
         _yuruyus = State(initialValue: y)
         _konum = State(initialValue: ScrollPosition(idType: Int.self, y: CGFloat(y * KasabaDuzeni.adimYuksekligi)))
@@ -78,7 +80,6 @@ struct KasabaGorunumu: View {
             yeniEvleriYerlestir()
             yakilanlariParlat()
         }
-        .onDisappear { ziyaretiYaz() }
         // Uygulama günlerce açık kalabilir: Kasaba her açılışta 04:00 sınırını denetler (I1).
         .task { await durum.gunuYenile() }
         .environment(\.colorScheme, .dark)
@@ -169,6 +170,7 @@ struct KasabaGorunumu: View {
             Double(g.contentOffset.y + g.contentInsets.top) / KasabaDuzeni.adimYuksekligi
         } action: { _, yeni in
             yuruyus = yeni
+            if durum.bolum == .kasaba { oturum.kasabaYuruyus = max(0, yeni) }
         }
         .onContinuousHover { faz in
             switch faz {
@@ -226,7 +228,8 @@ struct KasabaGorunumu: View {
     /// Son ziyaretten sonra eklenen evler (en çok 12) 0,06 sn arayla yay ile yerleşir; "Hareketi
     /// azalt"ta yalnız solar. Ekran görüntüsünde yerleşme yok (görüntü kararlı olsun).
     private func yeniEvleriYerlestir() {
-        guard !durum.ekranModu else { return }
+        guard !durum.ekranModu, !oturum.kasabaYerlesti else { return }
+        oturum.kasabaYerlesti = true
         let son = UserDefaults.standard.object(forKey: Self.sonZiyaretAnahtari) as? Date
         let yeniler = kasabaYeniEvleri(kasaba, sonZiyaret: son).map(\.anahtar)
         guard !yeniler.isEmpty else { return }
@@ -254,10 +257,10 @@ struct KasabaGorunumu: View {
         }
     }
 
-    /// Bölümden çıkınca ziyaret tarihi yazılır (ekran ve örnek modunda yazılmaz: gerçek ayara dokunulmaz).
-    private func ziyaretiYaz() {
+    /// Bölümden çıkınca (`BolumSurucusu`) ziyaret tarihi yazılır (ekran ve örnek modunda yazılmaz: gerçek ayara dokunulmaz).
+    static func ziyaretiYaz(_ durum: UygulamaDurumu) {
         guard !durum.ekranModu, !durum.ornekModu else { return }
-        UserDefaults.standard.set(Date(), forKey: Self.sonZiyaretAnahtari)
+        UserDefaults.standard.set(Date(), forKey: sonZiyaretAnahtari)
     }
 
     private func ekranGunlugu(_ ogeSayisi: Int) {

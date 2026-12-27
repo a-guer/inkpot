@@ -4,8 +4,8 @@ import InkpotCore
 import SwiftUI
 
 // Oku sayfasının durumu ve işleri: çözüm, kolay sürüm, fare mantığı, ziyaret ve önbellek. Görünümden ayrıdır: beş
-// temanın Oku düzeni aynı modeli çizer. Her sayfa için bir model kurulur (`OkuEkrani`); süren işleri `SayfaSurucusu`
-// başlatır ve durdurur.
+// temanın Oku düzeni aynı modeli çizer. Her sayfa için bir model kurulur (`BolumOturumu`; tema değişince aynısı kalır);
+// süren işleri `SayfaSurucusu` başlatır ve durdurur.
 
 /// Cümle vurgusunun aralığı ve açıldığı metnin kimliği.
 struct VurguKaydi: Equatable {
@@ -70,6 +70,8 @@ final class SayfaModeli {
     @ObservationIgnored private let onbellek = SayfaOnbellegi()
     /// Bu sayfanın ziyareti (görülen kısım, bakılan sözcükler): sayfadan çıkınca "geçti" sinyali.
     @ObservationIgnored let ziyaret = ZiyaretKaydi()
+    /// Okurun sayfadaki yeri (`OkumaYeri`): düzen yazar, tema değişince yeni düzen buradan açılır.
+    @ObservationIgnored var yer = 0.0
     /// Kartı açılan sözcüğün belirteci: aynı kelime sayfada birkaç kez geçerse tıklanan seçili görünür.
     private(set) var tiklanan: Int? = nil
     /// Kolay sürüm (K5): mod açıksa önce önbellekten, yoksa kolaylaştırılır.
@@ -163,21 +165,28 @@ final class SayfaModeli {
     fileprivate func bitir() {
         if let z = ziyaret.bitir() { durum.sayfadanCikildi(z, parcalar: onbellek.parcalar) }
         durum.gosterilenSurum(metinID, sayfa: sayfa, kolay: nil)
+        // Aynı metin yeniden açılırsa model aynıdır: sayfa yine tepeden, seçimsiz başlar.
+        yer = 0
+        tiklanan = nil
+        zatenKolayNotu = false
+        fare.kapat()
     }
 
     // MARK: Eylemler
 
     /// Çözülmemiş sözcük de kart açar: anahtar yüzey biçiminden (küçük harf) gelir, tür "diger". Kartı zaten yanda açık
-    /// olan kelimede yalnız seçim tıklanan sözcüğe geçer.
+    /// olan kelimede yalnız seçim tıklanan sözcüğe geçer ve sözcük bu ziyarette bakılmış sayılır (kart önceki sayfadan ya da
+    /// öbür sürümden açık kalmış olabilir); kart çözümsüz açıldıysa çözümle yeniden istenir.
     func kartAc(_ parca: OkumaParcasi, belirtecler: [Belirtec]) {
         guard let anahtar = parca.kartAnahtari else { return }
         tiklanan = parca.id
-        guard durum.acikKart != anahtar else { return }
         ziyaret.bakildi(parca.anahtar)
+        let cozumlu = parca.anahtar != nil
+        guard KartIstegi.gerekli(anahtar, cozumlu: cozumlu, acikKart: durum.acikKart, istek: durum.kartIstegi) else { return }
         let tur = parca.tur ?? .diger
         let c = cumle(iceren: parca.id, belirtecler: belirtecler)
         let durum = self.durum
-        Task { await durum.kartAc(anahtar, tur: tur, cumle: c, cozumlu: parca.anahtar != nil) }
+        Task { await durum.kartAc(anahtar, tur: tur, cumle: c, cozumlu: cozumlu) }
     }
 
     /// Sağ tık → "Cümleyi çevir": açık resim baloncuğu kapanır (çeviri baloncuğuyla üst üste binmesin).
@@ -449,7 +458,10 @@ final class ZiyaretKaydi {
 
     /// Ziyareti bitirir (bir kez): sonraki çağrı nil döner.
     func bitir() -> SayfaZiyareti? {
-        defer { ziyaret = nil }
+        defer {
+            ziyaret = nil
+            enBuyukOran = 0
+        }
         return ziyaret
     }
 }
@@ -540,7 +552,7 @@ final class SayfaOnbellegi {
 // MARK: - Sürücü
 
 /// Sayfanın süren işlerini çalıştıran görünmez görünüm: çözüm, kolaylaştırma, yeniden denemeler, ziyaretin başı ve sonu.
-/// Konak onu sayfa kimliğiyle kurar; temanın düzeninden bağımsız olarak sayfa değişince bir kez yenilenir.
+/// `OkumaSurucusu` onu sayfa kimliğiyle kurar: yalnız sayfa değişince yenilenir, tema değişince sürer.
 struct SayfaSurucusu: View {
     let model: SayfaModeli
     @Environment(UygulamaDurumu.self) private var durum

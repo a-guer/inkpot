@@ -1671,7 +1671,7 @@ final class UygulamaDurumu {
         guard ekranModu else { return }
         switch z {
         case .turkce:
-            // Görünüm Türkçe açık başlar (`HikayeGorunumu(turkceBaslangic:)`); durum değişmez.
+            // Görünüm Türkçe açık başlar (`BolumOturumu.hikayeTurkce`); durum değişmez.
             break
         case .ciziliyor:
             // 3. kare çiziliyor, 4. kare yarına kaldı; ilk ikisi hazır.

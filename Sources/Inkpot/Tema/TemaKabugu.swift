@@ -71,6 +71,8 @@ import SwiftUI
 //   Yön tuşu   `.okuYatayOk(o) { fark in … }`: ←/→ önce sana gelir; `false` dönersen sayfa çevrilir.
 //   Sayfa      Sayfaya bağlı kendi parçana `.id(o.sayfa).transition(o.gecis)`. Boş kâğıda `.okuBosTiklama(o)`, kendi
 //              cam çubuğunun içeriğine `.kartBulaniklastir()` (kipsel kart).
+//   Yer        `o.model.yer` (0…1): okurun sayfadaki yeri. `OkuKaydirma` kendisi yazar ve tema değişince ona döner;
+//              kaydırmayan düzen yazar ve ilk çizimde `OkumaYeri.belirtec` ile okur.
 //   `static var ustSinir`: metnin üstünde duran çubuğun altı (pt, Oku alanının tepesinden); baloncuklar üstüne çıkmaz.
 //
 //
@@ -119,6 +121,8 @@ protocol TemaOkuDuzeni: View {
 // MARK: - Kabuk
 
 /// Pencerenin kabuğu: seçili temanın düzeni. Tema değişince 0,25 sn'lik çapraz solma ("Hareketi azalt"ta da solma).
+/// İçerik her temada yeniden kurulur (`@State`'i silinir, `onDisappear` çalışır): bölümden gerçekten çıkınca yapılacaklar ve
+/// tema değişince kalması gerekenler kabuğun dışındaki `BolumOturumu` ve `BolumSurucusu`ndadır.
 struct TemaKabugu<Icerik: View>: View {
     let d: DuzenBaglami
     @ViewBuilder let icerik: Icerik

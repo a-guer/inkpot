@@ -149,9 +149,12 @@ struct SahneOku: TemaOkuDuzeni {
 
     private func tazele() {
         var yeni = konum
+        let ilk = konum.metin.isEmpty
         let cumleler = sahneCumleleri(belirtecler: o.belirtecler, baslik: o.sayfa == 0 ? o.baslik : nil)
         yeni.goster(metin: o.metin.id.uuidString, sayfa: o.sayfa, sayfaSayisi: o.toplam, cumleler: cumleler)
-        if let b = o.okunan ?? o.seciliParca?.id { yeni.belirteceGit(b) }
+        // Sahne okurken seçildiyse (tema değişti) okurun bıraktığı yerden açılır.
+        let birakilan = ilk ? OkumaYeri.belirtec(oran: o.model.yer, sayi: o.belirtecler.count) : nil
+        if let b = o.okunan ?? o.seciliParca?.id ?? birakilan { yeni.belirteceGit(b) }
         konum = yeni
     }
 
@@ -186,6 +189,7 @@ struct SahneOku: TemaOkuDuzeni {
     private func yeriBildir() {
         o.durum.dinlemeBasi = konum.sira > 0 ? konum.cumle?.aralik.lowerBound : nil
         guard konum.sayfa == o.sayfa, !konum.cumleler.isEmpty else { return }
+        o.model.yer = OkumaYeri.oran(belirtec: konum.sira > 0 ? konum.cumle?.aralik.lowerBound ?? 0 : 0, sayi: o.belirtecler.count)
         let oran = Double(konum.sira + 1) / Double(konum.cumleler.count)
         let o = self.o
         o.goruldu(oran)
