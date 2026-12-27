@@ -22,7 +22,7 @@ struct PulDuvarGorunumu: View {
         let pullar = defter.guncel(durum).pullar
         let duvar = PulDuvari(alan: alan, adet: pullar.count)
         let kalip = PulKalibi(olcu: duvar.pul)
-        let boy = max(duvar.toplamYukseklik, alan.height)
+        let boy = duvar.icerikYuksekligi
         ScrollView {
             ZStack(alignment: .topLeading) {
                 if !duvar.bosYuvalar.isEmpty {
@@ -36,6 +36,10 @@ struct PulDuvarGorunumu: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollIndicators(.never)
+        .scrollTargetBehavior(PulSatirDuragi(duvar: duvar))
+        // Duvar bütün sıralarla biter: sonraki sıranın dişleri altta görünmez.
+        .frame(height: duvar.gorunenYukseklik)
+        .frame(height: alan.height, alignment: .top)
         .overlay {
             if pullar.isEmpty { bosNotu }
         }
@@ -52,7 +56,6 @@ struct PulDuvarGorunumu: View {
             }
         }
         .padding(.top, PulDuvari.ustPay)
-        .padding(.bottom, PulDuvari.altPay)
         .padding(.leading, duvar.cerceve(0).minX)
     }
 
@@ -74,6 +77,15 @@ struct PulDuvarGorunumu: View {
     }
 }
 
+/// Kaydırma bir sıranın başında durur: duvarın üstünde ve altında kesik pul kalmaz.
+private struct PulSatirDuragi: ScrollTargetBehavior {
+    let duvar: PulDuvari
+
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        target.rect.origin.y = duvar.kaydirmaYeri(target.rect.minY)
+    }
+}
+
 /// Duvardaki pul: tıklayınca kart. Üstüne gelince pul hafifçe kalkar ("Hareketi azalt"ta yalnız parlar).
 private struct PulDugmesi: View {
     let kalip: PulKalibi
@@ -83,7 +95,7 @@ private struct PulDugmesi: View {
 
     var body: some View {
         Button(action: ac) {
-            PulPulu(kalip: kalip, oge: pul)
+            PulPulu(kalip: kalip, oge: pul, dikis: PulRenk.duvarDikisi)
         }
         .buttonStyle(PulKalkisi())
         .accessibilityLabel(Text(verbatim: pul.damgali ? "\(pul.id.lemma), damgalı" : pul.id.lemma))

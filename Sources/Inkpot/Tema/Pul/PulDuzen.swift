@@ -104,16 +104,20 @@ private struct PulGezinme: View {
 private struct PulBolumEtiketi: View {
     let satir: DuzenBaglami.Satir
 
-    /// Taslaktaki açık kitap; öbürleri ortak simgeler.
-    private var simge: String { satir.id == .oku ? "book" : satir.simge }
+    private var cizim: PulSimgesi.Cizim {
+        switch satir.id {
+        case .oku: .oku
+        case .kasaba: .kasaba
+        case .hikaye: .hikaye
+        case .kitaplik: .kitaplik
+        }
+    }
 
     var body: some View {
         HStack(spacing: 9) {
-            Image(systemName: simge)
-                .font(.system(size: 15, weight: .semibold))
-                .frame(width: 18)
+            PulSimgesi(cizim: cizim)
             Text(satir.ad)
-                .font(Tema.Yazi.arayuz(15, .semibold))
+                .font(PulYazi.baslik(15, 560))
                 .lineLimit(1)
             if let rozet = satir.rozet {
                 AmberRozet(sayi: rozet)
@@ -222,7 +226,7 @@ private struct PulDurumBicimi: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Tema.Yazi.arayuz(13, .medium))
+            .font(PulYazi.baslik(13, 460))
             .foregroundStyle(uyari ? Tema.Renk.zeminVurgu : Tema.Renk.zeminIkincil)
             .lineLimit(1)
             .frame(height: 32)

@@ -57,6 +57,10 @@ struct OkuMetniBicimi: Equatable {
     var resim: Resim = .daire()
     /// Köşeli (`.kare`) resmin arkasındaki kâğıt; nil: çizimlerin krem kâğıdı.
     var resimKagidi: Color? = nil
+    /// Resim ile sözcük arasına eklenen boşluk, 23 pt yazıda (`OkumaOlculeri.resimBoslugu`).
+    var resimBoslugu: CGFloat = 0
+    /// Tanınan kelimede resmin küçülme payı (`OkumaOlculeri.resimKuculmesi`).
+    var resimKuculmesi: Double = 1
     /// Resimli sözcüğün altında kendi renginde çizgi (kalınlık); nil: yok.
     var altCizgi: CGFloat? = nil
     var secili: Secili? = nil
@@ -64,8 +68,11 @@ struct OkuMetniBicimi: Equatable {
     @MainActor
     func olcu(_ yaziBoyutu: CGFloat) -> OkumaOlculeri {
         let yazi = (yaziBoyutu * katsayi * 2).rounded() / 2
-        return Tema.okumaOlculeri(yazi, agirlik: agirlik, satir: satirKati.map { (yazi * $0).rounded() },
-                                  cerceve: resim.cerceve, paragrafKati: paragrafKati)
+        var o = Tema.okumaOlculeri(yazi, agirlik: agirlik, satir: satirKati.map { (yazi * $0).rounded() },
+                                   cerceve: resim.cerceve, paragrafKati: paragrafKati)
+        o.resimBoslugu = (resimBoslugu * yazi / OkumaOlculeri.tabanYazi).rounded()
+        o.resimKuculmesi = resimKuculmesi
+        return o
     }
 }
 

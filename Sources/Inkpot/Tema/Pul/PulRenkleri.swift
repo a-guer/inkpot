@@ -11,6 +11,10 @@ enum PulRenk {
     static var pul: Color { Tema.Renk.ikili(0xFFFEFA, 0xE6E2D5) }
     /// Kenardaki ince dikişin rengi.
     static var dikis: Color { Tema.Renk.sabit(0x1E4A40, 0.28) }
+    /// Dikişin yeşil duvardaki tonu: taslakta zemin deliklerden görünür.
+    static var duvarDikisi: Color { Tema.Renk.sabit(0x1E4A40, 0.72) }
+    /// Koyu görünümde sayfanın ve kartların kenarı: zeminden az ayrılan kâğıt. Açık görünümde görünmez.
+    static var kenar: Color { Tema.Renk.ikili(0xFFFFFF, 0xEDE9DC, acikAlfa: 0, koyuAlfa: 0.10) }
 
     /// Krem denetimler (Dinle, Kolaylaştır, ses düğmesi) sayfanın ve kartın üstünde.
     static var krem: Color { Tema.Renk.ikili(0xF3F0E4, 0x24332E) }
@@ -26,7 +30,8 @@ enum PulRenk {
     /// Kitaplık kartındaki yüzde.
     static var yuzde: Color { Tema.Renk.ikili(0xB23A2E, 0xF0907F) }
 
-    /// Pulun renkli yüzü: kelimenin renk dilinden (sayılabilir mavimsi, sayılamaz şeftali).
+    /// Pulun renkli yüzü: kelimenin renk dilinden (sayılabilir mavimsi, sayılamaz şeftali). Rengi olmayan kelime sıcak
+    /// kremdir: taslaktaki duvar gibi soğuk ve sıcak yüzler karışır.
     static func yuz(_ h: HalkaRengi) -> AnyShapeStyle {
         let mavi = Tema.Renk.ikili(0xE9EEF6, 0xCFD7E3), seftali = Tema.Renk.ikili(0xFBE9D8, 0xE5D0BC)
         switch h {
@@ -34,7 +39,7 @@ enum PulRenk {
         case .sayilamaz: return AnyShapeStyle(seftali)
         case .ikili: return bolunmus(mavi, seftali)
         case .duzensiz: return AnyShapeStyle(Tema.Renk.ikili(0xEEE7F6, 0xD6CCE2))
-        case .notr: return AnyShapeStyle(Tema.Renk.ikili(0xEFEDE6, 0xD5D2C6))
+        case .notr: return AnyShapeStyle(Tema.Renk.ikili(0xFAEFD3, 0xE2D8BD))
         }
     }
 
@@ -62,16 +67,18 @@ enum PulRenk {
         }
     }
 
-    /// Sayılabilir de sayılamaz da olan kelime: çapraz ikiye bölünmüş.
+    /// Sayılabilir de sayılamaz da olan kelime: bir renkten öbürüne yumuşak geçiş (keskin çapraz çizgi pulda leke gibi
+    /// duruyordu).
     private static func bolunmus(_ a: Color, _ b: Color) -> AnyShapeStyle {
         AnyShapeStyle(LinearGradient(
-            stops: [.init(color: a, location: 0), .init(color: a, location: 0.5),
-                    .init(color: b, location: 0.5), .init(color: b, location: 1)],
+            stops: [.init(color: a, location: 0), .init(color: a, location: 0.35),
+                    .init(color: b, location: 0.65), .init(color: b, location: 1)],
             startPoint: .topLeading, endPoint: .bottomTrailing))
     }
 }
 
-/// Pul temasının Bricolage ağırlıkları. Yazı değişkendir: `.fontWeight` ve `.bold()` bunlarda çalışmaz.
+/// Pul temasının Bricolage ağırlıkları. Yazı değişkendir: `.fontWeight` ve `.bold()` bunlarda çalışmaz. macOS harfleri
+/// taslağın tarayıcısından biraz kalın çizer (koyu zeminde daha çok): küçük yazılarda ağırlık bunun için azıcık düşüktür.
 enum PulYazi {
     static func baslik(_ boyut: CGFloat, _ agirlik: CGFloat = 800) -> Font {
         Tema.yazi(.bricolage, boyut, [.wght: agirlik, .opsz: min(max(boyut, 12), 96), .wdth: 100])

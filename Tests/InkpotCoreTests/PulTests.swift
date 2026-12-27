@@ -270,6 +270,41 @@ private let bozukOlculer: [CGSize] = [
         #expect(onceki >= 10)
     }
 
+    /// Taşan duvar tam sıranın altında biter, sonraki sıranın dişi görünmez; kaydırma hep bir sıranın başında durur.
+    @Test func duvarTamSiraylaBiter() {
+        let taslak = PulDuvari(alan: CGSize(width: 700, height: 800), adet: 43)
+        #expect(yakin(taslak.aralikY, 14) && yakin(taslak.gorunenYukseklik, 792))
+        #expect(taslak.cerceve(25).minY > taslak.gorunenYukseklik)
+        #expect(yakin(taslak.icerikYuksekligi, 792 + 4 * 158))
+        #expect(yakin(taslak.kaydirmaYeri(100), 158) && taslak.kaydirmaYeri(60) == 0 && taslak.kaydirmaYeri(-9) == 0)
+        #expect(yakin(taslak.kaydirmaYeri(5000), 4 * 158) && taslak.kaydirmaYeri(.nan) == 0)
+        for boy in stride(from: 300.0, through: 1700, by: 13) {
+            for g in [540.0, 700, 1000, 1500] {
+                let d = PulDuvari(alan: CGSize(width: g, height: boy), adet: 400)
+                #expect(d.aralikY >= 14 && d.aralikY <= 14 + PulDuvari.enCokEkAra)
+                #expect(d.gorunenYukseklik <= boy && d.cerceve(d.gorunenYuva - 1).maxY <= d.gorunenYukseklik)
+                #expect(d.cerceve(d.gorunenYuva).minY > d.gorunenYukseklik)
+                // En altta son sıra bütünüyle, üstte bir sıranın başı.
+                let son = d.kaydirmaYeri(.greatestFiniteMagnitude)
+                #expect(yakin(son, d.icerikYuksekligi - d.gorunenYukseklik))
+                #expect(d.cerceve(399).maxY <= son + d.gorunenYukseklik)
+                #expect(yakin(d.cerceve(d.adet - 1 - (d.gorunenYuva / d.sutun - 1) * d.sutun).minY, son + 8))
+            }
+        }
+    }
+
+    /// Sığan duvar kaymaz; alçak alanda (tek sıra sığmaz) kesmeden kayar.
+    @Test func siganVeAlcakDuvar() {
+        let az = PulDuvari(alan: CGSize(width: 700, height: 800), adet: 25)
+        #expect(az.gorunenYukseklik == 800 && yakin(az.icerikYuksekligi, 800) && az.kaydirmaYeri(300) == 0)
+        let alcak = PulDuvari(alan: CGSize(width: 700, height: 100), adet: 12)
+        #expect(alcak.gorunenYuva == 0 && alcak.gorunenYukseklik == 100)
+        #expect(yakin(alcak.icerikYuksekligi, alcak.toplamYukseklik))
+        // Artan yükseklik araya dağılır: son sıra sayfanın altıyla hizalı kalır.
+        let uzun = PulDuvari(alan: CGSize(width: 700, height: 832), adet: 3)
+        #expect(yakin(uzun.aralikY, 22) && yakin(uzun.cerceve(24).maxY, 832 - 16))
+    }
+
     /// Duvar pulunun dişleri iki kenarda aynı adımla sığar.
     @Test func pulOlcusuDiseOturur() {
         for g in stride(from: 520.0, through: 2100, by: 37) {
@@ -438,11 +473,13 @@ private let bozukOlculer: [CGSize] = [
         #expect(k.pulCerceveleri(adet: -2).isEmpty)
     }
 
-    /// Seçim satırı gibi ek satır bütün kartlara eşit eklenir, yazı alanına düşer.
-    @Test func ekYukseklikHerKartaEsit() {
-        let k = PulKitaplikDuzeni(genislik: 1440, adet: 6, ekYukseklik: 40)
-        #expect(yakin(k.kart.height, 350) && yakin(k.yaziAlani.height, 146))
-        #expect(yakin(PulKitaplikDuzeni(genislik: 1440, adet: 6, ekYukseklik: -9).kart.height, 310))
+    /// Asıl / Kolay seçimi kartı uzatmaz: tek satır başlığın (30 pt) altında, kaynak satırının (36 pt'ye dek) üstünde.
+    @Test func secimYaziAlaninaSigar() {
+        #expect(yakin(PulKitaplikDuzeni(genislik: 1440, adet: 6).secimAlani, CGRect(x: 20, y: 219, width: 264, height: 36)))
+        for g in stride(from: 900.0, through: 3000, by: 11) {
+            let k = PulKitaplikDuzeni(genislik: g, adet: 1), y = k.yaziAlani, s = k.secimAlani
+            #expect(icinde(s, y) && s.minY >= y.minY + 30 && s.maxY <= y.maxY - 36)
+        }
     }
 
     @Test func bozukGenislik() {

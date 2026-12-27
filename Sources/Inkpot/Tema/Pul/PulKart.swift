@@ -38,6 +38,10 @@ private struct PulYandaKart: View {
         .frame(maxWidth: PulOkuDuzeni.kartOlcusu.width, maxHeight: boy)
         .background(PulRenk.kart, in: sekil)
         .clipShape(sekil)
+        .overlay {
+            sekil.strokeBorder(PulRenk.kenar, lineWidth: 1)
+                .allowsHitTesting(false)
+        }
         // Resim kutusunun sol üst köşesinde (sağında IPA var); içerik kayınca yerinde kalır.
         .overlay(alignment: .topLeading) {
             KartKapatDugmesi(k: k, boyut: 30)
@@ -62,7 +66,8 @@ private struct PulYandaKart: View {
     }
 }
 
-/// Dik kart: her şey ortalı, alt alta.
+/// Dik kart: her şey ortalı, alt alta. Taslakta parçaların altında kalan 64 pt'ye kasaba satırı ve düğmeler sığar: kısa
+/// açıklamalı kart 476 pt'de kalır, duvarın üst ve alt sırası açık durur.
 private struct PulDikIcerik: View {
     let k: KartBaglami
 
@@ -75,13 +80,13 @@ private struct PulDikIcerik: View {
             PulParcalar(k: k)
                 .padding(.top, 14)
             PulBilgiler(k: k, orta: true)
-                .padding(.top, 14)
+                .padding(.top, 9)
             PulKartAlti(k: k, orta: true)
-                .padding(.top, 10)
+                .padding(.top, 3)
         }
         .padding(.top, 20)
         .padding(.horizontal, 28)
-        .padding(.bottom, 16)
+        .padding(.bottom, 7)
         .frame(maxWidth: .infinity)
     }
 }

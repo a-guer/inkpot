@@ -79,7 +79,7 @@ struct PulKelimeSatiri: View {
                 .accessibilityLabel(Text(verbatim: erisim))
                 .accessibilityAddTraits(.isHeader)
             KartSesDugmesi(k: k, simge: 16)
-                .buttonStyle(PulDugmeBicimi.krem(daire: true))
+                .buttonStyle(PulDugmeBicimi.krem(daire: true, cizim: k.okunuyor ? nil : .ses))
         }
     }
 
@@ -245,17 +245,21 @@ struct PulKartAlti: View {
                     .transition(.opacity)
             }
         }
+        .padding(.bottom, orta && (fazla || aileGorunur) ? 11 : 0)
         .frame(maxWidth: .infinity, alignment: orta ? .center : .leading)
     }
 
     private var dugmeler: some View {
-        SarmaDuzeni(yatay: 4, dikey: 4) {
+        let yukseklik: CGFloat = orta ? 26 : 34
+        return SarmaDuzeni(yatay: 4, dikey: 4) {
             KartDahaFazlaDugmesi(k: k, kisa: "Daha fazla")
-                .buttonStyle(.tema(.sade, yukseklik: 34, yatayPay: 12, yazi: 13))
+                .buttonStyle(.tema(.sade, yukseklik: yukseklik, yatayPay: 12, yazi: 13))
             KartYenidenCizDugmesi(k: k)
-                .buttonStyle(.tema(.sade, yukseklik: 34, yatayPay: 12, yazi: 13))
+                .buttonStyle(.tema(.sade, yukseklik: yukseklik, yatayPay: 12, yazi: 13))
             KartNotSatiri(k: k)
         }
+        // Yatay kartta ilk düğmenin yazısı resmin sol kenarından başlar.
+        .padding(.leading, orta ? 0 : -12)
     }
 }
 
