@@ -7,8 +7,8 @@ import Foundation
 /// yol tabanlı anahtar hiç bayatlamaz. Varsayılan dışındaki veri kökleri (`--veri`) kendi
 /// alt klasörünü alır; aynı göreli yol başka bir kökte başka bir resim olabilir.
 enum SVGOnbellek {
-    /// `resimler/fiets-1-2.svg`, 44, 2 → `resimler_fiets-1-2-44@2.png`
-    static func dosyaAdi(goreliYol: String, nokta: CGFloat, olcek: CGFloat) -> String {
+    /// `resimler/fiets-1-2.svg`, 44, 2 → `resimler_fiets-1-2-44@2.png`; kâğıtsız çizim ayrı dosyadır (`…-44@2k.png`).
+    static func dosyaAdi(goreliYol: String, nokta: CGFloat, olcek: CGFloat, kagitsiz: Bool = false) -> String {
         var yol = goreliYol
         if yol.lowercased().hasSuffix(".svg") { yol.removeLast(4) }
         let guvenli = String(yol.unicodeScalars.map { c -> Character in
@@ -17,7 +17,7 @@ enum SVGOnbellek {
             default: return "_"
             }
         })
-        return "\(guvenli)-\(sayi(nokta))@\(sayi(olcek)).png"
+        return "\(guvenli)-\(sayi(nokta))@\(sayi(olcek))\(kagitsiz ? "k" : "").png"
     }
 
     /// `~/Library/Caches/Inkpot/`; başka veri kökü için altında `veri-<özet>/`.

@@ -259,6 +259,9 @@ import InkpotCore
                 == "resimler_fiets-1-2-64@1.png")
         #expect(SVGOnbellek.dosyaAdi(goreliYol: "resimler/fiets-1-2.svg", nokta: 44.5, olcek: 2)
                 == "resimler_fiets-1-2-44.5@2.png")
+        // Kâğıtsız çizim kendi dosyasında: krem zeminli PNG'nin yerine geçmez.
+        #expect(SVGOnbellek.dosyaAdi(goreliYol: "resimler/fiets-1-2.svg", nokta: 44, olcek: 2, kagitsiz: true)
+                == "resimler_fiets-1-2-44@2k.png")
     }
 
     @Test func guvenliKarakterler() {

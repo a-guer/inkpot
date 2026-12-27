@@ -954,11 +954,21 @@ struct KartSesDugmesi: View {
                     .symbolEffect(.variableColor.iterative, isActive: k.okunuyor && !hareketiAzalt)
                 if let etiket { Text(etiket).lineLimit(1).fixedSize() }
             }
-            .foregroundStyle(renk.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.foreground))
+            .modifier(IstegeBagliRenk(renk: renk))
         }
         .anchorPreference(key: SesRehberiCapasi.self, value: .bounds) { [.kart: $0] }
         .help("Sesli oku")
         .accessibilityLabel(Text("Sesli oku"))
+    }
+}
+
+/// Rengi yalnız verilince uygular. `.foregroundStyle(.foreground)` yazılmaz: düğme biçiminin verdiği rengi değil
+/// görünümün varsayılan mürekkebini getirir (mavi düğmede koyu, beyaz düğmede beyaz simge).
+private struct IstegeBagliRenk: ViewModifier {
+    let renk: Color?
+
+    func body(content: Content) -> some View {
+        if let renk { content.foregroundStyle(renk) } else { content }
     }
 }
 

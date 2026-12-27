@@ -56,6 +56,7 @@ private struct KitapMetinSayfasi: View {
             .frame(height: kaydirmaBoyu)
             .mask { ustSolma }
             KitapAyak(o: o, genislik: duzen.ayak.width)
+                .kartBulaniklastir(3, saydamlik: 0.5)
                 .padding(.top, 10)
             Spacer(minLength: 0)
         }
