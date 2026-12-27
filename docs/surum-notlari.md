@@ -4,6 +4,8 @@
 
 - **Kelime kartı açılıyor:** kart isteğinin şeması API'de reddedildiği için kart her
   kelimede "Bu sefer anlamı getiremedim" diyordu; düzeltildi.
+- **Sayfa daha çabuk hazırlanıyor:** yapay zekânın kimi yanıtı geçerli olduğu hâlde atılıp
+  yeniden isteniyordu; artık okunuyor.
 - **Yeni modeller:** çizimler Claude Opus 5.6, kolaylaştırma ve günün hikâyesi Claude
   Sonnet 5.6 ile. Var olan çizimler ve kolay sayfalar olduğu gibi kalır.
 

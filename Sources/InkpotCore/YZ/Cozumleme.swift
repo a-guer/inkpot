@@ -110,10 +110,18 @@ public enum Cozumleme {
 
     private struct Yanit: Decodable { let s: [String] }
 
-    private static func oge(_ d: String) -> SozcukCozumu? {
-        guard let iki = d.firstIndex(of: ":"),
-              let i = Int(d[..<iki].trimmingCharacters(in: .whitespaces)) else { return nil }
-        let alanlar = d[d.index(after: iki)...].split(separator: "|", omittingEmptySubsequences: false)
+    /// `sira`: kaydın dizideki yeri; "numara:" öneki yoksa numara odur (canlıda model öneki sık atlıyor).
+    private static func oge(_ d: String, sira: Int) -> SozcukCozumu? {
+        let i: Int
+        let govde: Substring
+        if let iki = d.firstIndex(of: ":"), let n = Int(d[..<iki].trimmingCharacters(in: .whitespaces)) {
+            i = n
+            govde = d[d.index(after: iki)...]
+        } else {
+            i = sira
+            govde = d[...]
+        }
+        let alanlar = govde.split(separator: "|", omittingEmptySubsequences: false)
             .map { $0.trimmingCharacters(in: .whitespaces) }
         guard alanlar.count >= 2, !alanlar[0].isEmpty, let (tur, sayilabilirlik, duzensiz) = kodlar[alanlar[1]] else { return nil }
         var anlamNo = 1
@@ -141,8 +149,8 @@ public enum Cozumleme {
             throw .bicim
         }
         var sozcukler: [SozcukCozumu] = []
-        for d in yanit.s {
-            guard let s = oge(d) else { throw .bicim }
+        for (sira, d) in yanit.s.enumerated() {
+            guard let s = oge(d, sira: sira) else { throw .bicim }
             sozcukler.append(s)
         }
         guard sozcukler.count == kelimeSayisi, Set(sozcukler.map(\.i)) == Set(0..<kelimeSayisi) else { throw .bicim }

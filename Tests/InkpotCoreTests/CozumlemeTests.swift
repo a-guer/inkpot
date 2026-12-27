@@ -96,7 +96,8 @@ private let belirtecler = belirtecle("Ayşe belt moeder op")
     #expect(throws: YZHatasi.bicim) { try Cozumleme.ayristir("not json", kelimeSayisi: 1) }
     #expect(throws: YZHatasi.bicim) { try Cozumleme.ayristir(#"{"s":["0:a|q"]}"#, kelimeSayisi: 1) }
     #expect(throws: YZHatasi.bicim) { try Cozumleme.ayristir(#"{"s":["0:|z"]}"#, kelimeSayisi: 1) }
-    #expect(throws: YZHatasi.bicim) { try Cozumleme.ayristir(#"{"s":["a|z"]}"#, kelimeSayisi: 1) }
+    // Öneksiz kayıt sırasındaki numarayı alır (numarasizKayitlarSiraylaOkunur); öneksiz ama bozuk olan yine hata.
+    #expect(throws: YZHatasi.bicim) { try Cozumleme.ayristir(#"{"s":["a|q"]}"#, kelimeSayisi: 1) }
     #expect(throws: YZHatasi.bicim) { try Cozumleme.ayristir(#"{"s":["0:a"]}"#, kelimeSayisi: 1) }
     #expect(throws: YZHatasi.bicim) { try Cozumleme.ayristir(#"{"s":["0:a|z|#0"]}"#, kelimeSayisi: 1) }
 }
@@ -294,4 +295,20 @@ private final class BolenSahte: MesajGonderici, @unchecked Sendable {
     await #expect(throws: YZHatasi.bicim) {
         try await Cozumleme.coz(belirtecler: belirtecler, gonderici: g3)
     }
+}
+
+/// Canlıda (2026-12-27, aynı sayfayla 4 denemenin 2'sinde) model "numara:" önekini hiç yazmadı; sayı ve
+/// sıra doğruydu. Öneksiz kayıt sırasındaki numarayı alır.
+@Test func numarasizKayitlarSiraylaOkunur() throws {
+    let j = #"{"s":["she|w","pick up|f|>4","her|w","bag|c","pick up|f"]}"#
+    let c = try Cozumleme.ayristir(j, kelimeSayisi: 5)
+    #expect(c.sozcukler.map(\.i) == [0, 1, 2, 3, 4])
+    #expect(c.sozcukler[1].bagli == 4)
+    #expect(c.sozcukler[4].lemma == "pick up")
+    #expect(c.sozcukler[3].sayilabilirlik == .c)
+    // Karışık: numaralı ve öneksiz kayıtlar birlikte.
+    let k = try Cozumleme.ayristir(#"{"s":["0:she|w","pick|f","2:her|w"]}"#, kelimeSayisi: 3)
+    #expect(k.sozcukler.map(\.lemma) == ["she", "pick", "her"])
+    // Sayı tutmazsa yine biçim hatası.
+    #expect(throws: YZHatasi.bicim) { try Cozumleme.ayristir(#"{"s":["she|w","her|w"]}"#, kelimeSayisi: 3) }
 }
