@@ -302,11 +302,46 @@ import Testing
         #expect(OkumaOlculeri.boyutlar.map { OkumaOlculeri(yazi: $0).satirYuksekligi } == [61, 67, 74, 83])
     }
 
+    /// Sözcükten uzaklaştırılan resim (Afiş'in seçili sözcüğü) üst satıra taşacağına küçülür.
+    @Test func yukseltilenResimUstSatiraDegmez() {
+        let o = OkumaOlculeri(yazi: 24, kutu: 24, satir: 78, cerceve: 3)
+        #expect(o.yukseltilmisResim(52, ust: 0) == 52)
+        #expect(o.yukseltilmisResim(52, ust: 2) == 52)
+        #expect(o.yukseltilmisResim(52, ust: 6) == 48)
+        #expect(o.yukseltilmisResim(34, ust: 6) == 34)
+        // Payı zaten olmayan satırda yükseltilmeyen resim küçülmez.
+        #expect(OkumaOlculeri(yazi: 24, kutu: 24, satir: 60).yukseltilmisResim(52, ust: 0) == 52)
+    }
+
+    /// Seçili sözcüğün iki yanına pay: yalnız aynı satırda ondan sonrakiler kayar.
+    @Test func yanPayYalnizAyniSatiriKaydirir() {
+        let k: [AkisYerlesimi.Konum] = [
+            .init(x: 0, satir: 0, gorunur: true), .init(x: 30, satir: 0, gorunur: true),
+            .init(x: 60, satir: 0, gorunur: true), .init(x: 90, satir: 0, gorunur: false),
+            .init(x: 0, satir: 1, gorunur: true),
+        ]
+        #expect(yanPayKaymalari(k, paylar: [0, 6, 0, 0, 0]) == [0, 6, 12, 0, 0])
+        #expect(yanPayKaymalari(k, paylar: [0, 0, 0, 0, 6]) == [0, 0, 0, 0, 6])
+        #expect(yanPayKaymalari(k, paylar: [0, 0, 0, 0, 0]) == [0, 0, 0, 0, 0])
+    }
+
     @Test func resimSozcukKutusunaDortPuntoBiner() {
         let o = OkumaOlculeri(yazi: 23)
         // Sözcük kutusu (vurgu) yazının 4 pt üstünden başlar; resmin alt kenarı ona 4 pt biner.
         #expect(o.resimAltKenari == -OkumaOlculeri.vurguUstPayi + OkumaOlculeri.bindirme)
         #expect(OkumaOlculeri.bindirme == 4)
+    }
+
+    /// Pul: resim harften ayrı durur, tanınan kelimede az küçülür. Varsayılanlar öbür temaları değiştirmez.
+    @Test func resimBosluguVeKuculmesi() {
+        var o = OkumaOlculeri(yazi: 23, kutu: 32, satir: 80, ustBosluk: 7, altBosluk: 2, cerceve: 2)
+        #expect([44.0, 30, 20].map { o.resim($0) } == [44, 30, 20])
+        #expect(o.resimAltKenari == 7)
+        o.resimBoslugu = 5
+        o.resimKuculmesi = 0.6
+        #expect([44.0, 30, 20].map { o.resim($0) } == [44, 36, 30])
+        #expect(o.resimAltKenari == 2)
+        #expect(o.ustSatiraPay(resim: o.resim() + 2 * o.cerceve) >= 2)
     }
 
     /// Hikâye altyazısı: tuvaldeki 48 pt satır (yazı × 3,2 olsa 58). 28 pt resim üst satırın yazısına değmez.

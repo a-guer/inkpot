@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import InkpotCore
+import Metal
 import SwiftUI
 
 /// `--ekran <bolum> --cikti <png> [--koyu] [--yazi <pt>]` (bölüm `kart…` ise kelime kartı okuyucunun üstünde): bölümü 1280×800 pencerede (istenirse koyu görünümde) gösterir,
@@ -43,8 +44,8 @@ enum EkranGoruntusu {
                 .filter { durum.kelimeler[$0]?.guncelCizim != nil }
             let yazi = Baslatma.simdiki.yazi ?? OkumaOlculeri.varsayilan
             let o = Tema.okumaOlcusu(yazi)
-            let olcu = OkumaOlculeri(yazi: yazi, kutu: o.kutu)
-            FileHandle.standardError.write(Data(("ekran: oku yazı \(yazi) kutu \(o.kutu) boşluk \(o.bosluk) "
+            let olcu = Tema.okumaOlculeri(yazi)
+            FileHandle.standardError.write(Data(("ekran: oku yazı \(yazi) kutu \(o.kutu) pay \(o.ustBosluk)/\(o.altBosluk) boşluk \(o.bosluk) "
                 + "satır \(olcu.satirYuksekligi) resim \(olcu.resim()) üst satıra pay \(olcu.ustSatiraPay(resim: olcu.resim()))\n").utf8))
         }
         if bolum.kolayMetinMi {
@@ -93,7 +94,7 @@ enum EkranGoruntusu {
             durum.bolum = .hikaye
             if let z = Baslatma.simdiki.hikayeZorlamasi { durum.hikayeZorla(z) } else { durum.hikayeEkranGunlugu() }
             // Altyazı ölçüsü (tuvalde 48 pt satır, 28 pt resim): resim üst satırın yazısına değmez (pay ≥ 0).
-            let ao = AltyaziGorunumu.olcu(kutu: Tema.okumaOlcusu(AltyaziGorunumu.yazi).kutu)
+            let ao = AltyaziGorunumu.olcu
             let ar = ao.resim(ResimDestegi.hikaye.boyut)
             FileHandle.standardError.write(Data(("ekran: hikâye altyazı satır \(ao.satirYuksekligi) kutu \(ao.kutu) "
                 + "resim \(ar) üst satıra pay \(ao.ustSatiraPay(resim: ar))\n").utf8))
@@ -128,7 +129,17 @@ enum EkranGoruntusu {
                 + "resim \(taramaResimleri(durum.kelimeler).count)\n").utf8))
         }
         let ana = anaPencere()
-        if let ana {
+        // `--pencere GxY` ve `kart-uzun` (CI ekranı 1280×800 pencereyi almıyor, 677 pt): bütün uygulama, ekranla sınırlanmayan ayrı bir
+        // pencerede. Asıl pencere o sırada boştur
+        // (`AnaGorunum`): iki okuyucu aynı durumu iki ayrı genişlikle sürmesin.
+        let buyuk = bolum.ayarlarMi ? nil : Baslatma.simdiki.buyukPencere.map { buyukPencere(durum: durum, boyut: $0) }
+        if let buyuk {
+            ana?.orderOut(nil)
+            buyuk.makeKeyAndOrderFront(nil)
+            buyuk.makeMain()
+            NSApplication.shared.activate()
+        }
+        if let ana, buyuk == nil {
             ana.setContentSize(bolum.pencereBoyutu)
             ana.center()
             ana.makeKeyAndOrderFront(nil)
@@ -141,16 +152,13 @@ enum EkranGoruntusu {
                 + "araç çubuğu görünür \(ana.toolbar?.isVisible ?? false)\n").utf8))
         }
         if bolum.ayarlarMi { ayarlariAc() }
-        let uzun = bolum.uzunPencere ? uzunPencere(durum: durum, boyut: bolum.pencereBoyutu) : nil
-        // Etkin pencere: düğmeler (ör. "Okumaya dön") etkin pencere renkleriyle çizilsin.
-        if let uzun {
-            uzun.makeKeyAndOrderFront(nil)
-            uzun.makeMain()
-            NSApplication.shared.activate()
-        }
+        // Cam düz çıkarsa nedeni: "Saydamlığı azalt" ya da Metal aygıtı olmayan sanal makine.
+        FileHandle.standardError.write(Data(("ekran: saydamlığı azalt "
+            + "\(NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency) metal "
+            + "\(MTLCreateSystemDefaultDevice()?.name ?? "yok")\n").utf8))
         let ekran = NSScreen.main?.frame ?? .zero
         FileHandle.standardError.write(Data(("ekran: ekran \(Int(ekran.width))×\(Int(ekran.height)) pencere "
-            + "\(Int((uzun ?? ana)?.frame.width ?? 0))×\(Int((uzun ?? ana)?.frame.height ?? 0))\n").utf8))
+            + "\(Int((buyuk ?? ana)?.frame.width ?? 0))×\(Int((buyuk ?? ana)?.frame.height ?? 0))\n").utf8))
         // Görünümler yerleşsin ve resim isteklerini versin; sonra rasterleştirici boşalana kadar
         // (en çok 10 sn) beklenir, son olarak belirme animasyonu ve cam otursun.
         let saat = ContinuousClock()
@@ -184,7 +192,7 @@ enum EkranGoruntusu {
 
         let hedef: NSWindow? = bolum.ayarlarMi
             ? NSApplication.shared.windows.first { $0.isVisible && $0 !== ana && $0.canBecomeKey }
-            : uzun ?? ana
+            : buyuk ?? ana
         if bolum.ayarlarMi {
             // Sekme yüksekliği ölçülür (en çok 580 pt + pencere süsü): pencere CI ekranına sığmalı.
             FileHandle.standardError.write(Data(("ekran: ayarlar penceresi "
@@ -353,17 +361,12 @@ enum EkranGoruntusu {
             + "fener \(RihtimFenerleri.olcekler.count * 2), bulanıklık \(Int(YuruyusSahnesi.bulaniklik)))\n").utf8))
     }
 
-    /// `kart-uzun`: CI ekranı 1280×800 pencereyi almıyor (677 pt). Okuyucu ve kart, ekranla
-    /// sınırlanmayan çerçevesiz 1280×900 pencerede: tuvaldeki tam ölçüler (280 / 58 / 64) görünür.
-    private static func uzunPencere(durum: UygulamaDurumu, boyut: NSSize) -> NSWindow? {
-        guard case .oku(let id) = durum.bolum else { return nil }
-        let p = CerceveSizPencere(contentRect: NSRect(origin: .zero, size: boyut), styleMask: [.borderless],
-                                  backing: .buffered, defer: false)
-        let kok = OkuGorunumu(metinID: id)
-            .environment(durum)
-            .frame(width: boyut.width, height: boyut.height)
-            .background { ArkaPlan(duzen: .oku).ignoresSafeArea() }
-        let barindiran = NSHostingView(rootView: kok)
+    /// `--pencere`: başlıklı (trafik ışıkları ve boş araç çubuğu gerçek pencereyle aynı yerde), ekrandan taşabilen pencere.
+    private static func buyukPencere(durum: UygulamaDurumu, boyut: CGSize) -> NSWindow {
+        let p = TasanPencere(contentRect: NSRect(origin: .zero, size: boyut),
+                             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                             backing: .buffered, defer: false)
+        let barindiran = NSHostingView(rootView: AnaGorunum(ekranPenceresi: true).environment(durum))
         barindiran.sizingOptions = []
         p.contentView = barindiran
         p.isReleasedWhenClosed = false
@@ -373,10 +376,9 @@ enum EkranGoruntusu {
         return p
     }
 
-    private final class CerceveSizPencere: NSWindow {
+    private final class TasanPencere: NSWindow {
         override var canBecomeKey: Bool { true }
         override var canBecomeMain: Bool { true }
-        // Ekrandan taşabilir: çerçeve ekrana sığdırılmaz.
         override func constrainFrameRect(_ r: NSRect, to screen: NSScreen?) -> NSRect { r }
     }
 

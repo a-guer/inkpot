@@ -103,7 +103,7 @@ private func doluKok(_ kok: URL) async throws {
         let json = try #require(try JSONSerialization.jsonObject(with: veri) as? [String: Any])
         let ayarlar = try #require(json["ayarlar"] as? [String: Any])
         let izinli: Set<String> = ["adres", "eszamanli", "gunlukSinir", "taramaDurumu", "okumaYaziBoyutu",
-                                   "sesKimligi", "konusmaHizi", "olcun"]
+                                   "sesKimligi", "konusmaHizi", "olcun", "tema"]
         #expect(Set(ayarlar.keys).isSubset(of: izinli))
         #expect(Set(ayarlar.keys) == izinli)
         #expect(ayarlar["taramaDurumu"] as? String == "atlandi")
@@ -129,6 +129,18 @@ private func doluKok(_ kok: URL) async throws {
         #expect(eski.adres == "http://x:1")
         let bos = try YedekBicimi.coz(YedekBicimi.kodla(yedekTestYedegi([:])))
         #expect(bos.ayarlar.olcun == nil)
+    }
+
+    @Test func temaYedekteGidipGelir() throws {
+        let y = yedekTestYedegi(["a.json": Data("{}".utf8)], ayarlar: yedekTestAyarlari)
+        #expect(try YedekBicimi.coz(YedekBicimi.kodla(y)).ayarlar.tema == .kitap)
+        // Eski yedek: alan hiç yok, nil çözülür.
+        let eski = try YedekBicimi.coz(Data(#"{"bicim":"inkpot-yedek","surum":2,"uygulamaSurumu":"x","tarih":"2026-12-09T10:00:00Z","ayarlar":{"adres":"http://x:1"},"dosyalar":[]}"#.utf8))
+        #expect(eski.ayarlar.tema == nil)
+        #expect(eski.ayarlar.adres == "http://x:1")
+        // Daha yeni bir sürümün teması yedeği okunmaz kılmaz: varsayılana döner.
+        let yeni = try YedekBicimi.coz(Data(#"{"bicim":"inkpot-yedek","surum":2,"uygulamaSurumu":"x","tarih":"2026-12-09T10:00:00Z","ayarlar":{"tema":"gelecekteki"},"dosyalar":[]}"#.utf8))
+        #expect(yeni.ayarlar.tema == .aksam)
     }
 
     @Test func guvensizYolReddedilir() throws {

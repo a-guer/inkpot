@@ -41,6 +41,34 @@ bilgisi yer hafızasıyla öğrenilir:
 Kasaba hep akşamdır; hiçbir ev yıkılmaz. Tekrar zamanı gelen kelimenin evinde ışık
 söner; akşam yürüyüşünde hatırladıkça lambalar yeniden yanar.
 
+## Temalar
+
+Ayarlar › Görünüm'den beş görünüm seçilir. Tema yalnız renk değildir: sayfanın
+yerleşimi, kelime kartı ve Kitaplık da değişir. Seçim hemen uygulanır, açık metin ve
+sayfa korunur. Kelimelerin renk dili (sayılabilir, sayılamaz, düzensiz) hepsinde aynıdır.
+Resimler uygulamanın kendi ekran görüntüleridir (örnek kitaplıkla).
+
+**Akşam** (varsayılan): deniz fenerli gece kasabası. Kitaplık'ta her metin bir evdir;
+anladığın kadar penceresi yanar.
+
+![Akşam teması, Oku](docs/tasarim/temalar/gercek/aksam.jpg)
+
+**Pul:** solda sayfa, sağda resmi çizilen kelimelerin pul duvarı.
+
+![Pul teması, Oku](docs/tasarim/temalar/gercek/pul.jpg)
+
+**Açık kitap:** resimler kenar boşluğunda, kelime kartı sağ sayfada.
+
+![Açık kitap teması, Oku](docs/tasarim/temalar/gercek/kitap.jpg)
+
+**Afiş:** kelime, kendi renginde dev bir afiş; yanında düz metin.
+
+![Afiş teması, Oku](docs/tasarim/temalar/gercek/afis.jpg)
+
+**Sahne:** her seferinde bir cümle; "Bütün sayfa" sayfanın tamamını açar.
+
+![Sahne teması, Oku](docs/tasarim/temalar/gercek/sahne.jpg)
+
 ## Sunucusuz deneme
 
 `open -a Inkpot --args --ornek` uygulamayı ağsız bir örnek kitaplıkla açar
@@ -108,5 +136,6 @@ kendi lisans ve atıflarıyla gelir:
   projesinden (OpenSubtitles 2018) türetilmiştir, CC BY-SA 4.0. Süzgeç SCOWL, lemma
   eşleştirmesi Alan Beale'in 12dicts listeleri (AGID bildirimiyle). Ayrıntı ve
   bildirimler: [`veri/siklik/LISANS.md`](veri/siklik/LISANS.md).
-- **Yazı tipleri** (`Sources/Inkpot/Resources/Fonts/`): Fraunces ve Newsreader, SIL Open
-  Font License 1.1 (`Fraunces-OFL.txt`, `Newsreader-OFL.txt`).
+- **Yazı tipleri** (`Sources/Inkpot/Resources/Fonts/`): Alegreya Sans, Archivo, Bricolage
+  Grotesque, EB Garamond, Figtree, Fraunces, Literata, Newsreader, Onest ve Source Serif 4;
+  hepsi SIL Open Font License 1.1, lisansları yanlarındaki `*-OFL.txt` dosyalarında.

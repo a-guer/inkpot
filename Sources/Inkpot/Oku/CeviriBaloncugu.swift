@@ -69,6 +69,7 @@ func cumleVurgusu(_ ogeler: [AkisOgesi], parcalar: [OkumaParcasi], aralik: Close
 struct CumleVurgusu: View {
     let capalar: [Anchor<CGRect>]
     let gorunur: Bool
+    @Environment(\.okumaOlculeri) private var olcu
 
     var body: some View {
         GeometryReader { g in
@@ -77,13 +78,14 @@ struct CumleVurgusu: View {
                     let r = g[capa]
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
                         .fill(Tema.Renk.de)
-                        .frame(width: r.width + 6, height: r.height + OkumaOlculeri.vurguUstPayi + 1)
-                        .offset(x: r.minX - 3, y: r.minY - OkumaOlculeri.vurguUstPayi)
+                        .frame(width: r.width + 6, height: max(r.height - olcu.vurguUst - olcu.vurguAlt, 0))
+                        .offset(x: r.minX - 3, y: r.minY + olcu.vurguUst)
                 }
             }
         }
         .compositingGroup()
         .opacity(gorunur && !capalar.isEmpty ? 0.08 : 0)
+        .animation(Tema.Hareket.solma, value: gorunur)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -269,7 +271,7 @@ struct CeviriBaloncugu: View {
         HStack(spacing: 6) {
             Label("Çeviri", systemImage: "translate")
                 .labelStyle(.titleAndIcon)
-                .font(.system(size: 12, weight: .semibold))
+                .font(Tema.Yazi.arayuz(12, .semibold))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(Tema.Renk.ikincil)
                 .accessibilityAddTraits(.isHeader)
@@ -292,7 +294,7 @@ struct CeviriBaloncugu: View {
             .accessibilityLabel(Text("Çeviri geliyor"))
         case .hazir(let metin):
             Text(metin)
-                .font(.system(size: 17))
+                .font(Tema.Yazi.arayuz(17))
                 .foregroundStyle(Tema.Renk.murekkep)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -300,7 +302,7 @@ struct CeviriBaloncugu: View {
                 .transition(.opacity)
         case .not(let n):
             SakinNotSatiri(not: n, sarilir: true, yenidenDene: yenidenDene)
-                .font(.system(size: 13.5, weight: .medium))
+                .font(Tema.Yazi.arayuz(13.5, .medium))
                 .transition(.opacity)
         }
     }
@@ -342,12 +344,10 @@ struct SakinNotSatiri: View {
                     SettingsLink { Text(dugme) }
                         .buttonStyle(.link)
                         .foregroundStyle(Tema.Renk.de)
-                        .fontWeight(.semibold)
                 case .yenidenDene, .yok:
                     Button(dugme, action: yenidenDene)
                         .buttonStyle(.link)
                         .foregroundStyle(Tema.Renk.de)
-                        .fontWeight(.semibold)
                 }
             }
         }

@@ -137,6 +137,8 @@ struct KartOlcu: Equatable, Sendable {
     var panelYatay: CGFloat
     var panelAraligi: CGFloat
     var tuglaGenisligi: CGFloat
+    /// Tuğla, işaret ve sonuç arasındaki boşluk.
+    var tuglaArasi: CGFloat
     var tuglaUst: CGFloat
     var tuglaAlt: CGFloat
     var tuglaAraligi: CGFloat
@@ -153,15 +155,24 @@ struct KartOlcu: Equatable, Sendable {
         icPay: 32, resim: 280, halka: 6, bolumAraligi: 26, ustAralik: 32,
         baslik: 58, halkaIsareti: 19, okunus: 20, anlam: 22, aha: 19, ahaSatirAraligi: 7,
         panelUst: 22, panelAlt: 20, panelYatay: 24, panelAraligi: 18,
-        tuglaGenisligi: 140, tuglaUst: 14, tuglaAlt: 12, tuglaAraligi: 6, parcaSimgesi: 64, tuglaMetin: 21,
+        tuglaGenisligi: 140, tuglaArasi: 18, tuglaUst: 14, tuglaAlt: 12, tuglaAraligi: 6, parcaSimgesi: 64, tuglaMetin: 21,
         isaret: 36, sonuc: 30, cipYuksekligi: 40, cipUstPay: 14)
 
     static let sikisik = KartOlcu(
         icPay: 24, resim: 216, halka: 6, bolumAraligi: 18, ustAralik: 28,
         baslik: 48, halkaIsareti: 17, okunus: 18, anlam: 20, aha: 17, ahaSatirAraligi: 5,
         panelUst: 16, panelAlt: 14, panelYatay: 20, panelAraligi: 12,
-        tuglaGenisligi: 128, tuglaUst: 10, tuglaAlt: 10, tuglaAraligi: 4, parcaSimgesi: 52, tuglaMetin: 19,
+        tuglaGenisligi: 128, tuglaArasi: 18, tuglaUst: 10, tuglaAlt: 10, tuglaAraligi: 4, parcaSimgesi: 52, tuglaMetin: 19,
         isaret: 30, sonuc: 26, cipYuksekligi: 36, cipUstPay: 12)
+
+    /// Sayfanın yanındaki (yaklaşık 400 pt) kart: resim üstte, yazı ortada; ölçü alana göre değişmez, kart kendi içinde
+    /// kaydırılır. İki tuğla ve işaretleri en dar yan kartta da (330 pt) geniş harfli yazıyla bir satıra sığar.
+    static let yanda = KartOlcu(
+        icPay: 24, resim: 232, halka: 6, bolumAraligi: 20, ustAralik: 20,
+        baslik: 44, halkaIsareti: 16, okunus: 18, anlam: 20, aha: 17, ahaSatirAraligi: 5,
+        panelUst: 16, panelAlt: 16, panelYatay: 16, panelAraligi: 14,
+        tuglaGenisligi: 96, tuglaArasi: 8, tuglaUst: 10, tuglaAlt: 10, tuglaAraligi: 4, parcaSimgesi: 48, tuglaMetin: 18,
+        isaret: 24, sonuc: 26, cipYuksekligi: 36, cipUstPay: 12)
 
     /// Kartın açılıştaki üst kenarı: ilk ölçülen yükseklikle ortalanır, en az `disPay`.
     static func ustKonum(alan: CGFloat, kart: CGFloat) -> CGFloat {
@@ -325,6 +336,39 @@ enum KartMantigi {
         }
         if !duz.isEmpty { sonuc.append(AhaParcasi(metin: duz, vurgu: false)) }
         return sonuc
+    }
+
+    // MARK: Artikel
+
+    /// Kelimenin önünde yazılan küçük sözcük: sayılabilirde "a" ya da "an", sayılamazda "some"; iki türlüde, çoğulda ve
+    /// isim olmayanda nil (iki türlünün işareti `HalkaIsareti`dir). "a" / "an" sese göre: IPA varsa ilk ses, yoksa ilk harf
+    /// ("an hour", "a university").
+    static func artikel(lemma: String, halka: HalkaRengi, okunus: String?) -> String? {
+        switch halka {
+        case .sayilabilir: unluyleBaslar(lemma: lemma, okunus: okunus) ? "an" : "a"
+        case .sayilamaz: "some"
+        case .ikili, .duzensiz, .notr: nil
+        }
+    }
+
+    private static func unluyleBaslar(lemma: String, okunus: String?) -> Bool {
+        let gecilen = Set("/[]() ˈˌ'.")
+        if let ses = okunus?.first(where: { !gecilen.contains($0) }) {
+            return "aeiouæɑɒɔəɛɜɪʊʌɐɚɝ".contains(String(ses).lowercased().prefix(1))
+        }
+        return lemma.lowercased().first.map { "aeiou".contains($0) } ?? false
+    }
+
+    /// Kasabadaki yerin rengi: sayılabilir sıra mavi, sayılamaz sıra kehribar, köşe başı iki renk, düzensiz fiilin
+    /// teknesi mor; düzenli fiil ve pazar renksiz.
+    static func yerRengi(_ yer: KasabaYeri, duzensiz: Bool) -> HalkaRengi? {
+        switch yer {
+        case .sayilabilirSira: .sayilabilir
+        case .sayilamazSira: .sayilamaz
+        case .koseBasi: .ikili
+        case .liman: duzensiz ? .duzensiz : nil
+        case .pazar: nil
+        }
     }
 
     // MARK: Erişilebilirlik

@@ -22,7 +22,7 @@ struct KolayDenetimi: View {
                 SurumSecimi(kolay: true, asilYuzde: nil, kolayYuzde: nil, hazirlaniyor: hazirlaniyor,
                             bicim: .arac, sec: degistir)
                     .frame(height: Self.yukseklik)
-                    .glassEffect(.regular, in: Capsule())
+                    .camYuzey(Capsule())
                     .transition(.opacity)
             } else {
                 kolaylastirDugmesi
@@ -36,7 +36,7 @@ struct KolayDenetimi: View {
     private var kolaylastirDugmesi: some View {
         Button { degistir(true) } label: {
             Label("Kolaylaştır", systemImage: "line.3.horizontal.decrease")
-                .font(.system(size: 13, weight: .medium))
+                .font(Tema.Yazi.arayuz(13, .medium))
                 // Dar çubukta da tek satır: okurken Dinle genişleyince "Kolaylaştı/r" diye kırılıyordu (tas-3).
                 .lineLimit(1)
                 .fixedSize()
@@ -47,7 +47,7 @@ struct KolayDenetimi: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: Capsule())
+        .camDenetim(Capsule())
         .help("Sayfayı bildiğin kelimelerle yeniden yaz · ⌘K")
         .accessibilityLabel(Text("Kolaylaştır"))
     }
@@ -93,7 +93,7 @@ struct SurumSecimi: View {
         .padding(4)
         .background {
             if bicim == .kart {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: min(Tema.Kose.kart, 16), style: .continuous)
                     .fill(Tema.Renk.murekkep.opacity(0.06))
             }
         }
@@ -121,7 +121,7 @@ private struct SurumParcasi: View {
     @State private var uzerinde = false
 
     private var sekil: AnyShape {
-        bicim == .kart ? AnyShape(RoundedRectangle(cornerRadius: 12, style: .continuous)) : AnyShape(Capsule())
+        bicim == .kart ? AnyShape(RoundedRectangle(cornerRadius: min(Tema.Kose.kart, 12), style: .continuous)) : AnyShape(Capsule())
     }
 
     var body: some View {
@@ -137,7 +137,7 @@ private struct SurumParcasi: View {
                     .monospacedDigit()
                     .contentTransition(.numericText())
             }
-            .font(.system(size: 13, weight: secili ? .semibold : .medium))
+            .font(Tema.Yazi.arayuz(13, secili ? .semibold : .medium))
             .foregroundStyle(secili ? Tema.Renk.murekkep : Tema.Renk.ikincil)
             .lineLimit(1)
             .padding(.horizontal, 12)

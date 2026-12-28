@@ -29,14 +29,17 @@ public struct YedekAyarlari: Codable, Equatable, Sendable {
     public var konusmaHizi: KonusmaHizi?
     /// İngilizce ölçün; eski yedeklerde yoktur (`nil`: geri yüklemede varsayılan İngiliz).
     public var olcun: Olcun?
+    /// Seçili tema; eski yedeklerde yoktur (`nil`: geri yüklemede varsayılan). Bilinmeyen ad varsayılana çözülür.
+    public var tema: TemaKimligi?
 
     public init(adres: String? = nil, eszamanli: Int? = nil, gunlukSinir: Int? = nil,
                 taramaDurumu: TaramaDurumu? = nil, okumaYaziBoyutu: Double? = nil,
                 sesKimligi: String? = nil, konusmaHizi: KonusmaHizi? = nil,
-                olcun: Olcun? = nil) {
+                olcun: Olcun? = nil, tema: TemaKimligi? = nil) {
         self.adres = adres; self.eszamanli = eszamanli; self.gunlukSinir = gunlukSinir
         self.taramaDurumu = taramaDurumu; self.okumaYaziBoyutu = okumaYaziBoyutu
         self.sesKimligi = sesKimligi; self.konusmaHizi = konusmaHizi; self.olcun = olcun
+        self.tema = tema
     }
 }
 

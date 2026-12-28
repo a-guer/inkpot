@@ -117,6 +117,14 @@ struct AkisYerlesimi: Equatable, Sendable {
     var yukseklik: CGFloat
     /// En geniş satır.
     var genislik: CGFloat
+    /// Her satırın dolu genişliği (satır sonu boşlukları hariç): ortalanmış metinde satırın kayması bundan.
+    var satirGenislikleri: [CGFloat] = []
+
+    /// Ortalanmış metinde satırın soldan kayması.
+    func ortaKayma(satir: Int, alan: CGFloat) -> CGFloat {
+        guard satirGenislikleri.indices.contains(satir), alan.isFinite else { return 0 }
+        return max(0, ((alan - satirGenislikleri[satir]) / 2).rounded())
+    }
 }
 
 /// Öğeleri `enGenis` genişliğindeki satırlara açgözlü kırar; satır yüksekliği sabittir. Satır
@@ -132,6 +140,7 @@ func akisYerlestir(genislikler: [CGFloat], turler: [AkisTuru], enGenis: CGFloat,
     var satirUstleri: [CGFloat] = []
     var y: CGFloat = 0
     var enGenisSatir: CGFloat = 0
+    var satirGenislikleri: [CGFloat] = []
 
     /// Birim: aralarında kırılma fırsatı olmayan öğeler.
     struct Birim { var ogeler: [Int]; var oncekiBosluk: [Int] }
@@ -213,6 +222,7 @@ func akisYerlestir(genislikler: [CGFloat], turler: [AkisTuru], enGenis: CGFloat,
             let dizilim = diz(satir, birimler)
             for (i, x, gorunur) in dizilim.konumlar { konumlar[i] = .init(x: x, satir: s, gorunur: gorunur) }
             enGenisSatir = max(enGenisSatir, dizilim.genislik)
+            satirGenislikleri.append(dizilim.genislik)
             y += satirYuksekligi
         }
         // Paragrafın sonundaki boşluklar (son birimden sonra) görünmez.
@@ -229,7 +239,26 @@ func akisYerlestir(genislikler: [CGFloat], turler: [AkisTuru], enGenis: CGFloat,
             sonSatir = konumlar[i].satir
         }
     }
-    return AkisYerlesimi(konumlar: konumlar, satirUstleri: satirUstleri, yukseklik: y, genislik: enGenisSatir)
+    return AkisYerlesimi(konumlar: konumlar, satirUstleri: satirUstleri, yukseklik: y, genislik: enGenisSatir,
+                         satirGenislikleri: satirGenislikleri)
+}
+
+/// Öğelerin yatay kayması: payı olan öğe (seçili sözcük) iki yanında `paylar[i]` kadar boşluk açar, aynı satırda ondan
+/// sonrakiler sağa kayar. Satır kırılması değişmez.
+func yanPayKaymalari(_ konumlar: [AkisYerlesimi.Konum], paylar: [CGFloat]) -> [CGFloat] {
+    precondition(konumlar.count == paylar.count)
+    var sonuc = Array(repeating: CGFloat(0), count: konumlar.count)
+    var satir = -1
+    var birikim: CGFloat = 0
+    for i in konumlar.indices where konumlar[i].gorunur {
+        if konumlar[i].satir != satir {
+            satir = konumlar[i].satir
+            birikim = 0
+        }
+        sonuc[i] = birikim + paylar[i]
+        birikim += 2 * paylar[i]
+    }
+    return sonuc
 }
 
 // MARK: - Resimler
@@ -365,6 +394,10 @@ func erisimEtiketleri(_ ogeler: [AkisOgesi]) -> [Int: String] {
 /// Okuma metninin satır ve resim ölçüleri. Her şey yazı boyutuyla orantılıdır; 23 pt'de satır
 /// 74 pt, resim 44 pt (tuval). Yazı kutusu satırın ortasında durur (CSS satır yüksekliği gibi);
 /// resim sözcüğün üstündedir ve üst satıra uzanan kısmı satır aralığına sığar.
+///
+/// Yazı tiplerinin kutuları farklıdır (Newsreader 1 em; Literata, Source Serif ve Garamond daha uzun): kutunun harfin
+/// üstünde ve altında kalan boş payı (`ustBosluk`, `altBosluk`) düşülür, böylece resim her temada harfin hemen üstünde
+/// durur ve üst satıra değmez.
 struct OkumaOlculeri: Equatable, Sendable {
     static let boyutlar: [CGFloat] = [19, 21, 23, 26]
     static let varsayilan: CGFloat = 23
@@ -382,29 +415,60 @@ struct OkumaOlculeri: Equatable, Sendable {
     let kutu: CGFloat
     /// Verilirse yazı × 3,2 yerine bu satır yüksekliği (Hikâye altyazısı: tuvaldeki 48).
     let satir: CGFloat?
+    /// Yazı kutusunun, uzun harfin (d) üstünde ve kuyruklu harfin (p) altında kalan boş payları.
+    let ustBosluk: CGFloat
+    let altBosluk: CGFloat
+    /// Resmin bir yanındaki çerçeve ya da halka kalınlığı: resmin dış ölçüsü iki katı kadar büyür.
+    let cerceve: CGFloat
+    /// Paragraf aralığı, yazının katı.
+    let paragrafKati: CGFloat
+    /// Resmin altı ile harfin üstü arasına eklenen boşluk.
+    var resimBoslugu: CGFloat = 0
+    /// Tanınan kelimenin resmi ne kadar küçülür: 1 tam (44 → 30 → 20), 0 hiç.
+    var resimKuculmesi: Double = 1
 
-    init(yazi: CGFloat, kutu: CGFloat? = nil, satir: CGFloat? = nil) {
+    init(yazi: CGFloat, kutu: CGFloat? = nil, satir: CGFloat? = nil, ustBosluk: CGFloat = 0, altBosluk: CGFloat = 0,
+         cerceve: CGFloat = 0, paragrafKati: CGFloat = 0.35) {
         self.yazi = yazi
         self.kutu = kutu ?? yazi
         self.satir = satir
+        self.ustBosluk = ustBosluk
+        self.altBosluk = altBosluk
+        self.cerceve = cerceve
+        self.paragrafKati = paragrafKati
     }
 
-    /// Sabit satır yüksekliği: verilmişse `satir`, değilse yazı × 3,2, tam noktaya yuvarlanmış.
-    var satirYuksekligi: CGFloat { satir ?? (yazi * 3.2).rounded() }
+    /// Sabit satır yüksekliği: verilmişse `satir`; değilse yazı × 3,2, ama çerçeveli en büyük resim iki satırın harfleri
+    /// arasına sığacak kadar.
+    var satirYuksekligi: CGFloat {
+        satir ?? max((yazi * 3.2).rounded(),
+                     (kutu - ustBosluk - altBosluk + resim() + 2 * cerceve + 2).rounded(.up))
+    }
     /// Yazı kutusunun satırın üstünden uzaklığı.
     var ustPay: CGFloat { ((satirYuksekligi - kutu) / 2).rounded() }
-    var paragrafAraligi: CGFloat { (yazi * 0.35).rounded() }
+    var paragrafAraligi: CGFloat { (yazi * paragrafKati).rounded() }
 
     /// Resim boyutu: `taban` 23 pt yazıya göredir, yazıyla orantılı büyür ve küçülür.
-    func resim(_ taban: Double = 44) -> CGFloat { (CGFloat(taban) * yazi / Self.tabanYazi).rounded() }
+    func resim(_ taban: Double = 44) -> CGFloat {
+        (CGFloat(44 - (44 - taban) * resimKuculmesi) * yazi / Self.tabanYazi).rounded()
+    }
 
     /// Çakışmada resmin küçülebileceği en küçük boyut (23 pt yazıda 30).
     var resimEnKucuk: CGFloat { (30 * yazi / Self.tabanYazi).rounded() }
 
-    /// Resmin alt kenarının yazı kutusunun üst kenarına göre yeri (aşağı artı). 0: çıkıntı çizgisi.
-    var resimAltKenari: CGFloat { -Self.vurguUstPayi + Self.bindirme }
+    /// Resmin alt kenarının yazı kutusunun üst kenarına göre yeri (aşağı artı): harfin tam üstü.
+    var resimAltKenari: CGFloat { -Self.vurguUstPayi + Self.bindirme + ustBosluk - resimBoslugu }
+
+    /// Sözcük vurgusunun yazı kutusunun üst ve alt kenarından içeri payı (eksi: dışarı taşar).
+    var vurguUst: CGFloat { ustBosluk - Self.vurguUstPayi }
+    var vurguAlt: CGFloat { altBosluk - 1 }
 
     /// Resmin üst kenarı ile üst satırın yazı kutusunun alt kenarı arasındaki boşluk.
-    func ustSatiraPay(resim: CGFloat) -> CGFloat { satirYuksekligi - kutu - resim + resimAltKenari }
+    func ustSatiraPay(resim: CGFloat) -> CGFloat { satirYuksekligi - kutu + altBosluk - resim + resimAltKenari }
+
+    /// Sözcükten `ust` kadar uzaklaştırılan resmin boyutu: üst satıra değecek kısmı kadar küçülür.
+    func yukseltilmisResim(_ boyut: CGFloat, ust: CGFloat) -> CGFloat {
+        max(0, boyut - max(0, ust - max(0, ustSatiraPay(resim: boyut))))
+    }
 }
 #endif

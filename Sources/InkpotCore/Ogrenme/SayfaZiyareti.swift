@@ -26,6 +26,8 @@ public struct SayfaZiyareti: Equatable, Sendable {
     /// 0…1: ziyaret boyunca görülen en büyük oran. Başlangıçta 0; görünüm ilk ölçümde bildirir
     /// (kaydırmasız sayfada `gorundu(1)`).
     public private(set) var gorunurOran: Double
+    /// Sayfayı parça parça ya da ortasından gösteren düzenin (Sahne) gösterdiği belirteçler; oranın dışında kalsalar da görülmüştür.
+    public private(set) var gosterilenler: Set<Int> = []
 
     public init(baslangic: Date) {
         self.baslangic = baslangic
@@ -40,6 +42,10 @@ public struct SayfaZiyareti: Equatable, Sendable {
         gorunurOran = max(gorunurOran, min(1, max(0, oran)))
     }
 
+    /// Ekrana gelen belirteçler (Sahne'nin cümlesi, "Bütün sayfa"da görünen sözcükler). Orandan ayrıdır: sayfanın son
+    /// cümlesini görmek ondan öncekileri görülmüş yapmaz.
+    public mutating func gosterildi(_ belirtecler: some Sequence<Int>) { gosterilenler.formUnion(belirtecler) }
+
     /// Süre `max(4, 0.2 × sözcük sayısı)` saniyenin altındaysa (hızlı çevirme) boş. Değilse
     /// görülen kısımdaki, türü sinyal alan, çözümlü, ayrık olmayan, bakılmamış sözcükler;
     /// sıra korunur, aynı anahtar bir kez.
@@ -50,7 +56,7 @@ public struct SayfaZiyareti: Equatable, Sendable {
         let sinir = Int((gorunurOran * Double(parcalar.count) - 1e-9).rounded(.up))
         var goruldu = Set<KelimeAnahtari>()
         var sonuc: [SinyalSozcugu] = []
-        for (sira, p) in parcalar.enumerated() where sira < sinir {
+        for (sira, p) in parcalar.enumerated() where sira < sinir || gosterilenler.contains(sira) {
             guard p.kelimeMi, let a = p.anahtar, let tur = p.tur, SinyalSozcugu.sinyalAlir(tur),
                   !p.ayrikParcacik, !bakilanlar.contains(a), goruldu.insert(a).inserted else { continue }
             sonuc.append(SinyalSozcugu(anahtar: a, tur: tur))

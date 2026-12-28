@@ -101,6 +101,10 @@ final class UygulamaDurumu {
     var cizimDurumlari: [CizimIsi: CizimDurumu] = [:]
     var bolum: Bolum = .kitaplik
     var acikKart: KelimeAnahtari? = nil
+    /// Oku geniş pencerede: kart sayfanın yanındadır ve kipsel değildir (`KartKipi.yanda`). Oku dışında false.
+    var kartYanda = false
+    /// Açık kart okuyucunun üstünü örtüyor: okuma, çeviri ve kenar çubuğu bekler. Yandaki kart hiçbir şeyi kapatmaz.
+    var kartKipselAcik: Bool { acikKart != nil && !kartYanda }
     var ayarlarTamam = false
     /// Açık kartın içerik hatası (sakin Türkçe dil, `KartHatasi`); kart yeniden açılınca silinir.
     var kartHatasi: KartHatasi? = nil
@@ -832,9 +836,13 @@ final class UygulamaDurumu {
 
     /// "Okuma" menüsündeki Dinle açık mı: okuyucu ya da Hikâye bölümünde bir hikâye açık (K10) ve üstünde kart yok.
     var dinlenebilir: Bool {
-        (okunanMetin != nil || (bolum == .hikaye && hikayeDosyasi.gecerli != nil)) && acikKart == nil
+        (okunanMetin != nil || (bolum == .hikaye && hikayeDosyasi.gecerli != nil)) && !kartKipselAcik
             && !ilkAcilisGorunur
     }
+
+    /// Dinle'nin durgunken başlayacağı belirteç; nil: sayfanın gövdesi. Sayfayı cümle cümle gösteren düzen (Sahne) sahnedeki
+    /// cümleyi yazar, kapanınca nil'e çevirir: düğme, Boşluk ve menü aynı yerden başlar. Çizimi tetiklemez.
+    @ObservationIgnored var dinlemeBasi: Int? = nil
 
     /// Dinle düğmesi, Boşluk ve "Okuma" menüsü: okumayı başlatır, duraklatır ya da sürdürür. Okuma
     /// gösterilen sayfanın gövdesinden başlar (`govdeBaslangici`, R3-16): 0. sayfanın ekranda gizli
@@ -857,7 +865,8 @@ final class UygulamaDurumu {
         case .duraklatildi:
             rehber = seslendirici.devam(belirtecler)
         case .durgun:
-            let bas = govdeBaslangici(belirtecler: belirtecler, baslik: sayfa == 0 ? metin.baslik : nil)
+            let govde = govdeBaslangici(belirtecler: belirtecler, baslik: sayfa == 0 ? metin.baslik : nil)
+            let bas = dinlemeBasi.flatMap { belirtecler.indices.contains($0) ? max($0, govde) : nil } ?? govde
             rehber = seslendirici.sayfayiOku(belirtecler, baslangic: bas)
         }
         if rehber == .sesYok { sesRehberiYeri = .dinle }
@@ -868,7 +877,7 @@ final class UygulamaDurumu {
     /// düşerse gövdenin başından (R3-16). `belirtecler` gösterilen sürümün (asıl ya da kolay) belirteçleri.
     /// İngilizce ses yoksa rehber katmanı açılır.
     func buradanDinle(parca: Int, belirtecler: [Belirtec]) {
-        guard acikKart == nil, let metin = okunanMetin else { return }
+        guard !kartKipselAcik, let metin = okunanMetin else { return }
         let sayfa = metin.sayfalar.indices.contains(metin.sonSayfa) ? metin.sonSayfa : 0
         let govde = govdeBaslangici(belirtecler: belirtecler, baslik: sayfa == 0 ? metin.baslik : nil)
         // Cümle paragrafına sığdırılır (R3-34): noktasız bir başlıktan sonraki cümle başlıktan başlamaz.
@@ -914,7 +923,7 @@ final class UygulamaDurumu {
     /// Önbellekteki çeviri ağa gitmeden hazır gelir; yoksa baloncuk iskeletle açılır ve istek gider. Hata
     /// sakin bir nottur (`SakinNotlar.ceviri`); hiçbir zaman hata penceresi değil.
     func cumleyiCevir(parca: Int, belirtecler: [Belirtec]) {
-        guard acikKart == nil, let c = paragrafCumlesi(iceren: parca, belirtecler: belirtecler) else { return }
+        guard !kartKipselAcik, let c = paragrafCumlesi(iceren: parca, belirtecler: belirtecler) else { return }
         let metni = c.metin
         ceviriIsleriniBirak()
         let sira = ceviriSirasi
@@ -1106,6 +1115,13 @@ final class UygulamaDurumu {
         if sesRehberiYeri == .kart { sesRehberiYeri = nil }
     }
 
+    /// Oku ekranı kapandı (başka bölüm ya da başka metin): sayfanın yanındaki kart da kapanır.
+    func okudanCikildi(_ id: UUID) {
+        if case .oku(let acik) = bolum, acik == id { return }
+        if !bolum.okuMu { kartYanda = false }
+        if acikKart != nil { kartKapat() }
+    }
+
     /// Yeni bir çizim ister; önceki çizim kaybolmaz. Türü belli olmayan ya da çizilmeyen türdeki
     /// (işlev, özel ad, sayı: `SozcukTuru.cizilir`) kelime için hiçbir şey yapmaz.
     func yenidenCiz(_ anahtar: KelimeAnahtari) async {
@@ -1279,7 +1295,7 @@ final class UygulamaDurumu {
     }
 
     /// ⌘K ve "Okuma" menüsündeki "Kolay Metin" açık mı: okuyucu açık ve üstünde kart yok.
-    var kolaylastirilabilir: Bool { okunanMetin != nil && acikKart == nil && !ilkAcilisGorunur }
+    var kolaylastirilabilir: Bool { okunanMetin != nil && !kartKipselAcik && !ilkAcilisGorunur }
 
     /// ⌘K: okunan metnin Asıl ↔ Kolay seçimini değiştirir.
     func kolayGorunumunuDegistir() {
@@ -1655,7 +1671,7 @@ final class UygulamaDurumu {
         guard ekranModu else { return }
         switch z {
         case .turkce:
-            // Görünüm Türkçe açık başlar (`HikayeGorunumu(turkceBaslangic:)`); durum değişmez.
+            // Görünüm Türkçe açık başlar (`BolumOturumu.hikayeTurkce`); durum değişmez.
             break
         case .ciziliyor:
             // 3. kare çiziliyor, 4. kare yarına kaldı; ilk ikisi hazır.

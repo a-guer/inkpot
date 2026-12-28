@@ -198,6 +198,7 @@ final class SVGRasterlestirici {
 
     private struct Istek: Sendable {
         let goreliYol: String
+        let kagitsiz: Bool
         let nokta: CGFloat
         let piksel: Int
         let ad: String
@@ -257,24 +258,24 @@ final class SVGRasterlestirici {
     }
 
     /// Yalnız bellek önbelleği; görünümün ilk karesinde beklemeden (animasyonsuz) göstermek için.
-    func bellekte(goreliYol: String, nokta: CGFloat) -> NSImage? {
-        let ad = SVGOnbellek.dosyaAdi(goreliYol: goreliYol, nokta: nokta, olcek: Self.ekranOlcegi)
+    func bellekte(goreliYol: String, nokta: CGFloat, kagitsiz: Bool = false) -> NSImage? {
+        let ad = SVGOnbellek.dosyaAdi(goreliYol: goreliYol, nokta: nokta, olcek: Self.ekranOlcegi, kagitsiz: kagitsiz)
         return bellek.object(forKey: ad as NSString)
     }
 
     /// Resmi döndürür; çağıran görev iptal edilirse beklemeden nil döner ve (başka isteyen yoksa)
-    /// iş sıradan çıkar.
-    func resim(goreliYol: String, nokta: CGFloat) async -> NSImage? {
+    /// iş sıradan çıkar. `kagitsiz`: çizimin kendi krem zemini olmadan (saydam).
+    func resim(goreliYol: String, nokta: CGFloat, kagitsiz: Bool = false) async -> NSImage? {
         guard nokta > 0, nokta <= 1024, !Task.isCancelled, !takilanlar.contains(goreliYol) else { return nil }
         let olcek = Self.ekranOlcegi
-        let ad = SVGOnbellek.dosyaAdi(goreliYol: goreliYol, nokta: nokta, olcek: olcek)
+        let ad = SVGOnbellek.dosyaAdi(goreliYol: goreliYol, nokta: nokta, olcek: olcek, kagitsiz: kagitsiz)
         if let hazir = bellek.object(forKey: ad as NSString) { return hazir }
         let kimlik = UUID()
         await withTaskCancellationHandler {
             await withCheckedContinuation { (devam: CheckedContinuation<Void, Never>) in
                 bekleyenler[ad, default: [:]][kimlik] = devam
                 if istekler[ad] == nil {
-                    istekler[ad] = Istek(goreliYol: goreliYol, nokta: nokta,
+                    istekler[ad] = Istek(goreliYol: goreliYol, kagitsiz: kagitsiz, nokta: nokta,
                                          piksel: Int((nokta * olcek).rounded()), ad: ad,
                                          istendi: ContinuousClock.now)
                 }
@@ -418,7 +419,8 @@ final class SVGRasterlestirici {
 
         t = saat.now
         guard let depo, let ham = await depo.svgOku(i.goreliYol),
-              let svg = try? svgTemizle(ham) else { return (.yok, sureler) }
+              let temiz = try? svgTemizle(ham) else { return (.yok, sureler) }
+        let svg = i.kagitsiz ? svgKagitsiz(temiz) : temiz
         sureler.append((.svg, saat.now - t))
 
         if yontem == .yerel {
@@ -651,6 +653,24 @@ extension EnvironmentValues {
     @Entry var okumaResmi: Bool = false
 }
 
+/// Bir resmin kırpıldığı şekil. `serbest`: kırpılmaz (kâğıtsız çizim sayfanın kendi zemininde durur).
+enum ResimSekli: Equatable, Sendable {
+    case daire
+    case kose(CGFloat)
+    case serbest
+
+    static let kare = ResimSekli.kose(0)
+
+    /// `pay` kadar dışarıdaki eş merkezli şekil (halka, çerçeve).
+    func sekil(pay: CGFloat = 0) -> AnyShape {
+        switch self {
+        case .daire: AnyShape(Circle())
+        case .kose(let r): AnyShape(RoundedRectangle(cornerRadius: r > 0 ? r + pay : 0, style: .continuous))
+        case .serbest: AnyShape(Rectangle())
+        }
+    }
+}
+
 /// Bir kelime resmi. Yüklenirken resim kâğıdı renginde daire; dosya yoksa sessizce boş daire.
 /// `daire` açıkken resim–sözcük kuralı: daireye kırpılır, 1 pt kâğıt halka ve çok hafif gölge
 /// (`y: 1, radius: 2, %12`). Halka ve dolgu resmin kendi kâğıdıdır (açık krem); okuyucuda koyu
@@ -672,6 +692,11 @@ struct SVGResmi: View {
     let bitti: ((Bool) -> Void)?
     /// Resim büyümeden yalnız solarak belirir (kartın 280 pt resmi).
     let solarak: Bool
+    /// Kırpma şekli; nil: `daire` (daire ya da temanın çip köşesi).
+    let sekil: ResimSekli?
+    /// Çizimin arkasındaki kâğıt; nil: çizimin kendi krem kâğıdı. Verilirse çizim kendi zemini olmadan bu rengin
+    /// üstüne çizilir (`.clear`: arkasında ne varsa o görünür).
+    let kagit: Color?
 
     @State private var resim: NSImage?
     @State private var yuklenen: String?
@@ -683,21 +708,24 @@ struct SVGResmi: View {
     private var yumusat: Bool { okumaResmi && renkDuzeni == .dark }
 
     init(_ goreliYol: String?, boyut: CGFloat, daire: Bool = true, cerceve: Bool = true, yerTutucu: Bool = true,
-         solarak: Bool = false, bitti: ((Bool) -> Void)? = nil) {
+         solarak: Bool = false, sekil: ResimSekli? = nil, kagit: Color? = nil, bitti: ((Bool) -> Void)? = nil) {
         self.goreliYol = goreliYol
+        self.sekil = sekil
+        self.kagit = kagit
         self.bitti = bitti
         self.solarak = solarak
         self.boyut = boyut
         self.daire = daire
         self.cerceve = cerceve
         self.yerTutucu = yerTutucu
-        let hazir = goreliYol.flatMap { SVGRasterlestirici.ortak.bellekte(goreliYol: $0, nokta: boyut) }
+        let kagitsiz = kagit != nil
+        let hazir = goreliYol.flatMap { SVGRasterlestirici.ortak.bellekte(goreliYol: $0, nokta: boyut, kagitsiz: kagitsiz) }
         _resim = State(initialValue: hazir)
-        _yuklenen = State(initialValue: hazir == nil ? nil : Self.anahtar(goreliYol, boyut))
+        _yuklenen = State(initialValue: hazir == nil ? nil : Self.anahtar(goreliYol, boyut, kagitsiz))
     }
 
-    private static func anahtar(_ yol: String?, _ boyut: CGFloat) -> String {
-        "\(yol ?? "-")|\(SVGOnbellek.sayi(boyut))"
+    private static func anahtar(_ yol: String?, _ boyut: CGFloat, _ kagitsiz: Bool) -> String {
+        "\(yol ?? "-")|\(SVGOnbellek.sayi(boyut))|\(kagitsiz)"
     }
 
     private var belirme: AnyTransition {
@@ -714,15 +742,14 @@ struct SVGResmi: View {
             }
         }
         .frame(width: boyut, height: boyut)
-        .task(id: Self.anahtar(goreliYol, boyut)) { await yukle() }
+        .task(id: Self.anahtar(goreliYol, boyut, kagit != nil)) { await yukle() }
         .accessibilityHidden(true)
     }
 
     private func cerceveli(icAnimasyon: Bool) -> some View {
-        let sekil = daire ? AnyShape(Circle())
-            : AnyShape(RoundedRectangle(cornerRadius: Tema.Kose.cip, style: .continuous))
+        let sekil = (self.sekil ?? (daire ? .daire : .kose(Tema.Kose.cip))).sekil()
         return ZStack {
-            sekil.fill(Tema.Renk.resimKagidi)
+            sekil.fill(kagit ?? Tema.Renk.resimKagidi)
             if let resim {
                 Image(nsImage: resim)
                     .resizable()
@@ -746,7 +773,8 @@ struct SVGResmi: View {
     }
 
     private func yukle() async {
-        let anahtar = Self.anahtar(goreliYol, boyut)
+        let kagitsiz = kagit != nil
+        let anahtar = Self.anahtar(goreliYol, boyut, kagitsiz)
         guard yuklenen != anahtar else { bitti?(resim != nil); return }
         guard let goreliYol else {
             resim = nil
@@ -754,7 +782,7 @@ struct SVGResmi: View {
             bitti?(false)
             return
         }
-        let yeni = await SVGRasterlestirici.ortak.resim(goreliYol: goreliYol, nokta: boyut)
+        let yeni = await SVGRasterlestirici.ortak.resim(goreliYol: goreliYol, nokta: boyut, kagitsiz: kagitsiz)
         guard !Task.isCancelled else { return }
         withAnimation(hareketiAzalt ? .easeOut(duration: 0.2) : .spring(response: 0.25, dampingFraction: 0.72)) {
             resim = yeni

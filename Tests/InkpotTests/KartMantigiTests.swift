@@ -275,6 +275,20 @@ import InkpotCore
         #expect(BaglantiDonusu.kartBeklemesi(.ayarYok, adim: 0) == nil)
     }
 
+    /// Kartı zaten açık kelimeye tıklamak: yalnız çözümsüz açılmış kart çözümle yeniden istenir (ilk bakış yazılsın).
+    @Test func acikKartinKelimesineTiklamak() {
+        let a = KelimeAnahtari(lemma: "umbrella", anlamNo: 1), b = KelimeAnahtari(lemma: "rain", anlamNo: 1)
+        let cozumsuz = KartIstegi(anahtar: a, tur: .diger, cumle: "x", cozumlu: false)
+        let cozumlu = KartIstegi(anahtar: a, tur: .isim, cumle: "x", cozumlu: true)
+        #expect(KartIstegi.gerekli(a, cozumlu: false, acikKart: nil, istek: nil))
+        #expect(KartIstegi.gerekli(b, cozumlu: true, acikKart: a, istek: cozumlu))
+        #expect(KartIstegi.gerekli(a, cozumlu: true, acikKart: a, istek: cozumsuz))
+        #expect(!KartIstegi.gerekli(a, cozumlu: true, acikKart: a, istek: cozumlu))
+        #expect(!KartIstegi.gerekli(a, cozumlu: false, acikKart: a, istek: cozumsuz))
+        // Kapanan kartın eski isteği sayılmaz.
+        #expect(KartIstegi.gerekli(a, cozumlu: true, acikKart: nil, istek: cozumlu))
+    }
+
     @Test func cozumlenmemisSozcukYuzeyBiciminden() {
         let p = OkumaParcasi(id: 3, metin: "Huizen", kelimeMi: true)
         #expect(p.kartAnahtari == KelimeAnahtari(lemma: "huizen", anlamNo: 1))

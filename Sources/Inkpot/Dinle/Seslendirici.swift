@@ -180,6 +180,9 @@ final class Seslendirici {
     @ObservationIgnored private let olcunKutusu: OlcunKutusu
 
     private(set) var dinleme = Dinleme()
+    /// `dinleme`nin iki alanı ayrı gözlenir: düğmeyi çizen görünüm her okunan sözcükte yenilenmez.
+    private(set) var dinlemeDurumu = Dinleme.Durum.durgun
+    private(set) var okunan: Int?
     private(set) var sesler: [SesBilgisi]
     /// Kartın (ya da "Dene"nin) tek atımlık sesi sürüyor.
     private(set) var kelimeOkunuyor = false
@@ -323,6 +326,8 @@ final class Seslendirici {
     /// Gözlemciler yalnız gerçek değişiklikte uyanır.
     private func ata(_ d: Dinleme) {
         if d != dinleme { dinleme = d }
+        if d.durum != dinlemeDurumu { dinlemeDurumu = d.durum }
+        if d.okunan != okunan { okunan = d.okunan }
     }
 
     /// Tek atımlık ses yenisiyle değiştirildi ya da durduruldu: motor onun için artık çağırmaz.

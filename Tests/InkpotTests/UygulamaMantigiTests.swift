@@ -194,7 +194,7 @@ import InkpotCore
 
         let tam = YedekAyarlari(adres: "http://127.0.0.1:8317", eszamanli: 3, gunlukSinir: 90,
                                 taramaDurumu: .tamamlandi, okumaYaziBoyutu: 21,
-                                sesKimligi: "com.apple.voice.premium.nl-NL.Xander", konusmaHizi: .normal, olcun: .us)
+                                sesKimligi: "com.apple.voice.premium.nl-NL.Xander", konusmaHizi: .normal, olcun: .us, tema: .pul)
         Ayarlar.uygula(tam, d)
         #expect(Ayarlar.yedekAyarlari(d) == tam)
         #expect(Ayarlar.oku(d).adres == "http://127.0.0.1:8317")
@@ -210,7 +210,7 @@ import InkpotCore
         #expect(Ayarlar.olcun(d) == .gb)
         // Yedekte olmayan ayarlar silinir: tarama durumu `tarama.json`'dan türetilir, ses ve hız varsayılan.
         for anahtar in [Ayarlar.adresAnahtari, Ayarlar.taramaAnahtari, Ayarlar.sesAnahtari, Ayarlar.hizAnahtari,
-                        Ayarlar.olcunAnahtari] {
+                        Ayarlar.olcunAnahtari, Ayarlar.temaAnahtari] {
             #expect(d.object(forKey: anahtar) == nil, "\(anahtar)")
         }
     }

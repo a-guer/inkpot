@@ -62,18 +62,18 @@ struct IlkAcilisGorunumu: View {
     private var soruSutunu: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text("Önce seni tanıyayım.")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Tema.Renk.ikincil)
+                .font(Tema.Yazi.arayuz(15, .semibold))
+                .foregroundStyle(Tema.Renk.zeminIkincil)
             Text("Hangi kelimeleri zaten biliyorsun?")
                 .font(Tema.Yazi.baslik(52))
                 .tracking(-0.78)
-                .foregroundStyle(Tema.Renk.murekkep)
+                .foregroundStyle(Tema.Renk.zeminYazi)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text("Emin olmadıklarını boş bırak. Bir seviye seçmen gerekmiyor; tahmini ben çıkarırım.")
-                .font(.system(size: 18))
+                .font(Tema.Yazi.arayuz(18))
                 .lineSpacing(6)
-                .foregroundStyle(Tema.Renk.ikincil)
+                .foregroundStyle(Tema.Renk.zeminIkincil)
                 .frame(maxWidth: 440, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 12) {
@@ -113,13 +113,13 @@ private struct TaramaPaneli: View {
     let sonucta: Bool
     @Environment(UygulamaDurumu.self) private var durum
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
-    private let sekil = RoundedRectangle(cornerRadius: 32, style: .continuous)
+    private let sekil = RoundedRectangle(cornerRadius: Tema.Kose.yuzey, style: .continuous)
 
     var body: some View {
         let isaretli = durum.taramaIsaretliler.count
         VStack(alignment: .leading, spacing: 16) {
             Text(verbatim: taramaBasligi(isaretli: isaretli))
-                .font(.system(size: 13, weight: .semibold))
+                .font(Tema.Yazi.arayuz(13, .semibold))
                 .monospacedDigit()
                 .foregroundStyle(Tema.Renk.soluk)
                 .contentTransition(.numericText(value: Double(isaretli)))
@@ -137,7 +137,7 @@ private struct TaramaPaneli: View {
             .environment(\.locale, Locale(identifier: "en"))
             .disabled(sonucta)
             Text("Kelimeler sık kullanılandan seyreğe doğru sıralı; bildiklerin ve bilmediklerin birlikte tahmini veriyor. Bunlar için resim çizilmez.")
-                .font(.system(size: 13))
+                .font(Tema.Yazi.arayuz(13))
                 .foregroundStyle(Tema.Renk.soluk)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -178,7 +178,7 @@ private struct TaramaCipi: View {
                         .accessibilityHidden(true)
                 }
                 Text(verbatim: kelime)
-                    .font(.system(size: 15, weight: .medium))
+                    .font(Tema.Yazi.arayuz(15, .medium))
                     .foregroundStyle(isaretli ? Tema.Renk.murekkep : IlkRenk.cipYazisi)
                     .lineLimit(1)
                     .fixedSize()
@@ -253,21 +253,21 @@ private struct SonucSutunu: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text(verbatim: metin.ustSatir)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Tema.Renk.ikincil)
+                .font(Tema.Yazi.arayuz(15, .semibold))
+                .foregroundStyle(Tema.Renk.zeminIkincil)
             baslik
                 .font(Tema.Yazi.baslik(52))
                 .tracking(-0.78)
-                .foregroundStyle(Tema.Renk.murekkep)
+                .foregroundStyle(Tema.Renk.zeminYazi)
                 .contentTransition(.numericText(value: Double(gosterilen)))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: metin.onEk + (metin.sayi ?? "") + metin.sonEk))
                 .accessibilityAddTraits(.isHeader)
             Text(verbatim: metin.paragraf)
-                .font(.system(size: 18))
+                .font(Tema.Yazi.arayuz(18))
                 .lineSpacing(6)
-                .foregroundStyle(Tema.Renk.ikincil)
+                .foregroundStyle(Tema.Renk.zeminIkincil)
                 .frame(maxWidth: 440, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
             ResimSirasi(resimler: resimler)
@@ -294,7 +294,7 @@ private struct SonucSutunu: View {
     /// `onEk` + sayı (de mavisi) + `sonEk`; sayı yoksa yalnız `onEk`.
     private var baslik: Text {
         guard metin.deger != nil else { return Text(verbatim: metin.onEk) }
-        let sayi = Text(verbatim: binlik(gosterilen)).foregroundStyle(Tema.Renk.de)
+        let sayi = Text(verbatim: binlik(gosterilen)).foregroundStyle(Tema.Renk.zeminVurgu)
         return Text("\(Text(verbatim: metin.onEk))\(sayi)\(Text(verbatim: metin.sonEk))")
     }
 }
@@ -320,8 +320,8 @@ private struct ResimSirasi: View {
                 .accessibilityHidden(true)
             }
             Text("Bildiğin kelimeler kasabanın ufkunda, uzak şehrin yanan pencereleri olur.")
-                .font(.system(size: 14))
-                .foregroundStyle(Tema.Renk.ikincil)
+                .font(Tema.Yazi.arayuz(14))
+                .foregroundStyle(Tema.Renk.zeminIkincil)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -329,7 +329,7 @@ private struct ResimSirasi: View {
 
 // MARK: - Düğmeler
 
-/// 52 pt kapsül: mürekkep (16 pt yarı kalın, açık yazı) ya da açık (beyaz %80, 16 pt orta kalın).
+/// 52 pt düğme, pencere zemini üstünde: belirgin (16 pt yarı kalın) ya da cam (orta kalın).
 private struct IlkDugmesi: View {
     enum Tur { case murekkep, acik }
     let baslik: String
@@ -337,51 +337,10 @@ private struct IlkDugmesi: View {
     let eylem: () -> Void
 
     var body: some View {
-        Button(action: eylem) {
-            Text(baslik)
-                .font(.system(size: 16, weight: tur == .murekkep ? .semibold : .medium))
-                .foregroundStyle(tur == .murekkep ? IlkRenk.dugmeYazisi : Tema.Renk.murekkep)
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, tur == .murekkep ? 26 : 20)
-                .frame(height: 52)
-        }
-        .buttonStyle(IlkDugmeBicimi(tur: tur))
-    }
-}
-
-private struct IlkDugmeBicimi: ButtonStyle {
-    let tur: IlkDugmesi.Tur
-
-    func makeBody(configuration: Configuration) -> some View {
-        Govde(etiket: configuration.label, basili: configuration.isPressed, tur: tur)
-    }
-
-    private struct Govde<Etiket: View>: View {
-        let etiket: Etiket
-        let basili: Bool
-        let tur: IlkDugmesi.Tur
-        @State private var uzerinde = false
-        @Environment(\.isEnabled) private var etkin
-        @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
-
-        var body: some View {
-            etiket
-                .background(tur == .murekkep ? Tema.Renk.dugme : IlkRenk.acikDugme, in: Capsule())
-                .overlay {
-                    Capsule()
-                        .fill((tur == .murekkep ? Color.white : Tema.Renk.murekkep)
-                            .opacity(basili ? 0.1 : (uzerinde && etkin ? 0.06 : 0)))
-                        .allowsHitTesting(false)
-                }
-                .opacity(etkin ? 1 : 0.55)
-                .contentShape(Capsule())
-                .scaleEffect(basili && !hareketiAzalt ? 0.97 : 1)
-                .onHover { uzerinde = $0 }
-                .animation(Tema.Hareket.dokunus, value: uzerinde)
-                .animation(Tema.Hareket.dokunus, value: basili)
-                .animation(Tema.Hareket.dokunus, value: etkin)
-        }
+        Button(baslik, action: eylem)
+            .buttonStyle(.tema(tur == .murekkep ? .dolu : .cam(), zeminde: true, yukseklik: 52,
+                               yatayPay: tur == .murekkep ? 26 : 20, yazi: 16))
+            .fixedSize()
     }
 }
 
@@ -407,21 +366,14 @@ private struct IlkZemini: View {
 /// İlk açılışa özgü renkler (açık / koyu). Tarama yeşili `#4F9D69` (koyuda biraz açık).
 private enum IlkRenk {
     static var yesil: Color { ikili(0x4F9D69, 0x6DB585) }
-    static var cipIsaretli: Color { ikili(0xFFFFFF, 0xFFFFFF, acikAlfa: 1, koyuAlfa: 0.14) }
+    static var cipIsaretli: Color { ikili(0xFFFFFF, 0xFFFFFF, acikAlfa: 1, koyuAlfa: 0.16) }
     static var cipIsaretsiz: Color { ikili(0xFFFFFF, 0xFFFFFF, acikAlfa: 0.35, koyuAlfa: 0.06) }
     static var cipUstunde: Color { ikili(0xFFFFFF, 0xFFFFFF, acikAlfa: 0.6, koyuAlfa: 0.10) }
-    static var cipYazisi: Color { ikili(0x5E6A63, 0xA39C90) }
-    static var acikDugme: Color { ikili(0xFFFFFF, 0xFFFFFF, acikAlfa: 0.8, koyuAlfa: 0.12) }
-    /// Mürekkep düğmenin yazısı: `#FFFDF8` (koyudaki yeşil dolguda da).
-    static var dugmeYazisi: Color { ikili(0xFFFDF8, 0xFFFDF8) }
+    static var cipYazisi: Color { Tema.Renk.soluk }
 
     private static func ikili(_ acik: UInt32, _ koyu: UInt32,
                               acikAlfa: CGFloat = 1, koyuAlfa: CGFloat = 1) -> Color {
-        Color(nsColor: NSColor(name: nil) { gorunum in
-            gorunum.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-                ? NSColor(onaltilik: koyu, alfa: koyuAlfa)
-                : NSColor(onaltilik: acik, alfa: acikAlfa)
-        })
+        Tema.Renk.ikili(acik, koyu, acikAlfa: acikAlfa, koyuAlfa: koyuAlfa)
     }
 }
 #endif

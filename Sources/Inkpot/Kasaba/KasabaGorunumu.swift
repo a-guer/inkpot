@@ -17,9 +17,14 @@ import SwiftUI
 struct KasabaGorunumu: View {
     /// Kasabadaki kelimeler (`durum.kasaba`, en yeni önce).
     let kasaba: [KasabaKelimesi]
+    /// Yürüyüş caddenin sonundan bu kadar adım önce durur (`GecePayi.yolSonu`).
+    let yolSonu: Double
 
     @Environment(UygulamaDurumu.self) private var durum
+    @Environment(BolumOturumu.self) private var oturum
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
+    /// Kabuğun sahnenin üstünde örttüğü şeritler: çipler ve alt kart arasında kalır.
+    @Environment(\.gecePayi) private var pay
     @State private var duzen: KasabaDuzeni
     @State private var yuruyus: Double
     @State private var konum: ScrollPosition
@@ -35,12 +40,14 @@ struct KasabaGorunumu: View {
     /// Son ziyaretin tarihi (`UserDefaults`): sonra eklenen evler kasaba açılınca yerleşir.
     static let sonZiyaretAnahtari = "kasabaSonZiyaret"
 
-    init(kasaba: [KasabaKelimesi]) {
+    /// `baslangic`: caddede yürünen yer (tema değişince kalınan yer; bölüme girince 0).
+    init(kasaba: [KasabaKelimesi], baslangic: Double, yolSonu: Double = 0) {
         self.kasaba = kasaba
+        self.yolSonu = yolSonu
         let b = Baslatma.simdiki
         let duzen = KasabaDuzeni(kelimeler: kasaba)
         // Ekran görüntüsü: `--yuruyus <adım>` cadde boyunca o kadar ilerlemiş açılır.
-        let y = b.ekranModu ? min(b.kasabaYuruyus ?? 0, duzen.yuruyusSiniri) : 0
+        let y = min(b.ekranModu ? b.kasabaYuruyus ?? 0 : baslangic, max(0, duzen.yuruyusSiniri - yolSonu))
         _duzen = State(initialValue: duzen)
         _yuruyus = State(initialValue: y)
         _konum = State(initialValue: ScrollPosition(idType: Int.self, y: CGFloat(y * KasabaDuzeni.adimYuksekligi)))
@@ -76,7 +83,6 @@ struct KasabaGorunumu: View {
             yeniEvleriYerlestir()
             yakilanlariParlat()
         }
-        .onDisappear { ziyaretiYaz() }
         // Uygulama günlerce açık kalabilir: Kasaba her açılışta 04:00 sınırını denetler (I1).
         .task { await durum.gunuYenile() }
         .environment(\.colorScheme, .dark)
@@ -152,12 +158,15 @@ struct KasabaGorunumu: View {
 
     // MARK: Yürüme
 
+    /// Yürünebilecek en uzak yer.
+    private var sinir: Double { max(0, duzen.yuruyusSiniri - yolSonu) }
+
     /// Görünmez içerik: pencere yüksekliği + yürünebilecek derinlik × 140.
     private func yurume(_ boyut: CGSize) -> some View {
         ScrollView(.vertical) {
             Color.clear
                 .frame(maxWidth: .infinity)
-                .frame(height: boyut.height + CGFloat(duzen.yuruyusSiniri * KasabaDuzeni.adimYuksekligi))
+                .frame(height: boyut.height + CGFloat(sinir * KasabaDuzeni.adimYuksekligi))
                 .contentShape(Rectangle())
         }
         .scrollIndicators(.never)
@@ -167,6 +176,7 @@ struct KasabaGorunumu: View {
             Double(g.contentOffset.y + g.contentInsets.top) / KasabaDuzeni.adimYuksekligi
         } action: { _, yeni in
             yuruyus = yeni
+            if durum.bolum == .kasaba { oturum.kasabaYuruyus = max(0, yeni) }
         }
         .onContinuousHover { faz in
             switch faz {
@@ -179,7 +189,7 @@ struct KasabaGorunumu: View {
 
     /// Bir derinlik adımı ileri (+1) ya da geri (−1); yürüyüş sınırında durur.
     private func adim(_ yon: Double) -> KeyPress.Result {
-        let hedef = min(max(0, yuruyus.rounded() + yon), duzen.yuruyusSiniri)
+        let hedef = min(max(0, yuruyus.rounded() + yon), sinir)
         withAnimation(Tema.Hareket.uygun(hareketiAzalt)) {
             konum.scrollTo(y: CGFloat(hedef * KasabaDuzeni.adimYuksekligi))
         }
@@ -192,7 +202,7 @@ struct KasabaGorunumu: View {
         VStack(spacing: 0) {
             if !kasaba.isEmpty {
                 KasabaCipleri(cipler: kasabaCipleri(duzen.sayilar))
-                    .padding(.top, 22)
+                    .padding(.top, 22 + pay.cip)
                     .padding(.horizontal, 22)
                     .transition(.opacity)
             }
@@ -204,6 +214,8 @@ struct KasabaGorunumu: View {
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
         }
+        .padding(.top, pay.ust)
+        .padding(.bottom, pay.alt)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -222,7 +234,8 @@ struct KasabaGorunumu: View {
     /// Son ziyaretten sonra eklenen evler (en çok 12) 0,06 sn arayla yay ile yerleşir; "Hareketi
     /// azalt"ta yalnız solar. Ekran görüntüsünde yerleşme yok (görüntü kararlı olsun).
     private func yeniEvleriYerlestir() {
-        guard !durum.ekranModu else { return }
+        guard !durum.ekranModu, !oturum.kasabaYerlesti else { return }
+        oturum.kasabaYerlesti = true
         let son = UserDefaults.standard.object(forKey: Self.sonZiyaretAnahtari) as? Date
         let yeniler = kasabaYeniEvleri(kasaba, sonZiyaret: son).map(\.anahtar)
         guard !yeniler.isEmpty else { return }
@@ -250,10 +263,10 @@ struct KasabaGorunumu: View {
         }
     }
 
-    /// Bölümden çıkınca ziyaret tarihi yazılır (ekran ve örnek modunda yazılmaz: gerçek ayara dokunulmaz).
-    private func ziyaretiYaz() {
+    /// Bölümden çıkınca (`BolumSurucusu`) ziyaret tarihi yazılır (ekran ve örnek modunda yazılmaz: gerçek ayara dokunulmaz).
+    static func ziyaretiYaz(_ durum: UygulamaDurumu) {
         guard !durum.ekranModu, !durum.ornekModu else { return }
-        UserDefaults.standard.set(Date(), forKey: Self.sonZiyaretAnahtari)
+        UserDefaults.standard.set(Date(), forKey: sonZiyaretAnahtari)
     }
 
     private func ekranGunlugu(_ ogeSayisi: Int) {
@@ -446,7 +459,7 @@ private struct KasabaCipi: View {
                     .environment(\.locale, Locale(identifier: "en"))
             }
             Text(verbatim: parca.kalan)
-                .font(.system(size: 14, weight: .semibold))
+                .font(Tema.Yazi.arayuz(14, .semibold))
                 .foregroundStyle(AksamRenkleri.yazi)
         }
         .lineLimit(1)
@@ -481,11 +494,11 @@ private struct KasabaAltKartiGorunumu: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(kart.baslik)
                     .font(Tema.Yazi.baslik(20, agirlik: 600))
-                    .foregroundStyle(Tema.Renk.murekkep)
+                    .foregroundStyle(Tema.AcikKart.murekkep)
                     .contentTransition(.opacity)
                 Text(kart.aciklama)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Tema.Renk.ikincil)
+                    .font(Tema.Yazi.arayuz(13))
+                    .foregroundStyle(Tema.AcikKart.ikincil)
                     .contentTransition(.opacity)
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -509,7 +522,8 @@ private struct KasabaAltKartiGorunumu: View {
         .padding(.leading, 22)
         .padding(.trailing, kart.dugme == nil ? 22 : 14)
         .frame(maxWidth: 560)
-        .camYuzey(RoundedRectangle(cornerRadius: 28, style: .continuous), ton: Color.white.opacity(0.55))
+        .camYuzey(RoundedRectangle(cornerRadius: 28, style: .continuous), ton: Color.white.opacity(0.55),
+                  opak: Tema.AcikKart.kagit)
         .shadow(color: Color.black.opacity(0.35), radius: 30, y: 20)
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: kart)
         .environment(\.colorScheme, .light)
@@ -530,7 +544,7 @@ private struct KasabaDugmesi: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(simgeRengi)
                 Text(baslik)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(Tema.Yazi.arayuz(15, .semibold))
                     .foregroundStyle(AksamRenkleri.krem)
                     .lineLimit(1)
                     .fixedSize()

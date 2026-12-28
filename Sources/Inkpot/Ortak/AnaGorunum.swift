@@ -4,18 +4,24 @@ import Combine
 import InkpotCore
 import SwiftUI
 
-/// Ana pencere: sıcak zemin, solda cam kenar çubuğu, sağda seçili bölüm. Kasaba ve Akşam yürüyüşü
-/// her zaman gecedir: kenar çubuğu ve içerik koyu görünümle, zemin gece sahnesiyle çizilir.
+/// Ana pencere: temanın kabuğu (`TemaKabugu`) ve içinde seçili bölüm. Kasaba ve Akşam yürüyüşü her temada gecedir:
+/// kabuk ve içerik koyu görünümle, zemin tam pencere gece sahnesiyle çizilir.
 /// Tarama bekliyorsa (ya da ekran modunda `ilk-*`) yerine tam pencere İlk açılış gelir.
 struct AnaGorunum: View {
+    /// Ekran görüntüsünün ayrı büyük penceresi (`EkranGoruntusu.buyukPencere`): açılış işleri asıl penceredekinde.
+    var ekranPenceresi = false
     @Environment(UygulamaDurumu.self) private var durum
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
     @Environment(\.openSettings) private var ayarlariAc
     @Environment(\.colorScheme) private var renkDuzeni
+    /// Pencerenin boyu: kartın yanda mı kipsel mi duracağı (`kartKipi`) ve temaların yerleşimi.
+    @State private var pencere: CGSize = .zero
+    /// Bölümlerin tema değişince de süren durumu.
+    @State private var oturum = BolumOturumu()
 
     var body: some View {
         ZStack {
-            if !durum.yuklendi {
+            if !durum.yuklendi || bosKalir {
                 // Yükleme bitene dek yalnız yansız zemin (R2-34): ana düzen İlk açılıştan önce bir an
                 // görünmesin. `yuklendi` ile İlk açılış kararı aynı adımda kurulur; doğru ekrana doğrudan
                 // geçilir.
@@ -26,6 +32,8 @@ struct AnaGorunum: View {
             } else if durum.ilkAcilisGorunur {
                 // İlk açılış: kenar çubuğu olmadan tam pencere; bitince yay ile solarak ana düzene geçilir.
                 IlkAcilisGorunumu()
+                    // Hep koyu temada cam ilk karede de koyu olsun (pencerenin koyuluğu bir an sonra gelir).
+                    .environment(\.colorScheme, TemaDeposu.ortak.secili.hepKoyu ? .dark : renkDuzeni)
                     .transition(.opacity)
             } else {
                 anaDuzen
@@ -34,7 +42,8 @@ struct AnaGorunum: View {
         }
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: durum.yuklendi)
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: durum.ilkAcilisGorunur)
-        .background(PencereAyari())
+        .background(PencereAyari(koyu: TemaDeposu.ortak.secili.hepKoyu))
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { pencere = $0 }
         .ignoresSafeArea()
         .frame(minWidth: 900, minHeight: 600)
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.willEnterFullScreenNotification)) {
@@ -61,6 +70,7 @@ struct AnaGorunum: View {
             durum.saatDegisti()
         }
         .task {
+            guard !ekranPenceresi else { return }
             let b = Baslatma.simdiki
             if let klasor = b.svgOlcum, let cikti = b.cikti {
                 exit(await SVGOlcum.calistir(klasor: klasor, cikti: cikti))
@@ -73,63 +83,55 @@ struct AnaGorunum: View {
         }
     }
 
-    /// Kenar çubuğu ve seçili bölüm, bölümün zemini üstünde.
+    /// Görüntü ayrı büyük pencereden alınacak: asıl pencere boş kalır (iki okuyucu aynı durumu sürmesin).
+    private var bosKalir: Bool { !ekranPenceresi && Baslatma.simdiki.buyukPencere != nil }
+
+    /// Temanın kabuğu ve seçili bölüm; Kasaba ve Akşam yürüyüşünde arkada tam pencere gece sahnesi.
     private var anaDuzen: some View {
-        HStack(spacing: 0) {
-            KenarCubugu()
-                // Kelime kartı açıkken kenar çubuğu soluk ve kapalı: kart kipseldir.
-                .disabled(kartAcik)
-                .opacity(kartAcik ? 0.45 : 1)
-                .accessibilityHidden(kartAcik)
-                .animation(Tema.Hareket.uygun(hareketiAzalt), value: kartAcik)
-                .padding(Self.kenarPayi)
-                .environment(\.colorScheme, bolumDuzeni)
-            icerik
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        let d = DuzenBaglami(durum: durum, pencere: pencere, hareketiAzalt: hareketiAzalt)
+        let pay = TemaKabugu<EmptyView>.gecePayi(pencere)
+        return TemaKabugu(d: d) {
+            icerik(d, pay)
                 // Boş araç çubuğu yalnız trafik ışıklarını konumlar; içerik üstünde kenar bulanıklığı olmaz.
                 .scrollEdgeEffectHidden(true, for: .top)
-                .environment(\.colorScheme, bolumDuzeni)
         }
-        .background { zemin.ignoresSafeArea() }
+        // Kabuğun dışında: tema değişince yalnız görünüm yenilenir, bölümün işleri sürer.
+        .background { BolumSurucusu() }
+        .environment(oturum)
+        .environment(\.kartKipi, d.genis ? .yanda : .kipsel)
+        .environment(\.gecePayi, pay)
+        .environment(\.geceSahnesi, d.gece)
+        .environment(\.colorScheme, d.gece || TemaDeposu.ortak.secili.hepKoyu ? .dark : renkDuzeni)
+        // Arka plan yukarıdaki ortamı görmez: ayın yeri için kabuğun payı ayrıca verilir.
+        .background { zemin(pay).environment(\.gecePayi, pay).ignoresSafeArea() }
     }
 
-    private var kartAcik: Bool { durum.acikKart != nil && durum.bolum.okuMu }
-
-    /// Kasaba ve Akşam yürüyüşü gecedir (sistem görünümü açık da olsa).
-    private var gece: Bool { durum.bolum == .kasaba || durum.bolum == .yuruyus }
-    private var bolumDuzeni: ColorScheme { gece ? .dark : renkDuzeni }
-
-    /// Bölümün zemini. Kasaba ve Akşam yürüyüşü: tam pencere gece sahnesi (kenar çubuğunun arkası dahil,
+    /// Pencerenin en arkası: temanın düz zemini; üstünde Kasaba'nın ya da yürüyüşün gece sahnesi (kabuğun arkası dahil,
     /// tuvaldeki gibi).
-    @ViewBuilder
-    private var zemin: some View {
-        switch durum.bolum {
-        case .kasaba:
-            KasabaSahnesi(icerikSolu: Self.icerikSolu, yananPencere: Sehir.yananSayi(bilinen: durum.kasabaSehir),
-                          karanlik: durum.kasabaKaranlik)
-                .transition(.opacity)
-        case .yuruyus:
-            YuruyusSahnesi(icerikSolu: Self.icerikSolu, yananPencere: Sehir.yananSayi(bilinen: durum.kasabaSehir))
-                .transition(.opacity)
-        case .oku:
-            ArkaPlan(duzen: .oku)
-                .transition(.opacity)
-        case .kitaplik:
-            ArkaPlan(duzen: .kitaplik)
-                .transition(.opacity)
-        case .hikaye:
-            ArkaPlan(duzen: .hikaye)
-                .transition(.opacity)
+    private func zemin(_ pay: GecePayi) -> some View {
+        ZStack {
+            Tema.Renk.zemin
+                .accessibilityHidden(true)
+            switch durum.bolum {
+            case .kasaba:
+                KasabaSahnesi(icerikSolu: pay.solu, yananPencere: Sehir.yananSayi(bilinen: durum.kasabaSehir),
+                              karanlik: durum.kasabaKaranlik)
+                    .transition(.opacity)
+            case .yuruyus:
+                YuruyusSahnesi(icerikSolu: pay.solu, yananPencere: Sehir.yananSayi(bilinen: durum.kasabaSehir))
+                    .transition(.opacity)
+            case .oku, .kitaplik, .hikaye:
+                EmptyView()
+            }
         }
     }
 
-    /// Kenar çubuğunun pencere kenarlarına uzaklığı (trafik ışıkları çubuğun içinde kalsın diye).
+    /// Ortak kenar çubuğunun (`StandartDuzen`) pencere kenarlarına uzaklığı (trafik ışıkları çubuğun içinde kalsın diye).
     static let kenarPayi: CGFloat = 10
-    /// İçerik alanının pencere solundan uzaklığı: kenar çubuğu ve iki yanındaki pay.
+    /// Ortak kabukta içerik alanının pencere solundan uzaklığı: kenar çubuğu ve iki yanındaki pay.
     static let icerikSolu: CGFloat = KenarCubugu.genislik + 2 * kenarPayi
 
-    @ViewBuilder
-    private var icerik: some View {
+    private func icerik(_ d: DuzenBaglami, _ pay: GecePayi) -> some View {
         ZStack {
             switch durum.bolum {
             case .kitaplik:
@@ -140,14 +142,15 @@ struct AnaGorunum: View {
                     .id(id)
                     .transition(gecis)
             case .kasaba:
-                KasabaGorunumu(kasaba: durum.kasaba)
+                KasabaGorunumu(kasaba: durum.kasaba, baslangic: oturum.kasabaYuruyus, yolSonu: pay.yolSonu)
                     .transition(gecis)
             case .yuruyus:
                 YuruyusGorunumu()
+                    .padding(.top, pay.ust)
+                    .padding(.bottom, pay.alt)
                     .transition(gecis)
             case .hikaye:
-                // Ekran görüntüsü `hikaye-turkce`: "Türkçesini göster" açık başlar (yalnız bellekte).
-                HikayeGorunumu(turkceBaslangic: Baslatma.simdiki.hikayeZorlamasi == .turkce)
+                HikayeGorunumu()
                     .transition(gecis)
             }
         }
@@ -183,26 +186,22 @@ struct KurtarmaGorunumu: View {
                     } label: {
                         Label("Finder'da göster", systemImage: "folder")
                     }
-                    .buttonStyle(.glass)
-                    .controlSize(.large)
+                    .buttonStyle(.tema(.cam(), zeminde: true, yukseklik: 36, yazi: 13))
                     Button(action: yenidenDene) {
                         HStack(spacing: 8) {
                             if aciliyor { ProgressView().controlSize(.small) }
                             Text("Yeniden dene")
                         }
-                        .font(.system(size: 13, weight: .semibold))
                     }
-                    .buttonStyle(.glassProminent)
-                    .tint(Tema.Renk.dugme)
-                    .controlSize(.large)
+                    .buttonStyle(.tema(.dolu, zeminde: true, yukseklik: 36, yazi: 13))
                     .keyboardShortcut(.defaultAction)
                     .disabled(aciliyor)
                     .help("Inkpot kapanıp yeniden açılır ve güvenlik yedeğine dönmeyi yeniden dener")
                 }
                 if acilamadi {
                     Text("Inkpot kendini yeniden açamadı. Kapatıp açınca yeniden dener.")
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(Tema.Renk.ikincil)
+                        .font(Tema.Yazi.arayuz(12.5))
+                        .foregroundStyle(Tema.Renk.zeminIkincil)
                         .transition(.opacity)
                 }
             }
@@ -245,8 +244,7 @@ struct EskiSurecBeklemeGorunumu: View {
                     Button("Yüklemeden vazgeç") {
                         calis { vazgecilemedi = !(await vazgec()) }
                     }
-                    .buttonStyle(.glass)
-                    .controlSize(.large)
+                    .buttonStyle(.tema(.cam(), zeminde: true, yukseklik: 36, yazi: 13))
                     .disabled(calisiyor)
                     .help("Bekleyen yüklemeyi kaldırır ve şimdiki kitaplığını açar")
                     Button {
@@ -256,19 +254,16 @@ struct EskiSurecBeklemeGorunumu: View {
                             if calisiyor { ProgressView().controlSize(.small) }
                             Text("Yeniden dene")
                         }
-                        .font(.system(size: 13, weight: .semibold))
                     }
-                    .buttonStyle(.glassProminent)
-                    .tint(Tema.Renk.dugme)
-                    .controlSize(.large)
+                    .buttonStyle(.tema(.dolu, zeminde: true, yukseklik: 36, yazi: 13))
                     .keyboardShortcut(.defaultAction)
                     .disabled(calisiyor)
                     .help("Önceki Inkpot'un kapanmasını yeniden bekler, sonra yedeği yükler")
                 }
                 if vazgecilemedi {
                     Text(yuklemedenVazgecilemediNotu)
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(Tema.Renk.ikincil)
+                        .font(Tema.Yazi.arayuz(12.5))
+                        .foregroundStyle(Tema.Renk.zeminIkincil)
                         .transition(.opacity)
                 }
             }
@@ -300,7 +295,7 @@ struct AcilisHatasiGorunumu: View {
                  baslik: "Veri klasörü açılamadı",
                  aciklama: "Inkpot metinlerini ve resimlerini şu klasörde saklar:\n\(klasor)\nKlasörün yazılabilir olduğundan emin olup uygulamayı yeniden aç.") {
             Button("Çık") { NSApplication.shared.terminate(nil) }
-                .buttonStyle(.glass)
+                .buttonStyle(.tema(.cam(), zeminde: true, yukseklik: 36, yazi: 13))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { ArkaPlan().ignoresSafeArea() }

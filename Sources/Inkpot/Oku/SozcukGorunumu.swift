@@ -2,12 +2,24 @@
 import InkpotCore
 import SwiftUI
 
-/// Açık baloncuğun bağlı olduğu sözcüğün sınırları (Oku ekranı baloncuğu bunun üstüne koyar).
+/// Açık baloncuğun bağlı olduğu sözcük (Oku ekranı baloncuğu bunun üstüne koyar).
 struct BaloncukCapasi: PreferenceKey {
-    static var defaultValue: Anchor<CGRect>? { nil }
-    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+    struct Deger {
+        let parca: Int
+        let capa: Anchor<CGRect>
+        /// Sözcük kutusunun üst kenarından yukarıda resmin kapladığı yer; resimsiz biçimde 0.
+        let resimPayi: CGFloat
+    }
+
+    static var defaultValue: Deger? { nil }
+    static func reduce(value: inout Deger?, nextValue: () -> Deger?) {
         value = value ?? nextValue()
     }
+}
+
+extension EnvironmentValues {
+    /// Çizilen okuma metninin ölçüleri: vurgu kutuları (fare, okunan sözcük, cümle) yazı tipinin boş payını buradan bilir.
+    @Entry var okumaOlculeri = OkumaOlculeri(yazi: OkumaOlculeri.varsayilan)
 }
 
 /// Sesli okunan sözcüğün sınırları (Oku ekranı otomatik kaydırmayı buna göre yapar) ve kaydırma hedefi.
@@ -30,6 +42,7 @@ struct OkunanCapasi: PreferenceKey {
 struct SozcukGorunumu: View {
     let parca: OkumaParcasi
     let olcu: OkumaOlculeri
+    let bicim: OkuMetniBicimi
     /// VoiceOver etiketi (sondaki noktalama dahil).
     let etiket: String
     /// Fare sözcükte ya da resminde (sayfanın durumu).
@@ -37,6 +50,8 @@ struct SozcukGorunumu: View {
     let baloncukAcik: Bool
     /// Sesli okunan sözcük: arkasında mavi yumuşak vurgu.
     let okunuyor: Bool
+    /// Kartı yanda açık olan sözcük.
+    let secili: Bool
     /// Fare olayları buraya gider; durum sayfadan gelir.
     let fare: OkumaFaresi
     let tikla: () -> Void
@@ -47,8 +62,9 @@ struct SozcukGorunumu: View {
     /// Sağ tık menüsü; nil: menü yok (kart açık).
     var menu: SozcukMenusu? = nil
 
+    /// Resmin çerçevesiyle birlikte dış ölçüsü; resimsiz sözcükte nil.
     static func resimBoyutu(_ parca: OkumaParcasi, _ olcu: OkumaOlculeri) -> CGFloat? {
-        parca.resim == nil ? nil : olcu.resim(parca.resimBoyutu ?? 44)
+        parca.resim == nil ? nil : olcu.resim(parca.resimBoyutu ?? 44) + 2 * olcu.cerceve
     }
 
     var body: some View {
@@ -82,10 +98,16 @@ struct SozcukGorunumu: View {
 
     private var yazi: some View {
         Text(parca.metin)
-            .font(Tema.Yazi.okuma(olcu.yazi))
-            .foregroundStyle(Tema.Renk.murekkep)
+            .font(Tema.Yazi.okuma(olcu.yazi, agirlik: bicim.agirlik))
+            .tracking(bicim.harfAraligi * olcu.yazi)
+            .foregroundStyle((secili ? bicim.secili?.yazi : nil) ?? bicim.renk ?? Tema.Renk.murekkep)
             .lineLimit(1)
             .fixedSize()
+    }
+
+    /// Resimli sözcüğün altındaki ince çizgi (resmi satırda değil kenarda duran biçimlerde), sözcüğün renginde.
+    private var altCizgi: CGFloat? {
+        parca.resim != nil && (!secili || bicim.secili?.altCizgi ?? true) ? bicim.altCizgi : nil
     }
 
     private var dugme: some View {
@@ -96,6 +118,13 @@ struct SozcukGorunumu: View {
             yazi
                 .contentShape(Rectangle())
                 .overlay(alignment: .bottom) {
+                    if let altCizgi {
+                        Rectangle()
+                            .fill(Tema.Renk.halkaDolgusu(SozcukGorunumu.halka(parca)))
+                            .frame(height: altCizgi)
+                            .offset(y: -max(olcu.altBosluk - 1, 0))
+                            .accessibilityHidden(true)
+                    }
                     if parca.ayrikParcacik {
                         NoktaliCizgi()
                             .stroke(Tema.Renk.notr, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0, 4.5]))
@@ -106,12 +135,21 @@ struct SozcukGorunumu: View {
                     }
                 }
         }
-        .buttonStyle(SozcukDugmesi(vurgu: SozcukGorunumu.vurguRengi(parca), etkin: etkin || baloncukAcik))
+        .buttonStyle(SozcukDugmesi(vurgu: SozcukGorunumu.vurguRengi(parca), etkin: etkin || baloncukAcik,
+                                   secili: secili, bicim: bicim.secili))
         .onHover { fare.sozcuk(parca.id, $0, resimli: parca.resim != nil) }
         .pointerStyle(.link)
-        .anchorPreference(key: BaloncukCapasi.self, value: .bounds) { baloncukAcik ? $0 : nil }
+        .anchorPreference(key: BaloncukCapasi.self, value: .bounds) {
+            baloncukAcik ? BaloncukCapasi.Deger(parca: parca.id, capa: $0, resimPayi: resimPayi) : nil
+        }
+        .accessibilityAddTraits(secili ? .isSelected : [])
         .accessibilityLabel(Text(etiket))
         .accessibilityHint(Text(parca.resim == nil ? "" : "resimli kelime"))
+    }
+
+    private var resimPayi: CGFloat {
+        guard bicim.resim != .yok, let b = SozcukGorunumu.resimBoyutu(parca, olcu) else { return 0 }
+        return max(b - olcu.resimAltKenari, 0)
     }
 
     /// Fare vurgusunun rengi: halka renginin tek tonu (`halkaRengi`); nötr sözcükte mürekkep.
@@ -132,15 +170,19 @@ struct SozcukGorunumu: View {
 /// Okunan sözcükte kaydırma hedefi işaretini de taşır. Hikâye altyazısı da aynı vurguyu kullanır.
 struct OkunanVurgusu: View {
     let gorunur: Bool
+    /// Yazı kâğıtta değil pencere zemininde (Hikâye altyazısı): vurgu zemin yazısının renginde.
+    var zeminde = false
+    @Environment(\.okumaOlculeri) private var olcu
     @Environment(\.colorScheme) private var renkDuzeni
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
         RoundedRectangle(cornerRadius: 6, style: .continuous)
-            .fill(Tema.Renk.de.opacity(renkDuzeni == .dark ? 0.24 : 0.14))
+            .fill(zeminde ? Tema.Renk.zeminYazi.opacity(0.16)
+                  : Tema.Renk.de.opacity(renkDuzeni == .dark ? 0.24 : 0.14))
             .padding(.horizontal, -3)
-            .padding(.top, -OkumaOlculeri.vurguUstPayi)
-            .padding(.bottom, -1)
+            .padding(.top, olcu.vurguUst)
+            .padding(.bottom, olcu.vurguAlt)
             .opacity(gorunur ? 1 : 0)
             .animation(hareketiAzalt ? nil : Animation.spring(response: 0.18), value: gorunur)
             .overlay {
@@ -157,16 +199,23 @@ struct OkunanVurgusu: View {
 /// "Hareketi azalt"ta solma.
 struct SozcukResmi: View {
     let parca: OkumaParcasi
+    let bicim: OkuMetniBicimi.Resim
+    /// Çerçeveli resmin kâğıdı; nil: krem.
+    var kagit: Color? = nil
+    var golge = true
     let fare: OkumaFaresi
     let tikla: () -> Void
+    @State private var geldi = false
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
         GeometryReader { g in
-            let boyut = g.size.width.rounded()
+            let dis = g.size.width.rounded()
+            let boyut = dis - 2 * bicim.cerceve
             if boyut >= 8 {
-                SVGResmi(parca.resim, boyut: boyut, yerTutucu: false)
-                    .contentShape(Circle())
+                resim(boyut)
+                    .frame(width: dis, height: dis)
+                    .contentShape(bicim.sekil.sekil())
                     .onHover { fare.resim(parca.id, $0) }
                     .onTapGesture {
                         fare.tiklandi(parca.id)
@@ -179,6 +228,28 @@ struct SozcukResmi: View {
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: parca.resimSaydamligi)
         .accessibilityHidden(true)
     }
+
+    /// Resim ve çevresinde sözcüğün renginde halka ya da çerçeve. Çerçeve resimle birlikte görünür: resmi (henüz)
+    /// diskte olmayan sözcüğün üstünde boş halka durmaz.
+    @ViewBuilder
+    private func resim(_ boyut: CGFloat) -> some View {
+        switch bicim {
+        case .daire(let halka) where halka <= 0:
+            SVGResmi(parca.resim, boyut: boyut, yerTutucu: false)
+        case .daire, .kare, .yok:
+            SVGResmi(parca.resim, boyut: boyut, cerceve: false, yerTutucu: false, sekil: bicim.sekil,
+                     kagit: kagit, bitti: { geldi = $0 })
+                .background {
+                    if geldi {
+                        bicim.sekil.sekil(pay: bicim.cerceve)
+                            .fill(Tema.Renk.resimHalkasi(SozcukGorunumu.halka(parca)))
+                            .padding(-bicim.cerceve)
+                            .shadow(color: Color.black.opacity(golge ? 0.12 : 0), radius: 2, y: 1)
+                            .transition(.opacity)
+                    }
+                }
+        }
+    }
 }
 
 /// Sözcük düğmesi: tuvaldeki yumuşak vurgu (halka renginde %10, köşe 6), basılınca koyulaşır.
@@ -186,18 +257,35 @@ struct SozcukResmi: View {
 private struct SozcukDugmesi: ButtonStyle {
     let vurgu: Color
     let etkin: Bool
+    let secili: Bool
+    let bicim: OkuMetniBicimi.Secili?
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(vurgu.opacity(configuration.isPressed ? 0.18 : (etkin ? 0.10 : 0)))
-                    .padding(.horizontal, -3)
-                    .padding(.top, -OkumaOlculeri.vurguUstPayi)
-                    .padding(.bottom, -1)
-            }
+            .background { Zemin(b: self, basili: configuration.isPressed) }
             .animation(Tema.Hareket.dokunus, value: etkin)
+            .animation(Tema.Hareket.solma, value: secili)
             .animation(Tema.Hareket.dokunus, value: configuration.isPressed)
+    }
+}
+
+private struct Zemin: View {
+    let b: SozcukDugmesi
+    let basili: Bool
+    @Environment(\.okumaOlculeri) private var olcu
+
+    private var ton: Color {
+        if b.secili { return b.bicim?.zemin ?? b.vurgu.opacity(0.20) }
+        return b.vurgu.opacity(basili ? 0.18 : (b.etkin ? 0.10 : 0))
+    }
+
+    var body: some View {
+        let bicim = b.secili ? b.bicim : nil
+        RoundedRectangle(cornerRadius: bicim?.kose ?? 6, style: .continuous)
+            .fill(ton)
+            .padding(.horizontal, -(bicim?.pay ?? 3))
+            .padding(.top, olcu.vurguUst - (bicim?.ust ?? 0))
+            .padding(.bottom, olcu.vurguAlt - (bicim?.alt ?? 0))
     }
 }
 
@@ -234,7 +322,7 @@ struct BaloncukGorunumu: View {
                 // Dar baloncukta iki dengeli satır (tek satıra sığmaz; kendiliğinden bölünse
                 // ikinci satırda yalnız iki sözcük kalırdı).
                 Text("Hatırladın mı?\nTıkla, kart açılsın.")
-                    .font(.system(size: 12))
+                    .font(Tema.Yazi.arayuz(12))
                     .foregroundStyle(Tema.Renk.soluk)
                     .multilineTextAlignment(.center)
                     .lineSpacing(1)

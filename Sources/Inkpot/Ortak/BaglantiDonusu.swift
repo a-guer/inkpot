@@ -9,6 +9,14 @@ struct KartIstegi: Equatable, Sendable {
     let cumle: String
     /// Tür çözümlenmiş sayfadan geldi mi (K14).
     let cozumlu: Bool
+
+    /// Kelimeye tıklanınca kart (yeniden) istenir mi. Kartı zaten açık olan kelimede hayır; ancak kart çözümsüz açıldıysa
+    /// ve sözcük artık çözümlüyse evet: ilk bakış ve "baktı" sinyali yalnız çözümlü istekte yazılır.
+    static func gerekli(_ anahtar: KelimeAnahtari, cozumlu: Bool, acikKart: KelimeAnahtari?, istek: KartIstegi?) -> Bool {
+        guard acikKart == anahtar else { return true }
+        guard cozumlu, let istek, istek.anahtar == anahtar else { return false }
+        return !istek.cozumlu
+    }
 }
 
 /// Bağlantı geri gelince (ağ yolu açıldı, kuyrukta bir çizim başardı ya da geri çekilen bekleme doldu)

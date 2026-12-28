@@ -9,6 +9,9 @@
 # ve tuvaldeki öbür metinler); boş Kitaplık ve Ayarlar boş bir geçici klasörle.
 # Sonda `screencapture -x` ile tam ekran denenir (cam gerçek hâliyle); ekran kaydı izni yoksa atlanır.
 # EKRAN_FINDER=1: tam ekranda uygulama Finder'da da gösterilir (CI: Dock ve Finder simgesi).
+# EKRAN_SUZ=<düzenli ifade>: yalnız adı uyan görüntüler (ör. '^pul-', '^kart'); tam ekran çekimi de atlanır.
+# EKRAN_TEMA=<kimlik>: ortak liste bu temayla çekilir, adların başına "<kimlik>-" gelir (süzgeç bu ada bakar); sondaki
+#   beş temanın 1440×900 kabul görüntüleri yalnız EKRAN_TEMA boşken çekilir.
 set -uo pipefail
 
 KOK="$(cd "$(dirname "$0")/.." && pwd)"
@@ -51,6 +54,10 @@ dene() {
 # açılış ara sıra LaunchServices'e kaydolmadan takılıyor: -600, hiç "ekran:" satırı yok; tas-3 oku-ayarsiz).
 cek() {
   local ad=$1
+  if [ -n "${EKRAN_TEMA:-}" ]; then
+    ad="$EKRAN_TEMA-$1"; shift; set -- "$ad" "$@" --tema "$EKRAN_TEMA"
+  fi
+  if [ -n "${EKRAN_SUZ:-}" ] && ! [[ $ad =~ $EKRAN_SUZ ]]; then return; fi
   if (( SECONDS > BUTCE )); then echo "::warning::$ad atlandı (süre bütçesi ${BUTCE} sn doldu)"; eksik=$((eksik + 1)); return; fi
   local t0=$SECONDS
   if dene "$@"; then echo "✓ $ad ($((SECONDS - t0)) sn)"; return; fi
@@ -58,6 +65,12 @@ cek() {
   if (( SECONDS <= BUTCE )) && dene "$@"; then echo "✓ $ad (ikinci denemede, $((SECONDS - t0)) sn)"; return; fi
   echo "::warning::$ad ekran görüntüsü alınamadı ($((SECONDS - t0)) sn)"; eksik=$((eksik + 1))
 }
+
+# Yalnız EKRAN_SUZ=^tekrar$ ile: Kitap'ta açık kartla aynı çekim 60 kez. Günlükteki "resim <n>" hep aynı olmalı; küçük sayı,
+# sayfa tanındığı hâlde çizilmediğini gösterir (2026-12-27: dört açılıştan birinde).
+if [ "${EKRAN_SUZ:-}" = '^tekrar$' ]; then
+  for _ in $(seq 60); do cek tekrar kart ornek --tema kitap --pencere 1440x900; done
+fi
 
 # Kitaplık ve Ayarlar (boş ve dolu, açık ve koyu)
 cek kitaplik kitaplik bos
@@ -204,6 +217,33 @@ cek oku-kitap-bolumler oku-kitap-bolumler ornek
 cek oku-kitap-bolumler-koyu oku-kitap-bolumler ornek --koyu
 cek kitaplik-epub-hata kitaplik-epub-hata bos
 cek kitaplik-epub-hata-koyu kitaplik-epub-hata bos --koyu
+
+# Temalar: her birinin kabul görüntüleri 1440×900'de (ekrandan taşabilen pencerede) ve dar pencerede. Akşam hep koyudur,
+# koyu eşi yok. Yürüyüş her temada gece; yalnız kabuğu (menü, düzen) temadan gelir.
+if [ -z "${EKRAN_TEMA:-}" ]; then
+  for t in aksam pul kitap afis sahne; do
+    g=(--tema "$t" --pencere 1440x900)
+    cek "$t-oku" oku ornek "${g[@]}"
+    cek "$t-kart" kart ornek "${g[@]}"
+    cek "$t-kitaplik-dolu" kitaplik ornek "${g[@]}"
+    cek "$t-hikaye" hikaye ornek "${g[@]}"
+    cek "$t-yuruyus" yuruyus ornek "${g[@]}"
+    cek "$t-kasaba" kasaba ornek "${g[@]}"
+    cek "$t-ayarlar-gorunum" ayarlar ornek --tema "$t" --ayar-bolumu gorunum
+    cek "$t-kitaplik-bos" kitaplik bos "${g[@]}"
+    cek "$t-dar-oku" oku ornek --tema "$t" --pencere 900x600
+    cek "$t-dar-kart" kart ornek --tema "$t" --pencere 1000x760
+    cek "$t-dar-kitaplik" kitaplik ornek --tema "$t" --pencere 900x600
+    if [ "$t" != aksam ]; then
+      cek "$t-oku-koyu" oku ornek "${g[@]}" --koyu
+      cek "$t-kart-koyu" kart ornek "${g[@]}" --koyu
+      cek "$t-kitaplik-dolu-koyu" kitaplik ornek "${g[@]}" --koyu
+      cek "$t-hikaye-koyu" hikaye ornek "${g[@]}" --koyu
+    fi
+  done
+fi
+
+if [ -n "${EKRAN_SUZ:-}" ]; then echo "Bitti: $CIKTI ($eksik eksik; süzgeç: $EKRAN_SUZ)"; exit 0; fi
 
 # Tam ekran: uygulama örnek kitaplıkla normal açılır (gerçek cam, Dock'taki simge).
 open -n "$APP" --args -ApplePersistenceIgnoreState YES --ornek || true

@@ -6,7 +6,7 @@ import SwiftUI
 /// "Bu hikâye senin kelimelerinle" cam kartı. Bütün metinler ve kararlar çekirdektendir; görünüm yalnız çizer.
 ///
 /// - Türkçe varsayılan olarak görünmez: "Türkçesini göster" başlığın ve altyazıların Türkçesini yay ile açar. Seçim
-///   yalnız bu görünümde durur, her açılışta kapalı başlar ve diske yazılmaz.
+///   yalnız bellekte durur (`BolumOturumu`), bölüme her girişte kapalı başlar ve diske yazılmaz.
 /// - Dinle dört altyazıyı okur (`hikayeDinle`, K10); okunan sözcük vurgulanır, okunan karenin çevresinde amber halka.
 ///   Boşluk yalnız görünüm odaktayken çalışır (R3-23). Esc önce ses rehberini kapatır, yoksa okumayı durdurur.
 /// - İngilizce ses yoksa ses rehberi Dinle'nin altında pencere içi katmandır (R4-2, R3-7: açılır pencere değil).
@@ -14,17 +14,11 @@ import SwiftUI
 ///   bittikten sonra görünür (karar o ana dek "yüklenmedi"dir); öbür durumlar, "hazırlanıyor" dahil, hemen görünür.
 struct HikayeGorunumu: View {
     @Environment(UygulamaDurumu.self) private var durum
+    @Environment(BolumOturumu.self) private var oturum
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
-    /// "Türkçesini göster" açık mı (yalnız bellekte).
-    @State private var turkce: Bool
     /// Görünümün ilk `hikayeyiSurdur` + `hikayeyiDenetle` turu bitti.
     @State private var ilkDenetimBitti = false
     @FocusState private var odakta: Bool
-
-    /// `turkceBaslangic`: ekran görüntüsü `hikaye-turkce` Türkçe açık başlar.
-    init(turkceBaslangic: Bool = false) {
-        _turkce = State(initialValue: turkceBaslangic)
-    }
 
     /// Geçişin anahtarı: durumun türü (hikâyenin kendisi değil; kareler kendi geçişleriyle gelir).
     private var ekranTuru: String {
@@ -108,11 +102,6 @@ struct HikayeGorunumu: View {
         .onChange(of: durum.seslendirici.rehber) { _, yeni in
             if yeni != .sesYok, durum.sesRehberiYeri == .hikaye { durum.sesRehberiYeri = nil }
         }
-        // Bölümden çıkınca okuma durur ve rehber kapanır.
-        .onDisappear {
-            durum.seslendirici.durdur()
-            if durum.sesRehberiYeri != nil { durum.sesRehberiYeri = nil }
-        }
     }
 
     // MARK: Durumlar
@@ -121,7 +110,8 @@ struct HikayeGorunumu: View {
     private func icerik(_ ekran: HikayeEkrani) -> some View {
         switch ekran {
         case .hikaye(let h):
-            HikayeSayfasi(hikaye: h, turkce: $turkce)
+            @Bindable var oturum = oturum
+            HikayeSayfasi(hikaye: h, turkce: $oturum.hikayeTurkce)
         case .hazirlaniyor:
             BosDurum(simge: HikayeMetni.hazirlaniyorSimge, baslik: HikayeMetni.hazirlaniyorBaslik,
                      aciklama: HikayeMetni.hazirlaniyorAciklama) {
@@ -136,13 +126,13 @@ struct HikayeGorunumu: View {
                     Button(action: okumayaGit) {
                         Label(HikayeMetni.okumayaGit, systemImage: "book.pages")
                     }
-                    .buttonStyle(HikayeKapsulBicimi(tur: .murekkep))
+                    .buttonStyle(.tema(.dolu, zeminde: true))
                 }
                 if m.ayarlariAc {
                     SettingsLink {
                         Label(HikayeMetni.ayarlariAc, systemImage: "gearshape")
                     }
-                    .buttonStyle(HikayeKapsulBicimi(tur: .murekkep))
+                    .buttonStyle(.tema(.dolu, zeminde: true))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -201,7 +191,7 @@ private struct HikayeSayfasi: View {
                     .padding(.bottom, 28)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .scrollIndicators(.automatic)
+                .panoyaKirp()
                 .background { OkunanKareTakibi(hikaye: hikaye, kaydirma: kaydirma) }
             }
         }
@@ -224,7 +214,7 @@ private struct OkunanKareTakibi: View {
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
-        let okunanKare = durum.seslendirici.dinleme.okunan.flatMap { altyaziKaresi(hikaye, belirtec: $0) }
+        let okunanKare = durum.seslendirici.okunan.flatMap { altyaziKaresi(hikaye, belirtec: $0) }
         Color.clear
             .accessibilityHidden(true)
             .onChange(of: okunanKare) { _, yeni in
@@ -263,19 +253,19 @@ private struct HikayeBasligi: View {
     private func basliklar(sar: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(hikayeUstSatiri(hikaye, bugun: Zamanlayici.gun(Date(), takvim: .current), takvim: .current))
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Tema.Renk.soluk)
+                .font(Tema.Yazi.arayuz(13, .semibold))
+                .foregroundStyle(Tema.Renk.zeminIkincil)
             Text(hikaye.baslik)
                 .font(Tema.Yazi.baslik(40))
                 .kerning(-0.4)
-                .foregroundStyle(Tema.Renk.murekkep)
+                .foregroundStyle(Tema.Renk.zeminYazi)
                 .fixedSize(horizontal: !sar, vertical: true)
                 .environment(\.locale, Locale(identifier: "en"))
                 .accessibilityAddTraits(.isHeader)
             if turkce {
                 Text(hikaye.baslikTr)
-                    .font(.system(size: 15).italic())
-                    .foregroundStyle(Tema.Renk.ikincil)
+                    .font(Tema.Yazi.arayuz(15, italik: true))
+                    .foregroundStyle(Tema.Renk.zeminIkincil)
                     .fixedSize(horizontal: !sar, vertical: true)
                     .transition(hareketiAzalt ? .opacity : .offset(y: -6).combined(with: .opacity))
             }
@@ -283,11 +273,10 @@ private struct HikayeBasligi: View {
     }
 
     private var dugmeler: some View {
-        GlassEffectContainer(spacing: 14) {
-            HStack(spacing: 14) {
-                dinleDugmesiGorunumu
-                turkceDugmesi
-            }
+        // Cam kabı yok: 14 pt aralıkta iki cam birleşmeye yelteniyor, kayan sayfada düğmenin üstünde dörtgen leke kalıyordu.
+        HStack(spacing: 14) {
+            dinleDugmesiGorunumu
+            turkceDugmesi
         }
         .fixedSize()
     }
@@ -295,7 +284,7 @@ private struct HikayeBasligi: View {
     /// Dinle: Oku araç çubuğundaki Dinle gibi; okurken belirgin ve yanında dalgalanan hoparlör. Ad ve simge
     /// `dinleDugmesi`'nden. Ses rehberi bu düğmenin altına çapalanır (`.hikaye`).
     private var dinleDugmesiGorunumu: some View {
-        let dinleme = durum.seslendirici.dinleme.durum
+        let dinleme = durum.seslendirici.dinlemeDurumu
         let d = dinleDugmesi(dinleme)
         let okunuyor = dinleme == .okunuyor
         return Button { durum.hikayeDinle() } label: {
@@ -312,7 +301,7 @@ private struct HikayeBasligi: View {
             .lineLimit(1)
             .fixedSize()
         }
-        .buttonStyle(HikayeKapsulBicimi(tur: .cam(vurgulu: okunuyor)))
+        .buttonStyle(.tema(.cam(vurgulu: okunuyor), zeminde: true))
         .anchorPreference(key: SesRehberiCapasi.self, value: .bounds) { [.hikaye: $0] }
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: dinleme)
         .help("\(d.ad) · Boşluk")
@@ -326,7 +315,7 @@ private struct HikayeBasligi: View {
             Label(turkce ? HikayeMetni.turkceGizle : HikayeMetni.turkceGoster, systemImage: "character.bubble")
                 .contentTransition(.opacity)
         }
-        .buttonStyle(HikayeKapsulBicimi(tur: .cam(vurgulu: false)))
+        .buttonStyle(.tema(.cam(), zeminde: true))
         .accessibilityAddTraits(turkce ? .isSelected : [])
     }
 }
@@ -349,7 +338,7 @@ private struct KareIzgarasi: View {
         let gruplar = altyaziParcalari(hikaye, kelimeler: durum.kelimeler) {
             hikayeDestegi(anlik.durum($0.id, siklik: siklik))
         }
-        let okunan = durum.seslendirici.dinleme.okunan
+        let okunan = durum.seslendirici.okunan
         let okunanKare = okunan.flatMap { altyaziKaresi(hikaye, belirtec: $0) }
         LazyVGrid(columns: Self.sutunlar, alignment: .leading, spacing: 18) {
             ForEach(1...HikayeKurali.kareSayisi, id: \.self) { no in
@@ -437,7 +426,7 @@ private struct HikayeKelimeKarti: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(hikayeKelimeMetni(sayi: hikaye.kelimeler.count, pencere: hikaye.pencere))
-                .font(.system(size: 14))
+                .font(Tema.Yazi.arayuz(14))
                 .foregroundStyle(Tema.Renk.ikincil)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
@@ -449,11 +438,10 @@ private struct HikayeKelimeKarti: View {
             .environment(\.locale, Locale(identifier: "en"))
             Button(action: kasabayaBak) {
                 Text(HikayeMetni.bittiDugmesi)
-                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(HikayeKapsulBicimi(tur: .murekkep))
+            .buttonStyle(.tema(.dolu, genis: true))
             Text(HikayeMetni.yarinNotu)
-                .font(.system(size: 12))
+                .font(Tema.Yazi.arayuz(12))
                 .foregroundStyle(Tema.Renk.soluk)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -469,20 +457,23 @@ private struct HikayeKelimeKarti: View {
     }
 }
 
-/// Kartın daire resmi: 64 pt bitmap istenir, hücre genişliğine ölçeklenir. VoiceOver etiketi İngilizce lemma.
+/// Kartın daire resmi: bitmap hücreden küçük istenmez (büyütülünce bulanır), hücre genişliğine küçültülür.
+/// VoiceOver etiketi İngilizce lemma.
 private struct KelimeResmi: View {
     let anahtar: KelimeAnahtari
     let yol: String?
 
-    private static let istek: CGFloat = 64
+    /// 40'ın katları: pencere boyutlanırken her noktada yeniden çizilmez.
+    private static func istek(_ en: CGFloat) -> CGFloat { max((en / 40).rounded(.up), 2) * 40 }
 
     var body: some View {
         Color.clear
             .aspectRatio(1, contentMode: .fit)
             .overlay {
                 GeometryReader { g in
-                    SVGResmi(yol, boyut: Self.istek)
-                        .scaleEffect(g.size.width / Self.istek)
+                    let istek = Self.istek(g.size.width)
+                    SVGResmi(yol, boyut: istek)
+                        .scaleEffect(g.size.width / istek)
                         .frame(width: g.size.width, height: g.size.height)
                 }
             }
@@ -490,76 +481,6 @@ private struct KelimeResmi: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(anahtar.lemma))
             .accessibilityAddTraits(.isImage)
-    }
-}
-
-// MARK: - Kapsül düğme
-
-/// 44 pt kapsül: cam (Dinle, Türkçesini göster; okurken düğme renginde cam) ya da mürekkep dolgulu (Bitti,
-/// Okumaya git). Üstüne gelince hafif ton, basılınca koyulaşır ve hafifçe küçülür ("Hareketi azalt"ta yalnız ton).
-/// "Saydamlığı azalt"ta cam opak yüzeydir (`camYuzey`); belirgin cam o zaman düz dolguya döner.
-private struct HikayeKapsulBicimi: ButtonStyle {
-    enum Tur: Equatable { case cam(vurgulu: Bool), murekkep }
-    let tur: Tur
-
-    func makeBody(configuration: Configuration) -> some View {
-        Govde(etiket: configuration.label, basili: configuration.isPressed, tur: tur)
-    }
-
-    private struct Govde<Etiket: View>: View {
-        let etiket: Etiket
-        let basili: Bool
-        let tur: Tur
-        @State private var uzerinde = false
-        @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
-        @Environment(\.accessibilityReduceTransparency) private var saydamligiAzalt
-        @Environment(\.isEnabled) private var etkin
-
-        /// Açık yazı: mürekkep dolgu ya da belirgin cam.
-        private var acikYazi: Bool {
-            switch tur {
-            case .murekkep: true
-            case .cam(let vurgulu): vurgulu
-            }
-        }
-
-        private var dolu: Bool {
-            switch tur {
-            case .murekkep: true
-            case .cam(let vurgulu): vurgulu && saydamligiAzalt
-            }
-        }
-
-        private var ton: Color {
-            if acikYazi {
-                return basili ? Color.black.opacity(0.14) : Color.white.opacity(uzerinde ? 0.08 : 0)
-            }
-            return Tema.Renk.murekkep.opacity(basili ? 0.10 : (uzerinde ? 0.05 : 0))
-        }
-
-        var body: some View {
-            let govde = etiket
-                .font(.system(size: 14, weight: tur == .murekkep ? .semibold : .medium))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(acikYazi ? Tema.Renk.halka : Tema.Renk.murekkep)
-                .lineLimit(1)
-                .padding(.horizontal, 16)
-                .frame(height: 44)
-                .contentShape(Capsule())
-            Group {
-                if dolu {
-                    govde.background(Capsule().fill(Tema.Renk.dugme))
-                } else {
-                    govde.camYuzey(Capsule(), ton: acikYazi ? Tema.Renk.dugme : nil)
-                }
-            }
-            .overlay { Capsule().fill(ton).allowsHitTesting(false) }
-            .scaleEffect(basili && !hareketiAzalt ? 0.97 : 1)
-            .opacity(etkin ? 1 : 0.5)
-            .onHover { uzerinde = $0 }
-            .animation(Tema.Hareket.dokunus, value: uzerinde)
-            .animation(Tema.Hareket.dokunus, value: basili)
-        }
     }
 }
 #endif

@@ -63,15 +63,12 @@ struct YuruyusOlcu: Equatable, Sendable {
 /// (`halkaDolgusu`); liman ve pazar soluk.
 private func yerRengi(_ a: Sayilabilirlik?) -> AnyShapeStyle {
     switch a {
-    case .c: AnyShapeStyle(Tema.Renk.sayilabilir)
-    case .u: AnyShapeStyle(Tema.Renk.sayilamaz)
-    case .cu: Tema.Renk.halkaDolgusu(.ikili)
-    case nil: AnyShapeStyle(Tema.Renk.soluk)
+    case .c: AnyShapeStyle(Tema.AcikKart.sayilabilir)
+    case .u: AnyShapeStyle(Tema.AcikKart.sayilamaz)
+    case .cu: Tema.Renk.halkaDolgusu(.ikili, acikKart: true)
+    case nil: AnyShapeStyle(Tema.AcikKart.soluk)
     }
 }
-
-/// Kelimelerin yazıldığı dil (tireleme ve VoiceOver okunuşu).
-private let ingilizceYerel = Locale(identifier: "en")
 
 /// Fare olayı bir çift (ya da üçlü) tıklamanın devamı mı. "Göster"e çift tıklanınca ikinci tıklama
 /// yerine gelen "Hatırladım"a; son kartta "Hatırladım"a çift tıklanınca "Kasabaya dön"e düşer. Kullanıcının
@@ -192,16 +189,9 @@ struct YuruyusSahnesi: View {
 
 struct YuruyusGorunumu: View {
     @Environment(UygulamaDurumu.self) private var durum
+    @Environment(BolumOturumu.self) private var oturum
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
     @FocusState private var odakta: Bool
-    /// Her cevapta artar: kartın kimliği. Aynı kart hemen yeniden gelse de (tek kart kaldıysa) giden
-    /// kart kayarak çıkar, gelen sağdan girer.
-    @State private var kartSirasi = 0
-    /// Son "Göster"in anı (sistem çalışma süresi): hemen ardından gelen düğme cevabı yok sayılır.
-    @State private var gosterimAni: TimeInterval? = nil
-    /// Sesten yönünde kelimesi kendiliğinden çalınmış son kart (`kartSirasi`). `ViewThatFits`'in düzen
-    /// değiştirmesi aynı kartı yeniden çaldırmaz; kart yeniden gelirse (yeni sıra) yine çalar.
-    @State private var calinanKart: Int? = nil
 
     /// Yürüyüş yalnız `yuruyusuBaslat` ile açılır; yine de yoksa bitmiş, boş bir yürüyüş çizilir.
     private var yuruyus: AksamYuruyusu { durum.yuruyus ?? AksamYuruyusu(kartlar: []) }
@@ -229,9 +219,7 @@ struct YuruyusGorunumu: View {
             odakta = true
             sestenKendiliginden()
         }
-        .onChange(of: kartSirasi) { sestenKendiliginden() }
-        // Yürüyüş başka yoldan kapanırsa (kenar çubuğu, menü) kart sesi taşmaz.
-        .onDisappear { durum.seslendirici.kelimeyiDurdur() }
+        .onChange(of: oturum.kartSirasi) { sestenKendiliginden() }
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Akşam yürüyüşü"))
@@ -258,7 +246,7 @@ struct YuruyusGorunumu: View {
                 YuruyusKartiGorunumu(kart: kart, gosterildi: yuruyus.gosterildi, olcu: o,
                                      goster: goster, cevapla: dugmeyleCevapla, sesCal: sesCal,
                                      sesVar: durum.seslendirici.rehber != .sesYok)
-                    .id(kartSirasi)
+                    .id(oturum.kartSirasi)
                     .transition(kartGecisi)
             } else {
                 BittiKarti(metin: yuruyus.kalanMetni, olcu: o, don: don)
@@ -278,7 +266,7 @@ struct YuruyusGorunumu: View {
 
     private func goster() {
         // Yalnız fareyle gösterim bir çift tıklamanın ilki olabilir (klavye ya da VoiceOver gösterimi değil).
-        gosterimAni = fareTiklamasi() ? ProcessInfo.processInfo.systemUptime : nil
+        oturum.gosterimAni = fareTiklamasi() ? ProcessInfo.processInfo.systemUptime : nil
         withAnimation(Tema.Hareket.uygun(hareketiAzalt)) { durum.yuruyusGoster() }
         // Düzensiz fiilde göster adımı üç biçimi sesli okur (§5.6); İngilizce ses yoksa sessiz kalır.
         if yuruyus.gosterildi, let kart = yuruyus.simdiki, let okunacak = yuruyusGosterimi(kart).okunacak {
@@ -295,8 +283,8 @@ struct YuruyusGorunumu: View {
     /// Sesten yönündeki kart gelince kelimesi bir kez çalınır (kart başına bir kez, `calinanKart`).
     private func sestenKendiliginden() {
         guard let kart = yuruyus.simdiki, kart.yon == .sesten, !yuruyus.gosterildi,
-              calinanKart != kartSirasi else { return }
-        calinanKart = kartSirasi
+              oturum.calinanKart != oturum.kartSirasi else { return }
+        oturum.calinanKart = oturum.kartSirasi
         _ = sesCal(kart.lemma)
     }
 
@@ -306,7 +294,7 @@ struct YuruyusGorunumu: View {
     /// buradan geçmez.
     private func dugmeyleCevapla(_ hatirladi: Bool) {
         guard !ciftTiklamaninDevami(),
-              !fareTiklamasi() || AksamYuruyusu.dugmeCevabiKabul(gosterimAni, ProcessInfo.processInfo.systemUptime,
+              !fareTiklamasi() || AksamYuruyusu.dugmeCevabiKabul(oturum.gosterimAni, ProcessInfo.processInfo.systemUptime,
                                                                  NSEvent.doubleClickInterval) else { return }
         cevapla(hatirladi)
     }
@@ -314,7 +302,7 @@ struct YuruyusGorunumu: View {
     /// Yalnız kart gerçekten ilerlediyse yeni kart kimliği (yok sayılan cevapta kart kaymaz).
     private func cevapla(_ hatirladi: Bool) {
         withAnimation(Tema.Hareket.uygun(hareketiAzalt)) {
-            if durum.yuruyusCevapla(hatirladi: hatirladi) { kartSirasi &+= 1 }
+            if durum.yuruyusCevapla(hatirladi: hatirladi) { oturum.kartSirasi &+= 1 }
         }
     }
 
@@ -362,7 +350,7 @@ private struct LambaSeridi: View {
                 LambaSimgesi(yanik: lambalar[i])
             }
             Text(kalan)
-                .font(.system(size: 13))
+                .font(Tema.Yazi.arayuz(13))
                 .foregroundStyle(AksamRenkleri.yazi)
                 .contentTransition(.opacity)
                 .padding(.leading, 6)
@@ -432,13 +420,14 @@ private struct YuruyusCami: ViewModifier {
     func body(content: Content) -> some View {
         let sekil = RoundedRectangle(cornerRadius: YuruyusOlcu.kose, style: .continuous)
         content
-            .camYuzey(sekil, ton: Color.white.opacity(0.68))
+            .camYuzey(sekil, ton: Color.white.opacity(0.68), opak: Tema.AcikKart.kagit)
             .overlay {
                 sekil.strokeBorder(Color.white.opacity(0.6), lineWidth: 0.5)
                     .allowsHitTesting(false)
             }
             .shadow(color: Color.black.opacity(0.45), radius: 45, y: 30)
             .environment(\.colorScheme, .light)
+            .environment(\.acikKart, true)
     }
 }
 
@@ -484,10 +473,10 @@ private struct YuruyusKartiGorunumu: View {
             VStack(spacing: 10) {
                 Text(soru.soru)
                     .font(Tema.Yazi.baslik(olcu.soru, agirlik: 600))
-                    .foregroundStyle(Tema.Renk.murekkep)
+                    .foregroundStyle(Tema.AcikKart.murekkep)
                 Text(soru.ipucu)
-                    .font(.system(size: 14))
-                    .foregroundStyle(Tema.Renk.soluk)
+                    .font(Tema.Yazi.arayuz(14))
+                    .foregroundStyle(Tema.AcikKart.soluk)
             }
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
@@ -504,7 +493,7 @@ private struct YuruyusKartiGorunumu: View {
                 HStack(alignment: .firstTextBaseline, spacing: 14) {
                     Text(verbatim: kart.lemma)
                         .font(Tema.Yazi.baslik(olcu.kelime, agirlik: 650))
-                        .foregroundStyle(Tema.Renk.murekkep)
+                        .foregroundStyle(Tema.AcikKart.murekkep)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                     if let cip = ek.cip {
@@ -519,7 +508,7 @@ private struct YuruyusKartiGorunumu: View {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(verbatim: bicim)
                             .font(Tema.Yazi.baslik(olcu.bicim, agirlik: 600, italik: true))
-                            .foregroundStyle(Tema.Renk.duzensiz)
+                            .foregroundStyle(Tema.AcikKart.duzensiz)
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                             .environment(\.locale, ingilizceYerel)
@@ -529,8 +518,8 @@ private struct YuruyusKartiGorunumu: View {
                     .accessibilityElement(children: .combine)
                 }
                 Text(kart.anlam)
-                    .font(.system(size: olcu.anlam))
-                    .foregroundStyle(Tema.Renk.murekkep)
+                    .font(Tema.Yazi.arayuz(olcu.anlam))
+                    .foregroundStyle(Tema.AcikKart.murekkep)
                     .fixedSize(horizontal: false, vertical: true)
             }
             ViewThatFits(in: .horizontal) {
@@ -568,8 +557,8 @@ private struct YerSatiri: View {
                 .foregroundStyle(yerRengi(soru.yerVurgusu))
                 .accessibilityHidden(true)
             Text(soru.yerSatiri)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Tema.Renk.soluk)
+                .font(Tema.Yazi.arayuz(13, .semibold))
+                .foregroundStyle(Tema.AcikKart.soluk)
         }
         .accessibilityElement(children: .combine)
     }
@@ -637,7 +626,7 @@ private struct KelimeDairesi: View {
             Circle().fill(AksamRenkleri.krem)
             Text(verbatim: kart.lemma)
                 .font(Tema.Yazi.baslik(olcu.kelime, agirlik: 650))
-                .foregroundStyle(Tema.Renk.murekkep)
+                .foregroundStyle(Tema.AcikKart.murekkep)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .frame(width: olcu.resim * 0.82)
@@ -695,7 +684,7 @@ private struct BittiKarti: View {
         VStack(spacing: 22) {
             Text(metin)
                 .font(Tema.Yazi.baslik(28, agirlik: 600))
-                .foregroundStyle(Tema.Renk.murekkep)
+                .foregroundStyle(Tema.AcikKart.murekkep)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             // Son karttaki "Hatırladım"a çift tıklamanın ikincisi buraya düşer: yürüyüşten çıkarmaz.
@@ -738,7 +727,7 @@ private struct YuruyusDugmesi: View {
                         .accessibilityHidden(true)
                 }
                 Text(baslik)
-                    .font(.system(size: yaziBoyutu, weight: tur == .murekkep ? .semibold : .medium))
+                    .font(Tema.Yazi.arayuz(yaziBoyutu, tur == .murekkep ? .semibold : .medium))
                     .foregroundStyle(tur == .murekkep ? AksamRenkleri.krem : AksamRenkleri.murekkep)
                     .lineLimit(1)
                     .fixedSize()
@@ -789,7 +778,7 @@ private struct KasabayaDonBaglantisi: View {
     var body: some View {
         Button(action: eylem) {
             Text("Kasabaya dön · kalanlar yarına kalır, sorun değil")
-                .font(.system(size: 14))
+                .font(Tema.Yazi.arayuz(14))
                 .underline()
         }
         .buttonStyle(BaglantiBicimi())
