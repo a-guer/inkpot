@@ -120,6 +120,11 @@ extension View {
     }
 }
 
+extension EnvironmentValues {
+    /// `OkuMetniBicimi.butunKonumlar` gibi, ama kaydırmadan gelir: `OkuKaydirma` sözcükleri tek tek sayarken açar.
+    @Entry var okuButunKonumlar: Bool = false
+}
+
 // MARK: - Metin
 
 /// Sayfanın metni: tıklanan sözcükler, üstlerindeki resimler, okunan sözcük, cümle vurgusu, fare baloncuğu, sağ tık
@@ -164,6 +169,7 @@ private struct OkuAkisi: View {
     let bicim: OkuMetniBicimi
     let parcalar: [OkumaParcasi]?
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
+    @Environment(\.okuButunKonumlar) private var butunKonumlar
 
     /// Çizilen parçalar, akış öğeleri ve VoiceOver etiketleri.
     private struct Icerik {
@@ -250,6 +256,7 @@ private struct OkuAkisi: View {
             if let i = oge.parca, ic.parcalar.indices.contains(i) {
                 let parca = ic.parcalar[i]
                 let belirtecler = o.belirtecler, model = o.model, durum = o.durum
+                let yeriVar = parca.resim != nil || bicim.butunKonumlar || butunKonumlar
                 SozcukGorunumu(parca: parca, olcu: olcu, bicim: bicim, etiket: ic.etiketler[sira] ?? parca.metin,
                                etkin: model.ustunde == parca.id, baloncukAcik: model.baloncuk == parca.id,
                                okunuyor: o.okunan == parca.id, secili: secili == parca.id, fare: model.fare,
@@ -259,7 +266,7 @@ private struct OkuAkisi: View {
                                    cevir: { model.cumleyiCevir(parca, belirtecler: belirtecler) },
                                    dinle: { durum.buradanDinle(parca: parca.id, belirtecler: belirtecler) }))
                     .anchorPreference(key: OkuSozcukCapalari.self, value: .bounds) {
-                        parca.resim == nil && !bicim.butunKonumlar ? [:] : [parca.id: $0]
+                        yeriVar ? [parca.id: $0] : [:]
                     }
                     .padding(.horizontal, secili == parca.id ? bicim.secili?.yer ?? 0 : 0)
             } else {
@@ -328,7 +335,8 @@ struct OkuKaydirma<Icerik: View>: View {
     /// Alttaki solmanın yüksekliği.
     var solma: CGFloat = 64
     /// Görülen oran yerine ekrana gelen sözcükler tek tek bildirilir: sayfanın üstünü göstermeden ortasından açılabilen
-    /// düzen için. Metnin biçimi `butunKonumlar` olmalıdır.
+    /// düzen için. Okurun saklanan yerinden (`SayfaModeli.yer`) açılan sayfada, yani okurken tema değişince, kendiliğinden
+    /// böyledir.
     var sozcukSozcuk = false
     @ViewBuilder let icerik: Icerik
 
@@ -351,8 +359,9 @@ struct OkuKaydirma<Icerik: View>: View {
     private struct Govde: View {
         let o: OkuBaglami
         let solma: CGFloat
-        let sozcukSozcuk: Bool
         let icerik: Icerik
+        /// Sayfa açılırken bir kez seçilir: yer kaydırdıkça değişir, sayma biçimi değişmez.
+        @State private var sozcukSozcuk: Bool
         /// `sozcukSozcuk`: görünen sözcükler. Sınıftır: kaydırırken sayfa yeniden çizilmez.
         @State private var izci: GorunenIzcisi
         /// Kaydırılabilir içeriğin altında görünmeyen kısım var: altta yumuşak solma ipucu.
@@ -377,8 +386,9 @@ struct OkuKaydirma<Icerik: View>: View {
         init(o: OkuBaglami, solma: CGFloat, sozcukSozcuk: Bool, icerik: Icerik) {
             self.o = o
             self.solma = solma
-            self.sozcukSozcuk = sozcukSozcuk
             self.icerik = icerik
+            // Ortadan açılan sayfada görülen en alt nokta yetmez: Sahne'de atlanan cümleler hiç gösterilmemiştir.
+            _sozcukSozcuk = State(initialValue: sozcukSozcuk || o.model.yer > 0)
             _izci = State(initialValue: GorunenIzcisi(donus: o.model.yer))
             _geriYuklenecek = State(initialValue: o.model.yer > 0 ? o.model.yer : nil)
         }
@@ -409,12 +419,14 @@ struct OkuKaydirma<Icerik: View>: View {
         private var izlenen: some View {
             if sozcukSozcuk {
                 icerik
+                    .environment(\.okuButunKonumlar, true)
                     .okuSozcukKonumlari { yerler, _ in
                         Color.clear
                             .onChange(of: yerler, initial: true) { _, yeni in izci.goruldu(o) { $0.yerler = yeni } }
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
+                    .onAppear { o.model.ziyaret.olculeriBirak() }
                     // Sürüm geçişinde iki metin bir an üst üstedir ve ziyaret yenilenir: yazı oturunca bildirilir.
                     .task(id: Yazi(kimlik: o.icerik.kimlik, gizli: o.model.metinGizli)) {
                         izci.oturan = nil

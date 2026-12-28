@@ -58,7 +58,7 @@ import SwiftUI
 //              genişliği, ortalama, renk, resim (`.daire(halka:)`, `.kare(kenar:kose:)`, `.yok`), alt çizgi, seçili
 //              sözcüğün zemini. Bir kısmı: `OkuMetni(o, bicim:, parcalar: o.dilim([(belirteç, metin)]))`.
 //   Kaydırma   `OkuKaydirma(o) { … }`: içine metin ve ayak. Kaydırmayan düzen gösterdikçe `o.goruldu(belirtecler:)` çağırır;
-//              sayfayı okurun yerinden açan kaydırma `sozcukSozcuk: true` ve `butunKonumlar` ile yalnız görüneni bildirir.
+//              sayfa okurun yerinden açılınca (tema değişti) ya da `sozcukSozcuk: true` ile yalnız görünen sözcükleri bildirir.
 //   Kart       `OkuKarti(o)` geniş pencerede senin kartını gösterir, kart kapalıyken ve dar pencerede boştur (orada
 //              konak kipsel açar). Yer: `if o.kartYanda { OkuKarti(o) } else if let k = o.oneCikan() { … }`. Kartı sayfaya
 //              yaymak için `OkuKarti(o) { k in … }`.

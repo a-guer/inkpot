@@ -170,16 +170,24 @@ struct SahneOku: TemaOkuDuzeni {
         Kaynak(metin: o.metin.id, sayfa: o.sayfa, toplam: o.toplam, kimlik: o.icerik.kimlik)
     }
 
+    /// Sahne açık sayfayı gösteriyor; sayfa dışarıdan değişince `tazele`ye dek değil.
+    private var sayfada: Bool { konum.metin == o.metin.id.uuidString && konum.sayfa == o.sayfa }
+
     private func tazele() {
         var yeni = konum
         let ilk = konum.metin.isEmpty
+        let baskaSayfa = !ilk && !sayfada
         let cumleler = sahneCumleleri(belirtecler: o.belirtecler, baslik: o.sayfa == 0 ? o.baslik : nil)
         yeni.goster(metin: o.metin.id.uuidString, sayfa: o.sayfa, sayfaSayisi: o.toplam, cumleler: cumleler)
         // Sahne okurken seçildiyse (tema değişti) okurun bıraktığı yerden açılır.
         let birakilan = ilk ? OkumaYeri.belirtec(oran: o.model.yer, sayi: o.belirtecler.count) : nil
-        if let b = o.okunan ?? o.seciliParca?.id ?? birakilan { yeni.belirteceGit(b) }
+        // Başka sayfa (bölüm listesi, sonraki sayfa düğmesi) kendi cümlesinden başlar: okunan sözcük ve yandaki kart önceki
+        // sayfanındır. "Bütün sayfa"da kart açık kalır, sahne onun cümlesini izler.
+        let hedef = baskaSayfa ? (butunSayfa ? o.seciliParca?.id : nil) : o.okunan ?? o.seciliParca?.id ?? birakilan
+        if let hedef { yeni.belirteceGit(hedef) }
         konum = yeni
         panelKonumu = nil
+        if baskaSayfa, !butunSayfa { kartiBirak() }
     }
 
     private func okunaniIzle(_ belirtec: Int?) {
@@ -191,8 +199,9 @@ struct SahneOku: TemaOkuDuzeni {
     }
 
     /// Kart başka bir cümlenin sözcüğü için açıldıysa ("Bütün sayfa"dan) sahne o cümleye gelir.
+    /// Sayfa değişirken seçili geçiş de değişir: o yeri `tazele` seçer, bıraktığı kart sahneyi götürmez.
     private func secileneGit(_ belirtec: Int?) {
-        guard let belirtec else { return }
+        guard let belirtec, sayfada, o.durum.acikKart != nil else { return }
         var yeni = konum
         guard yeni.belirteceGit(belirtec) else { return }
         degistir(yeni, yon: yeni.sira > konum.sira ? 1 : -1)
