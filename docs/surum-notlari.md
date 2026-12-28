@@ -23,6 +23,9 @@ Eski krem görünümün yerini Akşam aldı.
 kelimeler de okunmuş sayılıyordu. Afiş'in Kitaplık'ında başlığın son kelimesi tek başına
 kalmaz.
 
+**Düzeltme:** Sahne'de kart açıkken başka bölüme atlayınca kart kapanır, yeni bölüm ilk cümlesinden
+başlar; okurken tema değişince atlanan cümleler okunmuş sayılmaz.
+
 ## 0.1.1
 
 - **Kelime kartı açılıyor:** kart isteğinin şeması API'de reddedildiği için kart her
