@@ -2,8 +2,9 @@
 import InkpotCore
 import SwiftUI
 
-/// Pul temasının Kitaplık'ı. Sözleşme: `TemaKabugu.swift` (5. bölüm). Üstte biriken pulların sayısı ve metin getirme
-/// düğmeleri; altta krem kartlar, her birinde metnin ilk üç pulu. Izgara çekirdekte: `PulKitaplikDuzeni`.
+/// Pul temasının Kitaplık'ı. Sözleşme: `TemaKabugu.swift` (5. bölüm). Üstte bölümün sekmeleri, biriken pulların sayısı ve
+/// metin getirme düğmeleri; altta krem kartlar, her birinde metnin ilk üç pulu; en altta hazır kitaplığın önerileri.
+/// Izgara çekirdekte: `PulKitaplikDuzeni`.
 struct PulKitaplik: View {
     let k: KitaplikBaglami
     @State private var defter = PulDefteri()
@@ -22,18 +23,19 @@ struct PulKitaplik: View {
                                     dar: g.size.width < 1080, baglantiAcik: $baglantiAcik)
                         .padding(.horizontal, 24)
                     if k.ogeler.isEmpty {
-                        KitaplikBosDurumu(k: k)
-                            .padding(.top, 30)
-                            .padding(.bottom, 24)
                         if k.bos, g.size.width > 0 {
-                            PulBosRaf(duzen: PulKitaplikDuzeni(genislik: g.size.width, adet: 0))
-                                .padding(.top, 20)
+                            PulBosRaf(k: k, duzen: PulKitaplikDuzeni(genislik: g.size.width, adet: 0))
+                                .padding(.top, PulKitaplikDuzeni.izgaraPayi)
                                 .padding(.bottom, 32)
                                 .transition(.opacity)
                         }
                     } else if g.size.width > 0 {
                         izgara(genislik: g.size.width, guncel)
                     }
+                    KitaplikHazirRafi(k: k, genislik: g.size.width - 48)
+                        .padding(.horizontal, 24)
+                        .padding(.top, 4)
+                        .padding(.bottom, 32)
                 }
                 .frame(width: g.size.width, alignment: .leading)
             }
@@ -57,14 +59,14 @@ struct PulKitaplik: View {
             }
         }
         .padding(.leading, duzen.cerceve(0).minX)
-        .padding(.top, 28)
+        .padding(.top, PulKitaplikDuzeni.izgaraPayi)
         .padding(.bottom, 32)
     }
 }
 
 // MARK: - Baş
 
-/// Büyük sayı, altındaki cümle ve üç getirme düğmesi; "Bağlantı" altta alanı açar.
+/// Sekmeler, büyük sayı, altındaki cümle ve üç getirme düğmesi; "Bağlantı" altta alanı açar.
 private struct PulKitaplikBasi: View {
     let k: KitaplikBaglami
     let birikmis: Int
@@ -78,20 +80,26 @@ private struct PulKitaplikBasi: View {
     private var panelGorunur: Bool { alanGorunur || k.kitapAciliyor || k.not != nil }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            KitaplikAcilisSeridi(k: k)
+        VStack(alignment: .leading, spacing: 0) {
+            KitaplikSekmeleri(k: k)
+                .frame(height: PulKitaplikDuzeni.sekmeSatiri)
+            if k.acilisNotu != nil {
+                KitaplikAcilisSeridi(k: k)
+                    .padding(.top, 12)
+            }
             HStack(alignment: .center, spacing: 12) {
                 basliklar
                     .frame(maxWidth: .infinity, alignment: .leading)
                 dugmeler
             }
-            .frame(minHeight: 104)
+            .padding(.top, 8)
+            .frame(minHeight: PulKitaplikDuzeni.basSatiri)
             if panelGorunur {
                 panel
+                    .padding(.top, 14)
                     .transition(hareketiAzalt ? .opacity : .opacity.combined(with: .offset(y: -6)))
             }
         }
-        .padding(.top, 20)
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: panelGorunur)
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: alanGorunur)
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: k.not)
@@ -169,29 +177,117 @@ private struct PulKitaplikBasi: View {
     }
 }
 
+// MARK: - Hazır kitaplığın pulları
+
+/// Hazır metnin kapağı Pul'da: dişli kâğıdın üstünde çiftin iki rengi, kesik dikiş. Kâğıt iki görünümde de açıktır,
+/// yazısı hep koyu.
+struct PulHazirKapagi: View {
+    let id: String
+    let k: [String]
+
+    static var kagit: Color { PulRenk.pul }
+    static var yazi: Color { PulRenk.murekkep }
+    static var yuzde: Color { PulRenk.yuzde }
+    static var kenar: Color { PulRenk.kenar }
+    static var renkler: [Color] {
+        [Tema.Renk.ikili(0xDCE8F4, 0xC8D3E1), Tema.Renk.ikili(0xE4DDF2, 0xD0C8DF), Tema.Renk.ikili(0xF6E3CF, 0xE2CFBB),
+         Tema.Renk.ikili(0xDDEBDD, 0xC9D8CA), Tema.Renk.ikili(0xF3DCD6, 0xE0C8C2), Tema.Renk.ikili(0xF7EBC9, 0xE2D7B6)]
+    }
+
+    var body: some View {
+        HazirKapak(id: id, k: k, renkler: Self.renkler, zemin: Self.kagit, yazi: Self.yazi, kose: 1)
+            .padding(8)
+            .background {
+                PulDisleri(dis: 8).fill(Self.kagit)
+                    .shadow(color: .black.opacity(0.26), radius: 0.8, y: 1.5)
+            }
+            .overlay {
+                Rectangle()
+                    .strokeBorder(PulRenk.dikis, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    .padding(5.5)
+                    .allowsHitTesting(false)
+            }
+    }
+}
+
+/// Bağlantının harfi Pul'da: sitesinin küçük pulu.
+struct PulHarfPulu: View {
+    let harf: String
+    let renk: Int
+
+    var body: some View {
+        Text(verbatim: harf)
+            .font(Tema.Yazi.baslik(20))
+            .foregroundStyle(PulRenk.murekkep)
+            .frame(width: 34, height: 34)
+            .background(PulHazirKapagi.renkler[renk])
+            .frame(width: 44, height: 44)
+            .background(PulDisleri(dis: 5.5).fill(PulRenk.pul))
+    }
+}
+
+/// Kenarları yarım daire delikli dikdörtgen. Dişler tam sığsın diye eni ve boyu `dis`in katına iner, ortalanır.
+private struct PulDisleri: Shape {
+    let dis: CGFloat
+
+    func path(in r: CGRect) -> Path {
+        let yatay = Int((r.width / dis).rounded(.down)), dikey = Int((r.height / dis).rounded(.down))
+        guard yatay > 0, dikey > 0 else { return Path() }
+        let en = CGFloat(yatay) * dis, boy = CGFloat(dikey) * dis
+        let k = CGRect(x: r.midX - en / 2, y: r.midY - boy / 2, width: en, height: boy)
+        let yaricap = dis * 0.31
+        func orta(_ i: Int) -> CGFloat { (CGFloat(i) + 0.5) * dis }
+        var p = Path()
+        p.move(to: CGPoint(x: k.minX, y: k.minY))
+        func delik(_ x: CGFloat, _ y: CGFloat, _ bas: Double) {
+            p.addArc(center: CGPoint(x: x, y: y), radius: yaricap, startAngle: .degrees(bas),
+                     endAngle: .degrees(bas - 180), clockwise: true)
+        }
+        for i in 0..<yatay { delik(k.minX + orta(i), k.minY, 180) }
+        p.addLine(to: CGPoint(x: k.maxX, y: k.minY))
+        for i in 0..<dikey { delik(k.maxX, k.minY + orta(i), 270) }
+        p.addLine(to: CGPoint(x: k.maxX, y: k.maxY))
+        for i in 0..<yatay { delik(k.maxX - orta(i), k.maxY, 0) }
+        p.addLine(to: CGPoint(x: k.minX, y: k.maxY))
+        for i in 0..<dikey { delik(k.minX, k.maxY - orta(i), 90) }
+        p.closeSubpath()
+        return p
+    }
+}
+
 // MARK: - Boş raf
 
-/// Metin yokken notun altında ilk sıranın yeri: soluk kartlar ve boş pul yuvaları.
+/// Metin yokken ilk sıranın yeri: soluk kartlar ve boş pul yuvaları; davet ortadaki kartta.
 private struct PulBosRaf: View {
+    let k: KitaplikBaglami
     let duzen: PulKitaplikDuzeni
 
     var body: some View {
         let kalip = PulKalibi(olcu: duzen.pul)
         let sekil = RoundedRectangle(cornerRadius: 12, style: .continuous)
         HStack(spacing: duzen.aralikX) {
-            ForEach(0..<duzen.sutun, id: \.self) { _ in
-                ZStack(alignment: .topLeading) {
+            ForEach(0..<duzen.sutun, id: \.self) { i in
+                let davetli = i == duzen.sutun / 2
+                ZStack {
                     sekil.fill(Tema.Renk.zeminYazi.opacity(0.05))
                     sekil.strokeBorder(Tema.Renk.zeminYazi.opacity(0.16), lineWidth: 1)
-                    PulBosYerler(kalip: kalip, yerler: duzen.pulCerceveleri(adet: 3).map(\.origin),
-                                 renk: Tema.Renk.zeminYazi)
+                    if davetli {
+                        KitaplikBosDurumu(k: k)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 20)
+                    } else {
+                        PulBosYerler(kalip: kalip, yerler: duzen.pulCerceveleri(adet: 3).map(\.origin),
+                                     renk: Tema.Renk.zeminYazi)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                            .accessibilityHidden(true)
+                    }
                 }
-                .frame(width: duzen.kart.width, height: duzen.kart.height)
+                .frame(width: duzen.kart.width)
+                .frame(minHeight: duzen.kart.height, maxHeight: .infinity)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.leading, duzen.cerceve(0).minX)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 

@@ -177,6 +177,52 @@ import InkpotCore
     }
 }
 
+@Suite struct KabukBolumleriTests {
+    /// Beş bölüm, sabit sırada. Yol gecedir ama kasaba değildir: kasabanın toplamı orada söylenmez.
+    @Test @MainActor func yolGeceAmaKasabaDegil() throws {
+        let kok = FileManager.default.temporaryDirectory.appendingPathComponent("inkpot-kabuk-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: kok) }
+        let d = try UygulamaDurumu(kok: kok, ekranModu: true)
+        func baglam(_ b: Bolum) -> DuzenBaglami {
+            d.bolum = b
+            return DuzenBaglami(durum: d, pencere: CGSize(width: 1440, height: 900), hareketiAzalt: true)
+        }
+        #expect(baglam(.kitaplik).satirlar.map(\.ad) == ["Oku", "Yol", "Kasaba", "Hikâye", "Kitaplık"])
+        #expect(baglam(.kitaplik).satirlar.map(\.id) == DuzenBaglami.Oge.allCases)
+        #expect(!baglam(.kitaplik).gece && !baglam(.hikaye).gece)
+        #expect(baglam(.yol).gece && !baglam(.yol).kasabada)
+        #expect(baglam(.kasaba).gece && baglam(.kasaba).kasabada)
+        #expect(baglam(.yuruyus).gece && baglam(.yuruyus).kasabada)
+        #expect(baglam(.yol).satirlar.filter(\.secili).map(\.id) == [.yol])
+        #expect(baglam(.yuruyus).satirlar.filter(\.secili).isEmpty)
+        baglam(.kitaplik).satir(.yol).ac()
+        #expect(d.bolum == .yol)
+    }
+
+    /// Rozet bu akşamın kelimeleriyle çiftlerinin toplamıdır.
+    @Test @MainActor func rozetCiftleriDeSayar() throws {
+        let kok = FileManager.default.temporaryDirectory.appendingPathComponent("inkpot-rozet-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: kok) }
+        let d = try UygulamaDurumu(kok: kok, ekranModu: true)
+        #expect(DuzenBaglami(durum: d, pencere: .zero, hareketiAzalt: true).satir(.kasaba).rozet == nil)
+        d.aksamCiftleri = [CiftGrubu(k: "big|small", a: ["big"], b: ["small"], ta: "büyük", tb: "küçük", lvl: "A1")]
+        let kasaba = DuzenBaglami(durum: d, pencere: .zero, hareketiAzalt: true).satir(.kasaba)
+        #expect(kasaba.rozet == 1)
+        #expect(kasaba.erisim == "Kasaba, bu akşam 1 lamba sönük")
+    }
+
+    /// Hazır kitaplık ve Bağlantılar sekmesi süzgeci değişince kendi listesinin başına döner, öbürününki kalır.
+    @Test @MainActor func suzgecKaymayiSifirlar() {
+        let k = KitaplikOturumu()
+        #expect(k.sekme == .metinlerin)
+        (k.hazirKayma, k.baglantiKayma) = (300, 200)
+        k.hazir.sorgu = "house"
+        #expect(k.hazirKayma == 0 && k.baglantiKayma == 200)
+        k.baglantiSeviye = "A1"
+        #expect(k.baglantiKayma == 0)
+    }
+}
+
 /// Okurken tema değişince görünüm yeniden kurulur ama sayfanın modeli, ziyareti ve yeri kabuğun dışında sürer.
 @Suite struct BolumOturumuTests {
     @MainActor private func durum() throws -> (UygulamaDurumu, URL) {

@@ -8,8 +8,8 @@ import Testing
 @testable import Inkpot
 
 @Suite struct AkisOgeleriTests {
-    private func ogeler(_ metin: String, baslik: String? = nil) -> [AkisOgesi] {
-        akisOgeleri(resimliMetin(belirtecler: belirtecle(metin), cozum: nil, kelimeler: [:]), baslik: baslik)
+    private func ogeler(_ metin: String, baslik: String? = nil, dizeli: Bool = false) -> [AkisOgesi] {
+        akisOgeleri(resimliMetin(belirtecler: belirtecle(metin), cozum: nil, kelimeler: [:]), baslik: baslik, dizeli: dizeli)
     }
 
     private func ozet(_ o: [AkisOgesi]) -> [String] {
@@ -19,7 +19,7 @@ import Testing
             case .noktalama: return "[\(o.metin)]"
             case .bosluk: return "_"
             case .yapisikBosluk: return "~"
-            case .paragraf: return "¶"
+            case .paragraf: return o.dizeMi ? "/" : "¶"
             }
         }
     }
@@ -49,6 +49,13 @@ import Testing
     @Test func paragrafVeTekSatirSonu() {
         #expect(ozet(ogeler("droog.\n\nIn de\nklas")) == ["droog", "[.]", "¶", "In", "_", "de", "_", "klas"])
         #expect(ozet(ogeler("a\n \n\nb")) == ["a", "¶", "b"])
+    }
+
+    /// Hazır metinde tek satır sonu dizedir (şiir); yapıştırılan metinde yalnız boşluktur.
+    @Test func dizelerKorunur() {
+        #expect(ozet(ogeler("In de\nklas\n\nTim", dizeli: true)) == ["In", "_", "de", "/", "klas", "¶", "Tim"])
+        #expect(ozet(ogeler("Titel\n\nIn de\nklas", baslik: "Titel", dizeli: true)) == ["In", "_", "de", "/", "klas"])
+        #expect(ozet(ogeler("In de\nklas", baslik: "Titel", dizeli: true)) == ["In", "_", "de", "/", "klas"])
     }
 
     @Test func sayiKutudur() {
@@ -167,6 +174,15 @@ import Testing
         #expect(y2.satirUstleri == [0, 82])
     }
 
+    /// Dize yeni satırda başlar ama arasına paragraf boşluğu girmez.
+    @Test func dizeninAraligiYok() {
+        let t: [AkisTuru] = [.sozcuk, .paragraf, .sozcuk, .paragraf, .sozcuk]
+        let y = akisYerlestir(genislikler: [50, 0, 50, 0, 50], turler: t, enGenis: 300, satirYuksekligi: L, paragrafAraligi: 8,
+                              dizeler: [1])
+        #expect(y.satirUstleri == [0, 74, 156])
+        #expect(y.yukseklik == 230)
+    }
+
     @Test func sigmayanTekKutuKendiSatirinda() {
         let (g, t) = duz([30, 300, 30])
         let y = yerlestir(g, t, 100)
@@ -270,6 +286,66 @@ import Testing
         let i = satir([(100, 44)], satir: 0) + satir([(110, 44)], satir: 1)
         let y = resimleriYerlestir(i)
         #expect(y.map(\.kayma) == [0, 0] && y.allSatisfy { $0.gorunur })
+    }
+}
+
+/// Eş ve zıt anlamlıların fosforlu izi.
+@Suite struct CiftIziTests {
+    private let olcu = OkumaOlculeri(yazi: 20)
+
+    private func sayfa(_ metin: String) -> (ogeler: [AkisOgesi], parcalar: [OkumaParcasi]) {
+        let p = resimliMetin(belirtecler: belirtecle(metin), cozum: nil, kelimeler: [:])
+        return (akisOgeleri(p), p)
+    }
+
+    /// Her sözcük 50, her boşluk 6 pt; izlerin kutuları, akışın koyduğu yerden.
+    private func kutular(_ s: (ogeler: [AkisOgesi], parcalar: [OkumaParcasi]), _ k: CiftKosusu, enGenis: CGFloat) -> [CGRect] {
+        let y = yerlesim(s.ogeler, enGenis: enGenis)
+        return izKutulari(k.ogeler.map { i in
+            CGRect(x: y.konumlar[i].x, y: y.satirUstleri[y.konumlar[i].satir] + olcu.ustPay, width: 50, height: olcu.kutu)
+        })
+    }
+
+    private func yerlesim(_ ogeler: [AkisOgesi], enGenis: CGFloat) -> AkisYerlesimi {
+        let gen: [CGFloat] = ogeler.map { $0.tur == .sozcuk ? 50 : ($0.tur == .bosluk ? 6 : 0) }
+        return okumaYerlestir(genislikler: gen, turler: ogeler.map(\.tur), resimler: gen.map { _ in 0 }, enGenis: enGenis,
+                              olcu: olcu).akis
+    }
+
+    @Test func ikiSozcukluIz() {
+        let s = sayfa("they give up now")
+        // Belirteçler boşlukları da sayar: give 2, up 4.
+        let k = ciftKosulari(s.ogeler, parcalar: s.parcalar, isaretler: [2: .cift(0, .a), 4: .cift(0, .a)])
+        #expect(k == [CiftKosusu(cift: 0, yan: .a, ogeler: [2, 4])])
+        // Bir satırda tek dikdörtgen: aradaki boşluk da boyanır.
+        #expect(kutular(s, k[0], enGenis: 400) == [CGRect(x: 56, y: olcu.ustPay, width: 106, height: olcu.kutu)])
+        // Satır sonunda bölünürse iki.
+        let bolunen = kutular(s, k[0], enGenis: 110)
+        #expect(bolunen.count == 2 && bolunen.allSatisfy { $0.width == 50 } && bolunen[0].minY < bolunen[1].minY)
+    }
+
+    @Test func komsuAmaAyriIzler() {
+        let s = sayfa("big small, small hat")
+        let k = ciftKosulari(s.ogeler, parcalar: s.parcalar,
+                             isaretler: [0: .cift(0, .a), 2: .cift(0, .b), 4: .cift(0, .b), 6: .not(0)])
+        // Öbür yan ayrı izdir; araya noktalama girince aynı yan da.
+        #expect(k.map(\.yan) == [.a, .b, .b])
+        #expect(k.map(\.ogeler) == [[0], [2], [5]])
+    }
+
+    @Test func izAkisinOlcusunuDegistirmez() {
+        let s = sayfa("they give up now")
+        let once = yerlesim(s.ogeler, enGenis: 110)
+        let k = ciftKosulari(s.ogeler, parcalar: s.parcalar, isaretler: [2: .cift(0, .a), 4: .cift(0, .a)])
+        #expect(k.count == 1 && yerlesim(s.ogeler, enGenis: 110) == once)
+        #expect(ciftKosulari(s.ogeler, parcalar: s.parcalar, isaretler: [:]).isEmpty)
+    }
+
+    /// İz harfin üstünden başlar, kuyruğunun altında biter; yazı kutusundan taşmaz.
+    @Test func izinPaylari() {
+        let o = OkumaOlculeri(yazi: 25, kutu: 34, ustBosluk: 7, altBosluk: 2)
+        #expect(o.izUst == 8 && o.izAlt == 3)
+        #expect(olcu.izUst == 1 && olcu.izAlt == 0)
     }
 }
 

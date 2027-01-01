@@ -15,6 +15,9 @@ public struct KitapIcindekiler: Equatable, Sendable {
     public static let bosBaslik = "Bu sayfa şimdilik boş"
     public static let bosAciklama = "Açtığın her metin burada bir satır olur: resmi, adı ve ne kadarını anladığın."
 
+    /// Kendi metinlerinin altındaki "Hazır kitaplıktan" bölümünün satırı: en çok dört öneri.
+    public static func hazirSatir(oneri: Int) -> Int { min(max(oneri, 0), 4) }
+
     public let adet: Int
     /// Üstündeki 1 pt çizgi dahil.
     public let satirYuksekligi: CGFloat = 104

@@ -188,7 +188,7 @@ struct AfisSeritDizisi<Oge: View>: View {
 // MARK: - Kart kapalıyken
 
 /// Oku'nun afiş yarısı, kart kapalıyken: öne çıkan kelime (Türkçesi yok, tıklayınca kartı açılır) ve şeritte sayfanın
-/// öbür resimli kelimeleri. Sayfada resimli kelime yoksa metnin adı.
+/// öbür resimli kelimeleri. Sayfada resimli kelime yoksa metnin adı ve sayfadaki eş ve zıtlar.
 struct AfisKapaliPoster: View {
     let o: OkuBaglami
     let ozet: KelimeOzeti?
@@ -201,7 +201,7 @@ struct AfisKapaliPoster: View {
                     .id(ozet.anahtar)
                     .transition(.opacity)
             } else {
-                AfisMetinAfisi(baslik: o.baslik, boyut: boyut)
+                AfisMetinAfisi(o: o, boyut: boyut)
                     .transition(.opacity)
             }
         }
@@ -365,11 +365,115 @@ struct AfisIpucu: View {
     }
 }
 
-/// Sayfada resimli kelime yokken: metnin adı afiş olur.
+/// Resimli kelimesi olmayan sayfada (bağlantısız hazır metin) şerit, sayfadaki eş ve zıtlardır: "little big" metindeki izin
+/// iki renginde. Sayfada geçen sözcüğün kartını açar; çift yoksa (ya da izler kapalıysa) kısa ipucu.
+private struct AfisSayfaCiftleri: View {
+    let o: OkuBaglami
+    let boyut: CGSize
+
+    private struct Cift: Identifiable {
+        let id: Int
+        let yanlar: [(yan: CiftYani, soz: String)]
+        /// Sayfada ilk geçen yanı.
+        let parca: OkumaParcasi
+    }
+
+    private static let aralik: CGFloat = 10
+
+    private var olcek: CGFloat { min(1, boyut.height / 140) }
+    private var kenar: CGFloat { 36 * min(max(boyut.width / 676, 0.75), 1.6) }
+    private var punto: CGFloat { 17 * olcek }
+
+    /// Sığan çiftler, sayfadaki sırayla.
+    private var ciftler: [Cift] {
+        let isaretler = o.isaretler, gruplar = o.icerik.ciftler.ciftler
+        guard !isaretler.isEmpty else { return [] }
+        var sira: [Int] = []
+        var bulunan: [Int: [CiftYani: OkumaParcasi]] = [:]
+        var ilk: [Int: CiftYani] = [:]
+        for p in o.govde {
+            guard case .cift(let cift, let yan)? = isaretler[p.id], gruplar.indices.contains(cift), p.kartAnahtari != nil,
+                  bulunan[cift]?[yan] == nil else { continue }
+            if ilk[cift] == nil {
+                ilk[cift] = yan
+                sira.append(cift)
+            }
+            bulunan[cift, default: [:]][yan] = p
+        }
+        var sonuc: [Cift] = []
+        var kalan: CGFloat = boyut.width - 2 * kenar
+        for c in sira {
+            guard let bas = ilk[c], let parca = bulunan[c]?[bas] else { continue }
+            let yanlar: [(yan: CiftYani, soz: String)] = [bas, bas.karsi].compactMap { yan in
+                soz(gruplar[c], yan, bulunan[c]?[yan]).map { (yan, $0) }
+            }
+            let en: CGFloat = yanlar.reduce(0) { $0 + AfisYazi.metinEni($1.soz, punto, 750, en: 112).rounded(.up) + 28 }
+            guard en <= kalan else { break }
+            sonuc.append(Cift(id: c, yanlar: yanlar, parca: parca))
+            kalan -= en + Self.aralik
+        }
+        return sonuc
+    }
+
+    /// Sayfadaki sözcük verideki yazımıyla ("Little" değil "little"); sayfada geçmeyen yan verinin ilk sözcüğüdür.
+    private func soz(_ g: MetinGrubu, _ yan: CiftYani, _ parca: OkumaParcasi?) -> String? {
+        let sozler = g.sozler(yan)
+        guard let metin = parca?.metin.lowercased(with: ingilizceYerel) else { return sozler.first }
+        return sozler.first { $0.lowercased(with: ingilizceYerel) == metin } ?? metin
+    }
+
+    var body: some View {
+        let hepsi = ciftler
+        ZStack(alignment: .leading) {
+            AfisRengi.siyah
+            if hepsi.isEmpty {
+                AfisIpucu(metin: "Bir kelimeye tıkla, kartı burada açılsın.")
+            } else {
+                VStack(alignment: .leading, spacing: 10 * olcek) {
+                    Text(verbatim: "Bu sayfadaki eş ve zıtlar")
+                        .font(AfisYazi.metin(14, 600))
+                        .foregroundStyle(AfisRengi.beyaz.opacity(0.72))
+                    HStack(spacing: Self.aralik) {
+                        ForEach(hepsi) { c in dugme(c) }
+                    }
+                }
+                .padding(.leading, kenar)
+            }
+        }
+        .frame(width: boyut.width, height: boyut.height)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func dugme(_ c: Cift) -> some View {
+        Button { o.kartAc(c.parca) } label: {
+            HStack(spacing: 0) {
+                ForEach(Array(c.yanlar.enumerated()), id: \.offset) { _, y in
+                    Text(verbatim: y.soz)
+                        .font(AfisYazi.metin(punto, 750, en: 112))
+                        .foregroundStyle(AfisRengi.siyah)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.horizontal, 14)
+                        .frame(height: 48 * olcek)
+                        .background(AfisRengi.yan(y.yan))
+                }
+            }
+            .environment(\.locale, ingilizceYerel)
+        }
+        .buttonStyle(AfisAlanBicimi())
+        .help("Kartı aç")
+        .accessibilityLabel(Text(verbatim: c.yanlar.map { $0.soz }.joined(separator: " ↔ ")))
+        .accessibilityHint(Text("Kartı açar"))
+    }
+}
+
+/// Sayfada resimli kelime yokken: metnin adı afiş olur, şeritte sayfadaki eş ve zıtlar.
 private struct AfisMetinAfisi: View {
-    let baslik: String
+    let o: OkuBaglami
     let boyut: CGSize
     @Environment(\.colorSchemeContrast) private var karsitlik
+
+    private var baslik: String { o.baslik }
 
     /// Uzun başlık okunur boyda kalsın diye sözcük sınırında kesilir.
     private var kisa: String {
@@ -389,16 +493,13 @@ private struct AfisMetinAfisi: View {
                 .afisYeri(p.y.resim, .center)
             AfisDevKelime(metin: p.kelime, boy: p.boy)
                 .foregroundStyle(p.yazi)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: baslik))
                 .afisYeri(p.y.kelime)
-            ZStack(alignment: .leading) {
-                AfisRengi.siyah
-                AfisIpucu(metin: "Bir kelimeye tıkla, kartı burada açılsın.")
-            }
-            .afisYeri(p.y.serit)
+            AfisSayfaCiftleri(o: o, boyut: p.y.serit.size)
+                .afisYeri(p.y.serit)
         }
         .frame(width: boyut.width, height: boyut.height, alignment: .topLeading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: baslik))
     }
 }
 #endif

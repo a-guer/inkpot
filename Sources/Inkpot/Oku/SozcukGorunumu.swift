@@ -59,6 +59,8 @@ struct SozcukGorunumu: View {
     var ceviriCapasi = false
     /// Sözcük açık çevirinin cümlesinde: cümle vurgusu (sayfa tek katmanda çizer) bu sözcüğü kapsar.
     var cumlede = false
+    /// Sözcüğün arkasında eş/zıt izi var: seçiliyken üstüne ikinci bir ton binmez, izin çevresi çizilir (`CiftIzleri`).
+    var izli = false
     /// Sağ tık menüsü; nil: menü yok (kart açık).
     var menu: SozcukMenusu? = nil
 
@@ -136,7 +138,7 @@ struct SozcukGorunumu: View {
                 }
         }
         .buttonStyle(SozcukDugmesi(vurgu: SozcukGorunumu.vurguRengi(parca), etkin: etkin || baloncukAcik,
-                                   secili: secili, bicim: bicim.secili))
+                                   secili: secili && !(izli && bicim.secili == nil), bicim: bicim.secili))
         .onHover { fare.sozcuk(parca.id, $0, resimli: parca.resim != nil) }
         .pointerStyle(.link)
         .anchorPreference(key: BaloncukCapasi.self, value: .bounds) {

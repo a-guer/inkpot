@@ -3,7 +3,7 @@ import InkpotCore
 import SwiftUI
 
 /// Pul temasının kabuğu. Sözleşme: `TemaKabugu.swift` (2. bölüm). Kenar çubuğu yoktur: üstte tek satır (Inkpot adı, sakin
-/// durum yazısı, dört bölüm), altında albüm yeşili zemin. Gecede zemin konağın sahnesidir, satır onun üstünde yüzer.
+/// durum yazısı, beş bölüm), altında albüm yeşili zemin. Gecede zemin konağın sahnesidir, satır onun üstünde yüzer.
 struct PulDuzen<Icerik: View>: TemaDuzeni {
     let d: DuzenBaglami
     @ViewBuilder let icerik: Icerik
@@ -19,7 +19,7 @@ struct PulDuzen<Icerik: View>: TemaDuzeni {
     /// Üst satırın bölüme bıraktığı yer. Hikâye kendi 26 pt payını ekler.
     private var ustPay: CGFloat {
         switch d.bolum {
-        case .kasaba, .yuruyus: 0
+        case .yol, .kasaba, .yuruyus: 0
         case .hikaye: 60
         case .oku, .kitaplik: PulUstSatir.sayfaUstu
         }
@@ -78,7 +78,7 @@ private struct PulUstSatir: View {
     }
 }
 
-/// Dört bölüm. Gecede sahnenin üstünde okunsun diye arkasında koyu bir kapsül durur.
+/// Beş bölüm. Gecede sahnenin üstünde okunsun diye arkasında koyu bir kapsül durur.
 private struct PulGezinme: View {
     let d: DuzenBaglami
     @Environment(\.accessibilityReduceTransparency) private var saydamligiAzalt
@@ -158,11 +158,13 @@ private struct PulBolumBicimi: ButtonStyle {
 // MARK: - Durum yazısı
 
 /// Ortak kabuğun kutuları (`KenarNotlari`) üst satıra sığmaz: yerlerinde tek satırlık sakin bir yazı durur, tıklanınca
-/// kutular küçük pencerede açılır. Söylenecek bir şey yoksa boş.
+/// kutular küçük pencerede açılır. Söylenecek bir şey yoksa boş. Dar pencerede beş bölümün yanına yalnız simgesi sığar.
 private struct PulDurumYazisi: View {
     let d: DuzenBaglami
     @State private var acik = false
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
+
+    private var dar: Bool { d.pencere.width < 1000 }
 
     private struct Ozet: Equatable {
         let metin: String
@@ -170,7 +172,7 @@ private struct PulDurumYazisi: View {
         var uyari = false
     }
 
-    /// Not varsa not; yoksa gecede kasabanın toplamı, gündüz bu oturumun kelimeleri.
+    /// Not varsa not; yoksa kasabada kasabanın toplamı, öbür bölümlerde bu oturumun kelimeleri.
     private var ozet: Ozet? {
         let durum = d.durum
         if KenarNotu.gorunur(d) {
@@ -180,7 +182,7 @@ private struct PulDurumYazisi: View {
             }
             return Ozet(metin: "Bağlantı gerekli", simge: "exclamationmark.circle", uyari: true)
         }
-        if d.gece {
+        if d.kasabada {
             return Ozet(metin: "\(binlik(kasabaToplami(kasaba: durum.kasaba, sehir: durum.kasabaSehir))) kelime",
                         simge: "building.2")
         }
@@ -192,10 +194,17 @@ private struct PulDurumYazisi: View {
         ZStack {
             if let ozet {
                 Button { acik.toggle() } label: {
-                    Label(ozet.metin, systemImage: ozet.simge)
-                        .monospacedDigit()
+                    if dar {
+                        Image(systemName: ozet.simge)
+                            .frame(minWidth: 20)
+                    } else {
+                        Label(ozet.metin, systemImage: ozet.simge)
+                            .monospacedDigit()
+                    }
                 }
                 .buttonStyle(PulDurumBicimi(uyari: ozet.uyari))
+                .help(Text(verbatim: ozet.metin))
+                .accessibilityLabel(Text(verbatim: ozet.metin))
                 .popover(isPresented: $acik, arrowEdge: .bottom) { kutular }
                 .transition(.opacity)
             }

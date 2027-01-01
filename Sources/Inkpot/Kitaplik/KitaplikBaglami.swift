@@ -3,8 +3,9 @@ import Foundation
 import InkpotCore
 import SwiftUI
 
-/// Bir temanın Kitaplık'ını (`XKitaplik(k:)`) çizmek için gereken her şey. Metin getirme, açma, silme onayı, notlar ve
-/// bırakma konaktadır (`KitaplikGorunumu`); tema kaydırmayı ve yerleşimi verir.
+/// Kitaplık'ı çizmek için gereken her şey. Metin getirme, açma, silme onayı, notlar ve bırakma konaktadır
+/// (`KitaplikGorunumu`). Tema (`XKitaplik(k:)`) yalnız "Metinlerin"i çizer, kaydırmayı ve yerleşimi verir; "Hazır kitaplık" ve
+/// "Bağlantılar" ortaktır. Her tema bölümün sekmelerini (`KitaplikSekmeleri`) ve hazır kitaplığın önerilerini kendi yerine koyar.
 ///
 /// Çizilmesi gereken hâller: metin yok (`KitaplikBosDurumu`), metinler, bırakma vurgusu (`birakmaHedefi`), getirme
 /// durumu ve notu (`KitaplikDurumSatiri`, `KitaplikNotSatiri`), geri yükleme şeridi (`KitaplikAcilisSeridi`).
@@ -78,7 +79,7 @@ struct KitaplikBaglami {
     }
 
     let durum: UygulamaDurumu
-    /// Metinler, gösterim sırasıyla.
+    /// Kendi metinleri, gösterim sırasıyla.
     let ogeler: [Oge]
     let yuklendi: Bool
     let not: Not?
@@ -96,12 +97,35 @@ struct KitaplikBaglami {
     let dosyaSec: () -> Void
     let acilisNotunuKapat: () -> Void
 
+    // Hazır kitaplık ve bağlantılar
+
+    let sekme: KitaplikSekmesi
+    let sekmeSec: (KitaplikSekmesi) -> Void
+    /// Hazır kitaplıktan öneriler: çoğunu anlayacakları; bilinmiyorsa kolaydan zora. Daha okunmadıysa boş.
+    let onerilenler: [HazirSatir]
+    /// Hazır metni (kimliğiyle) açar; biri açılırken yok sayılır.
+    let hazirAc: (String) -> Void
+    /// Açılmakta olan hazır metin.
+    let acilan: String?
+    /// Hazır metinlerin anlama yüzdeleri; seviye bilinmiyorsa nil.
+    let hazirYuzdeler: [String: Int]?
+    /// "Buraya getir"; indirilmekte olan bağlantının adresi.
+    let baglantidanGetir: (DisBaglanti) -> Void
+    let getirilen: String?
+    /// Arama alanından çıkınca klavye odağını Kitaplık'a verir (⌘V yeniden metin getirir).
+    let odagaDon: () -> Void
+
+    /// Anlama yüzdesi söylenebiliyor.
+    var biliniyor: Bool { hazirYuzdeler != nil }
+    func hazirYuzde(_ id: String) -> Int? { hazirYuzdeler?[id] }
+
     /// Metin yok ve yükleme bitti.
     var bos: Bool { ogeler.isEmpty && yuklendi }
 
-    /// Geri yüklemenin açılış notu (bu açılışta bir kez).
+    /// Açılış notu (bu açılışta bir kez): okunamayan veri, yoksa geri yüklemenin sonucu.
     var acilisNotu: (metin: String, simge: String, finder: URL?)? {
-        InkpotCore.acilisNotu(durum.geriYuklemeSonucu, kurtarilan: durum.kurtarilanGuvenlikYedegi)
+        if let not = durum.okunamayanVeriNotu { return (not, "exclamationmark.circle", nil) }
+        return InkpotCore.acilisNotu(durum.geriYuklemeSonucu, kurtarilan: durum.kurtarilanGuvenlikYedegi)
             .map { ($0.metin, $0.simge, $0.finderdaGoster) }
     }
 }

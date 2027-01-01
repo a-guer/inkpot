@@ -38,7 +38,7 @@ import SwiftUI
 //
 // 2. KABUK: XDuzen(d:icerik:)  (DuzenBaglami.swift)
 //
-//   `d.satirlar`: Oku, Kasaba, Hikâye, Kitaplık; `BolumDugmesi(satir) { … }` ile çizilir (rozet ve nokta senin).
+//   `d.satirlar`: Oku, Yol, Kasaba, Hikâye, Kitaplık; `BolumDugmesi(satir) { … }` ile çizilir (rozet ve nokta senin).
 //   `KenarNotlari(d:)` (ya da `KenarSayaci` + `KenarNotu`) bir yerde durmalıdır. Gezinmeye `.kabukKapali(d)`.
 //   Kipsel kartın örtüsü içeriğin dışına taşıp bütün pencereyi kaplar: içerik kırpılmaz (`clipped`, `clipShape`) ve
 //   gezinmenin üstünde durur (yığında sonra gelir ya da kart açıkken `zIndex`).
@@ -46,7 +46,7 @@ import SwiftUI
 //   üstünde `zeminYazi` ile yazar, kendi dış payı 26/28/28'dir.
 //   Pencerenin sol üstünde trafik ışıkları vardır: yaklaşık 96 × 40 pt boş kalır. Pencere en az 900 × 600.
 //
-//   GECE (`d.gece`: Kasaba, Akşam yürüyüşü): zemini konak çizer (tam pencere sahne) ve ortam her temada koyudur. Kabuk
+//   GECE (`d.gece`: Yol, Kasaba, Akşam yürüyüşü; kasabanın toplamı yalnız `d.kasabada`): zemini konak çizer (tam pencere sahne) ve ortam her temada koyudur. Kabuk
 //   zemin ÇİZMEZ; `icerik` pencerenin bütün yüksekliğini ve `gecePayi.solu`dan sağ kenara kadar olan genişliği kaplar
 //   (binalar sahnenin caddesine oturur). Kabuk bunun üstünde yüzer: `static func gecePayi(_ pencere:)` solda kaplanan
 //   sütunu ve üstte / altta örtülen şeridi söyler; Kasaba'nın çipleri ve kartları o şeritlerden kaçar.

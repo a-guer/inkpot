@@ -243,6 +243,31 @@ if [ -z "${EKRAN_TEMA:-}" ]; then
   done
 fi
 
+# Yol, eş ve zıt kelimeler, hazır kitaplık: <tema>-<ekran>[-koyu][-dar], 1440×900 ve 900×600. EKRAN_TEMA doluysa yalnız o temanınki.
+# Örnek veriyle (veri/ikiz-ornek); okunmuş metinler ve sırası gelmiş çiftler örneğin geçici deposunda kurulur. Günlükte
+# "ekran: yol <durum> metin <n> kalınan <kimlik> çift <n> bu akşam <n>". Açılan metin "own-a1-1", kart "big".
+ikiz_cekimleri() {
+  local t=$1 on="" tema=() e ek
+  # EKRAN_TEMA doluyken öneki ve temayı `cek` ekler.
+  if [ -z "${EKRAN_TEMA:-}" ]; then on="$t-"; tema=(--tema "$t"); fi
+  for e in yol yol-ciftler yol-cift-ayrinti kitaplik-hazir kitaplik-baglantilar oku-isaret oku-son kart-cift yuruyus-cift; do
+    ek=()
+    [ "$e" = yuruyus-cift ] && ek=(--yuruyus-cevap)
+    cek "$on$e" "$e" ornek ${tema[@]+"${tema[@]}"} --pencere 1440x900 ${ek[@]+"${ek[@]}"}
+  done
+  for e in yol kitaplik-hazir oku-son kart-cift; do
+    cek "$on$e-dar" "$e" ornek ${tema[@]+"${tema[@]}"} --pencere 900x600
+  done
+  # Akşam hep koyudur.
+  [ "$t" = aksam ] && return
+  for e in oku-isaret oku-son kart-cift; do
+    cek "$on$e-koyu" "$e" ornek ${tema[@]+"${tema[@]}"} --pencere 1440x900 --koyu
+  done
+}
+for t in ${EKRAN_TEMA:-aksam pul kitap afis sahne}; do ikiz_cekimleri "$t"; done
+# Ayarlar her temada aynıdır: bir kez.
+if [ -z "${EKRAN_TEMA:-}" ] || [ "$EKRAN_TEMA" = aksam ]; then cek ayarlar-hakkinda ayarlar-hakkinda ornek; fi
+
 if [ -n "${EKRAN_SUZ:-}" ]; then echo "Bitti: $CIKTI ($eksik eksik; süzgeç: $EKRAN_SUZ)"; exit 0; fi
 
 # Tam ekran: uygulama örnek kitaplıkla normal açılır (gerçek cam, Dock'taki simge).

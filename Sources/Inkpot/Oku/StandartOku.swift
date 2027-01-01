@@ -52,6 +52,7 @@ struct StandartOku: TemaOkuDuzeni {
         let pay: CGFloat = genislik > 0 && genislik < 520 ? 24 : (genislik > 0 && genislik < 700 ? 36 : 72)
         return VStack(alignment: .leading, spacing: 0) {
             OkuMetni(o)
+            MetninSonu(o)
             ayak.padding(.top, 30)
         }
         .padding(.top, 56)
@@ -136,6 +137,8 @@ private struct AracCubugu: View {
                     OkuDinleDugmesi(o: o)
                         .buttonStyle(OkuDenetimBicimi(vurgulu: o.dinleme == .okunuyor))
                     OkuKolayDenetimi(o: o)
+                    OkuCiftDugmesi(o: o)
+                        .buttonStyle(CamDaireBicimi(boyut: 40))
                     OkuBoyutDugmesi(o: o)
                         .buttonStyle(CamDaireBicimi(boyut: 40))
                 }

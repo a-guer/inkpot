@@ -3,14 +3,14 @@ import InkpotCore
 import SwiftUI
 
 /// Ayarlar (⌘,): standart macOS sekmeli Ayarlar (K10, R3-6). Bağlantı (CLIProxy ve çizim), Görünüm (tema),
-/// Öğrenme (tarama), Ses (İngilizce ses ve hız), Veri (yedek). Her sekme kendi kısa formudur: 520 pt genişlik, ölçülen
+/// Öğrenme (tarama), Ses (İngilizce ses ve hız), Veri (yedek), Hakkında (sürüm, kaynaklar ve lisanslar). Her sekme kendi kısa formudur: 520 pt genişlik, ölçülen
 /// içeriğe göre en çok 580 pt yükseklik (CI ekranının 677 pt'sine sığar). Örnek kitaplıkta her sekmenin üstünde
 /// aynı not durur. `--ayar-bolumu` açılan sekmeyi seçer; Dosya menüsünün yedek isteği Veri sekmesini.
 struct AyarlarGorunumu: View {
     @Environment(UygulamaDurumu.self) private var durum: UygulamaDurumu?
     @State private var sekme: AyarBolumu
 
-    static let sekmeler: [AyarBolumu] = [.baglanti, .gorunum, .ogrenme, .ses, .veri]
+    static let sekmeler: [AyarBolumu] = [.baglanti, .gorunum, .ogrenme, .ses, .veri, .hakkinda]
 
     init() {
         let istenen = Baslatma.simdiki.ayarSekmesi
@@ -33,6 +33,9 @@ struct AyarlarGorunumu: View {
             }
             Tab("Veri", systemImage: "externaldrive", value: AyarBolumu.veri) {
                 VeriSekmesi()
+            }
+            Tab("Hakkında", systemImage: "info.circle", value: AyarBolumu.hakkinda) {
+                HakkindaSekmesi()
             }
         }
         // Dosya menüsünden yedek isteği: Veri sekmesi açılır, akışı o başlatır.

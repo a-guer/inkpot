@@ -22,6 +22,26 @@ enum KartResmi: Equatable, Sendable {
     case resimsiz
 }
 
+/// Kartın içeriğinin hâli.
+enum KartHali: Equatable, Sendable {
+    /// Kartın içeriği geldi.
+    case dolu
+    /// İçerik yok ama sözlük verisi var: anlam ya da eş ve zıtlar. İstek sürüyor ya da gelmemiş olabilir.
+    case veri
+    /// İçerik gelmedi, veri de yok.
+    case hata
+    /// İçerik bekleniyor.
+    case iskelet
+}
+
+/// Sözlük verisiyle dolu kartın altındaki tek satır: ne eksik, neden ve varsa tek eylem.
+struct KartVeriBilgisi: Equatable, Sendable {
+    let metin: String
+    /// SF Symbols adı.
+    let simge: String
+    let eylem: KartEylemi?
+}
+
 /// Lego tuğlası: bir biçimbirim, simgesi ve pastel tonu.
 struct Tugla: Equatable, Identifiable, Sendable {
     let id: Int
@@ -92,6 +112,17 @@ enum KartHatasi: Equatable, Sendable {
         switch self {
         case .ayarYok, .anahtar: .ayarlariAc
         case .baglanti, .yogun, .genel: .yenidenDene
+        }
+    }
+
+    /// Kart sözlük verisiyle doluyken altta duran tek satır: ne eksik ve neden.
+    var veriNotu: String {
+        switch self {
+        case .ayarYok: "Resim ve okunuş için Claude bağlantısı gerekir"
+        case .anahtar: "Resim ve okunuş için anahtarı kontrol et"
+        case .baglanti: "Resim ve okunuş bağlantı gelince gelir"
+        case .yogun: "Resim ve okunuş için sunucu şu an yoğun"
+        case .genel: "Resim ve okunuş bu sefer gelmedi"
         }
     }
 }
@@ -197,6 +228,27 @@ enum KartMantigi {
     static let ciziliyorMetni = "Çiziliyor, yarım dakika kadar"
     /// Tuğla tonlarının sayısı (Tema.Renk.kapak'taki altı pastel).
     static let tonSayisi = 6
+
+    /// Kartın hâli. İçerik gelmediyse sözlük verisi (eş ve zıtlar, anlam) hatadan öncedir: bağlantısız da bir şey söylenir.
+    static func hal(kart: KartIcerigi?, ciftVar: Bool, anlam: String?, hata: KartHatasi?) -> KartHali {
+        if kart != nil { return .dolu }
+        if ciftVar || anlam != nil { return .veri }
+        return hata == nil ? .iskelet : .hata
+    }
+
+    /// Veriyle dolu kartın notu; içerik hâlâ bekleniyorsa nil. Örnek kitaplık ağsızdır: orada Ayarlar da bir şey değiştirmez.
+    static func veriNotu(hal: KartHali, hata: KartHatasi?, ornekte: Bool) -> KartVeriBilgisi? {
+        guard hal == .veri, let hata else { return nil }
+        if ornekte { return KartVeriBilgisi(metin: ornekKitaplikNotu, simge: "lock", eylem: nil) }
+        return KartVeriBilgisi(metin: hata.veriNotu, simge: hata.simge, eylem: hata.eylem)
+    }
+
+    /// Resim alanı çizilsin mi: resmi hiç gelmeyecek kartta boş daire durmaz, yazı yayılır.
+    static func resimAlani(hal: KartHali, hata: KartHatasi?, resim: KartResmi) -> Bool {
+        if case .resim = resim { return true }
+        guard let hata else { return true }
+        return hal != .veri && hata != .ayarYok
+    }
 
     /// Çekirdeğin tek kuralı (`SozcukTuru.cizilir`): işlev sözcüğü, özel ad ve sayı resim almaz
     /// (`KelimeServisi.ac` onlar için çizim istemez); türü belli olmayan kayıt da (K14) tür belli

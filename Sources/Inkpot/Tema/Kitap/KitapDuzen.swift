@@ -3,12 +3,13 @@ import InkpotCore
 import SwiftUI
 
 /// Açık kitap temasının kabuğu: bordo masada açık bir kitap, sağ kenarında kurdele sekmeler (gezinme), üstte uygulamanın
-/// adı ve küçük notlar. Oku ve Kitaplık kitabın sayfalarına yazar (`kitapDuzeni`); Hikâye doğrudan masada, Kasaba ve Akşam
-/// yürüyüşü gece sahnesinde durur: orada sekmeler pencerenin sağ kenarından sarkar.
+/// adı ve küçük notlar. Oku ve Kitaplık kitabın sayfalarına yazar (`kitapDuzeni`); Hikâye, hazır kitaplık ve
+/// bağlantılar doğrudan masada, Yol, Kasaba ve Akşam yürüyüşü gece sahnesinde durur: orada sekmeler pencerenin sağ kenarından sarkar.
 struct KitapDuzen<Icerik: View>: TemaDuzeni {
     let d: DuzenBaglami
     @ViewBuilder let icerik: Icerik
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
+    @Environment(BolumOturumu.self) private var oturum
 
     init(d: DuzenBaglami, @ViewBuilder icerik: () -> Icerik) {
         self.d = d
@@ -18,12 +19,13 @@ struct KitapDuzen<Icerik: View>: TemaDuzeni {
     /// Üstte ad satırı örtülür; sekmeler sağda çiplerin altında kalır.
     static func gecePayi(_ pencere: CGSize) -> GecePayi { GecePayi(solu: 0, ust: 44, alt: 0) }
 
-    /// Kitap yalnız üstüne yazılacak bir sayfa varken çizilir: silinmiş metnin notu masanın üstünde durur (yazısı açık renk).
+    /// Kitap yalnız üstüne yazılacak bir sayfa varken çizilir: silinmiş metnin notu masanın üstünde durur (yazısı
+    /// açık renk), hazır kitaplığın kapakları ve bağlantılar masaya serilir.
     private var kitapAcik: Bool {
         switch d.bolum {
-        case .kitaplik: true
+        case .kitaplik: oturum.kitaplik.sekme == .metinlerin
         case .oku(let id): d.durum.metinler.contains { $0.id == id }
-        case .kasaba, .yuruyus, .hikaye: false
+        case .yol, .kasaba, .yuruyus, .hikaye: false
         }
     }
 

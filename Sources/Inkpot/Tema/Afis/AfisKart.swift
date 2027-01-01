@@ -5,8 +5,9 @@ import SwiftUI
 /// Afiş temasının kelime kartı: kelimenin sayılabilirlik renginde bir afiş. Geniş pencerede Oku'nun sol yarısıdır
 /// (`AfisOku`), dar pencerede kipsel katmanın bütünü. Sözleşme: `TemaKabugu.swift` (4. bölüm).
 ///
-/// Taslaktaki afişte yeri olmayan içerik (aha, kasaba satırı, aile, çoğul ve kalıplar, yeniden çiz) şeritteki
-/// "Daha fazla" ile resmin yerine açılan kâğıttadır: kelime, anlam ve parçalar yerinde kalır.
+/// Taslaktaki afişte yeri olmayan içerik (aha, kasaba satırı, eş ve zıtların hepsi, aile, çoğul ve kalıplar, yeniden çiz)
+/// şeritteki "Daha fazla" ile resmin yerine açılan kâğıttadır: kelime, anlam ve parçalar yerinde kalır. Resmi hiç gelmeyecek
+/// kartta (bağlantısız) kâğıt baştan açıktır.
 struct AfisKart: View {
     let k: KartBaglami
     /// Kart içeriği gelene dek bilinenler (sayfadaki sözcükten): renk, ön ek ve resim.
@@ -35,11 +36,14 @@ private struct AfisKartAfisi: View {
 
     private var halka: HalkaRengi { k.kart == nil ? (on?.halka ?? k.halka) : k.halka }
     private var onEk: String? { k.kart == nil ? (on?.artikel ?? halka.isaret) : (k.artikel ?? halka.isaret) }
-    private var fazla: Bool { k.fazla.wrappedValue && k.kart != nil }
+    /// Kâğıda yazılacak bir şey var.
+    private var dolacak: Bool { k.kart != nil || !k.ciftler.isEmpty }
+    /// İçerik gelmedi: kâğıtta notu ya da sözlükten bilinen eş ve zıtlar durur, kapanmaz.
+    private var sabit: Bool { k.hal == .hata || (k.hata != nil && !k.resimAlani && !k.ciftler.isEmpty) }
 
     var body: some View {
         let p = AfisPosterOlcusu(kelime: k.lemma, onEk: onEk, halka: halka, boyut: boyut, ayri: karsitlik == .increased)
-        let kagitli = fazla || k.hata != nil
+        let kagitli = sabit || (k.fazla.wrappedValue && dolacak)
         ZStack(alignment: .topLeading) {
             AfisZemini(p: p, daire: !kagitli)
             if !kagitli {
@@ -50,7 +54,7 @@ private struct AfisKartAfisi: View {
             }
             baslik(p)
             AfisAnlamSatiri(k: k, p: p)
-            AfisKartSeridi(k: k, boyut: p.y.serit.size)
+            AfisKartSeridi(k: k, boyut: p.y.serit.size, dugmeli: dolacak && !sabit)
                 .afisYeri(p.y.serit)
             if kagitli {
                 kagit(p)
@@ -165,15 +169,15 @@ private struct AfisAnlamSatiri: View {
 
     @ViewBuilder
     private var sol: some View {
-        if let kart = k.kart {
+        if let turkce = k.anlam {
             // Sığıyorsa taslaktaki tek satır; uzun anlamda IPA altına iner.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 16) {
-                    anlam(kart.anlam, p.y.anlamPuntosu).fixedSize()
+                    anlam(turkce, p.y.anlamPuntosu).fixedSize()
                     okunus(p.y.anlamPuntosu * 0.625).fixedSize()
                 }
                 VStack(alignment: .leading, spacing: 1) {
-                    anlam(kart.anlam, p.y.anlamPuntosu * 0.75)
+                    anlam(turkce, p.y.anlamPuntosu * 0.75)
                         .minimumScaleFactor(0.55)
                     okunus(14)
                         .minimumScaleFactor(0.7)
@@ -212,16 +216,19 @@ private struct AfisAnlamSatiri: View {
 
 // MARK: - Şerit
 
-/// Alttaki siyah şerit: "rain + coat". Parçasız kelimede aha ya da kasaba satırı. Sağda "Daha fazla".
+/// Alttaki siyah şerit: "rain + coat". Parçasız kelimede eş ve zıddı ("large ↔ small"); o da yoksa aha ya da kasaba satırı.
+/// Bağlantı yokken ne eksik olduğunu söyler. Sağda "Daha fazla".
 private struct AfisKartSeridi: View {
     let k: KartBaglami
     let boyut: CGSize
+    /// "Daha fazla" görünür.
+    let dugmeli: Bool
 
     private var yazili: Bool { boyut.width >= 560 && k.tuglalar.count <= 2 }
     private var dugmeEni: CGFloat { yazili ? 128 : 44 }
     private var kenar: CGFloat { boyut.width >= 560 ? 24 : 14 }
     /// Parçalara kalan en.
-    private var parcaEni: CGFloat { k.kart == nil ? boyut.width : boyut.width - dugmeEni - kenar }
+    private var parcaEni: CGFloat { dugmeli ? boyut.width - dugmeEni - kenar : boyut.width }
 
     var body: some View {
         ZStack(alignment: .leading) {
@@ -229,7 +236,7 @@ private struct AfisKartSeridi: View {
             icerik
                 .frame(width: parcaEni, height: boyut.height, alignment: .leading)
                 .clipped()
-            if k.kart != nil {
+            if dugmeli {
                 dahaFazla
                     .frame(width: boyut.width - kenar, alignment: .trailing)
                     .transition(.opacity)
@@ -240,14 +247,24 @@ private struct AfisKartSeridi: View {
 
     @ViewBuilder
     private var icerik: some View {
-        if !k.tuglalar.isEmpty {
+        if k.veriNotu != nil {
+            KartVeriNotu(k: k, yazi: AfisYazi.metin(16, 550), eylemYazisi: AfisYazi.metin(16, 750), renk: AfisRengi.beyaz,
+                         eylemRengi: AfisRengi.beyaz)
+                .padding(.leading, solPay)
+                .padding(.trailing, 36)
+        } else if !k.tuglalar.isEmpty {
             parcalar
+        } else if let g = k.ciftler.first(where: { !$0.es.isEmpty || !$0.zit.isEmpty }) {
+            AfisSeritCifti(k: k, grup: g, alan: CGSize(width: parcaEni, height: boyut.height), solPay: solPay)
         } else if k.kart != nil {
             notlar
         } else if k.yukleniyor && k.kurulusBeklenir {
             iskelet
         }
     }
+
+    /// Dev kelimeyle aynı sol pay (`afisSeridi`).
+    private var solPay: CGFloat { 36 * min(max(boyut.width / 676, 0.75), 1.6) }
 
     private var parcalar: some View {
         let t = k.tuglalar
@@ -275,7 +292,7 @@ private struct AfisKartSeridi: View {
         .accessibilityLabel(Text(verbatim: "\(t.metin), \(t.anlam)"))
     }
 
-    /// Parçasız kelime: aha, yoksa kasabadaki yeri, o da yoksa sayılabilirliği.
+    /// Parçasız ve çiftsiz kelime: aha, yoksa kasabadaki yeri, o da yoksa sayılabilirliği.
     @ViewBuilder
     private var notlar: some View {
         Group {
@@ -328,6 +345,122 @@ private struct AfisKartSeridi: View {
     }
 }
 
+extension AfisRengi {
+    /// Eş/zıt çiftin iki yanı: metindeki fosforlu izin renkleri, düz ve opak. Üstündeki yazı siyahtır.
+    static func yan(_ y: CiftYani) -> Color {
+        switch y {
+        case .a: Tema.Renk.ikili(0xFFDB1F, 0xF2C628)
+        case .b: Tema.Renk.ikili(0x35DCC8, 0x2CC6B3)
+        }
+    }
+}
+
+/// "≈ large  ↔ small": kelimenin ilk eş/zıt grubu, metindeki izle aynı iki renkte. Sözcüğe basınca onun kartı açılır. Her
+/// yandan en az bir sözcük, sonra sığdıkça sırayla ötekiler; hepsi kâğıttadır. Yine de sığmazsa yana kayar.
+private struct AfisSeritCifti: View {
+    let k: KartBaglami
+    let grup: KartCiftGrubu
+    let alan: CGSize
+    let solPay: CGFloat
+
+    private struct Yan: Identifiable {
+        let simge, ad: String
+        let yan: CiftYani
+        let hepsi: [String]
+        let anlam: String?
+        var sozler: [String]
+        var id: String { simge }
+    }
+
+    private static let yanArasi: CGFloat = 26
+
+    private var olcek: CGFloat { min(1, alan.height / 140) }
+    private var punto: CGFloat { 22 * olcek }
+
+    private func en(_ s: String) -> CGFloat {
+        AfisYazi.metinEni(s, punto, 800, en: 112, aralik: -0.02).rounded(.up) + 24 * olcek + 8
+    }
+
+    private var yanlar: [Yan] {
+        var sonuc: [Yan] = []
+        if let ilk = grup.es.first {
+            sonuc.append(Yan(simge: "≈", ad: "Eş anlamlısı", yan: grup.yan, hepsi: grup.es, anlam: grup.esAnlam, sozler: [ilk]))
+        }
+        if let ilk = grup.zit.first {
+            sonuc.append(Yan(simge: "↔", ad: "Zıddı", yan: grup.yan.karsi, hepsi: grup.zit, anlam: grup.zitAnlam, sozler: [ilk]))
+        }
+        let dolu: CGFloat = sonuc.reduce(0) { $0 + 30 * olcek + 12 + en($1.sozler[0]) }
+        var kalan: CGFloat = alan.width - solPay - 8 - dolu - Self.yanArasi * CGFloat(max(sonuc.count - 1, 0))
+        for i in 1..<4 {
+            for j in sonuc.indices where sonuc[j].hepsi.count > i && sonuc[j].sozler.count == i {
+                let s = sonuc[j].hepsi[i]
+                guard en(s) <= kalan else { continue }
+                sonuc[j].sozler.append(s)
+                kalan -= en(s)
+            }
+        }
+        return sonuc
+    }
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: Self.yanArasi) {
+                ForEach(yanlar) { y in yan(y) }
+            }
+            .padding(.leading, solPay)
+            .padding(.trailing, 8)
+            .frame(height: alan.height)
+        }
+        .scrollIndicators(.never)
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: "Eş ve zıt"))
+    }
+
+    private func yan(_ y: Yan) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text(verbatim: y.simge)
+                .font(AfisYazi.metin(30 * olcek, 850))
+                .foregroundStyle(AfisRengi.beyaz)
+                .frame(width: 30 * olcek, height: 42 * olcek)
+                .help(y.ad)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 8 * olcek) {
+                HStack(spacing: 8) {
+                    ForEach(Array(y.sozler.enumerated()), id: \.offset) { _, s in dugme(s, y.yan) }
+                }
+                if let anlam = y.anlam {
+                    Text(verbatim: anlam)
+                        .font(AfisYazi.metin(punto * 16 / 22, 550))
+                        .foregroundStyle(AfisRengi.beyaz)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: y.ad))
+    }
+
+    private func dugme(_ s: String, _ yan: CiftYani) -> some View {
+        Button { k.ciftAc(s, grup) } label: {
+            Text(verbatim: s)
+                .font(AfisYazi.metin(punto, 800, en: 112))
+                .tracking(-0.02 * punto)
+                .foregroundStyle(AfisRengi.siyah)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 12 * olcek)
+                .frame(height: 42 * olcek)
+                .background(AfisRengi.yan(yan))
+                .environment(\.locale, ingilizceYerel)
+        }
+        .buttonStyle(AfisAlanBicimi())
+        .help("\(s) kartını aç")
+        .accessibilityHint(Text(verbatim: "Kartını açar"))
+    }
+}
+
 // MARK: - Kâğıt
 
 /// Resmin yerine açılan kâğıdın içi; sığmazsa kayar.
@@ -338,11 +471,17 @@ private struct AfisKartKagidi: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                if k.hata != nil {
+                if k.hal == .hata {
                     KartHataGorunumu(k: k)
+                } else if k.kart == nil {
+                    ciftler
                 } else if let kart = k.kart {
                     ust
                     if !k.aile.isEmpty { aile }
+                    if !k.ciftler.isEmpty {
+                        cizgi
+                        ciftler
+                    }
                     if !k.satirlar.isEmpty {
                         cizgi
                         DahaFazlaBolumu(kart: kart, zeminli: false, dar: dar)
@@ -378,6 +517,29 @@ private struct AfisKartKagidi: View {
             KartAha(k: k, boyut: 21)
             KartKasabaSatiri(k: k)
         }
+    }
+
+    /// Eş ve zıtlar: iri, köşesiz bloklar.
+    private var ciftler: some View {
+        var b = KartCiftBicimi()
+        b.baslik = AfisYazi.dev(24)
+        b.baslikAraligi = AfisYazi.devAralik * 24
+        b.baslikRengi = Tema.Renk.murekkep
+        b.aralik = 16
+        b.satirAraligi = 10
+        b.ayirici = (Tema.Renk.murekkep.opacity(0.16), 2, 16)
+        b.simge = AfisYazi.metin(24, 800)
+        b.simgeRengi = Tema.Renk.murekkep
+        b.simgeEni = 26
+        b.simgeArasi = 10
+        b.soz = AfisYazi.metin(18, 750, en: 112)
+        b.sozRengi = AfisRengi.siyah
+        b.sozBoyu = 36
+        b.sozPayi = 12
+        b.sozKosesi = 0
+        b.dolgu = { AfisRengi.yan($0) }
+        b.anlam = AfisYazi.metin(15, 500)
+        return KartCiftBolumu(k: k, bicim: b)
     }
 
     private var cizgi: some View {

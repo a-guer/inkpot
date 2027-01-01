@@ -21,12 +21,12 @@ func kapakResimleri(belirtecler: [Belirtec], cozum: SayfaCozumu?,
     return sonuc
 }
 
-/// Kapak pastelinin sırası: metnin eklenme sırasındaki yeri (en eski 0). Liste indeksine
-/// bağlı değildir; başa yeni metin eklenince eski kapaklar renk değiştirmez. Kitaplık
+/// Kapak pastelinin sırası: metnin eklenme sırasındaki yeri (en eski 0). Yalnız kendi metinler sayılır; hazır metnin kapağı
+/// `kapakDeseni`dir. Liste indeksine bağlı değildir; başa yeni metin eklenince eski kapaklar renk değiştirmez. Kitaplık
 /// eklenmeye göre sıralı olduğundan komşu kartların sırası 1 farklıdır (renkler ayrı).
 /// Aynı anda eklenenler kimliğe göre sıralanır, sonuç liste düzeninden bağımsızdır.
 func kapakRenkSiralari(_ metinler: [Metin]) -> [UUID: Int] {
-    let sirali = metinler.sorted {
+    let sirali = metinler.filter { $0.ikizId == nil }.sorted {
         $0.eklenme != $1.eklenme ? $0.eklenme < $1.eklenme : $0.id.uuidString < $1.id.uuidString
     }
     var sonuc: [UUID: Int] = [:]
@@ -34,10 +34,11 @@ func kapakRenkSiralari(_ metinler: [Metin]) -> [UUID: Int] {
     return sonuc
 }
 
-/// Depodaki ham sayfa çözümü; yoksa ya da çözülemezse nil.
-func sayfaCozumu(_ veri: Data?) -> SayfaCozumu? {
-    guard let veri else { return nil }
-    return try? JSONDecoder().decode(SayfaCozumu.self, from: veri)
+/// Depodaki ham sayfa çözümü; yoksa, çözülemezse ya da eski sürümden kaymışsa (`kaymisCozum`) nil. `metin`: sayfanın metni.
+func sayfaCozumu(_ veri: Data?, metin: String) -> SayfaCozumu? {
+    guard let veri, let c = try? JSONDecoder().decode(SayfaCozumu.self, from: veri),
+          !kaymisCozum(metin: metin, sozcukSayisi: c.sozcukler.count) else { return nil }
+    return c
 }
 
 /// Bırakılan metin dosyasının içeriği. Sıra: UTF-8 (BOM atılır), BOM'lu UTF-16,
@@ -137,6 +138,8 @@ func kaynakSatiri(_ metin: Metin, simdi: Date = Date(), takvim: Calendar = .curr
     case .dosya: kaynak = "Dosya"
     case .baglanti: kaynak = "Web bağlantısı"
     case .epub: kaynak = kitapErisimMetni
+    case .yol: kaynak = "Yol metni"
+    case .hazir: kaynak = "Hazır metin"
     }
     let bicim = DateFormatter()
     bicim.locale = Locale(identifier: "tr_TR")

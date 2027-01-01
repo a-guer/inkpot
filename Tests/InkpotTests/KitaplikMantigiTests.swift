@@ -55,9 +55,12 @@ import InkpotCore
     @Test func ilkSayfaCozumuOkunur() throws {
         let cozum = SayfaCozumu(sozcukler: [s(5, "fiets")])
         let veri = try JSONEncoder().encode(cozum)
-        #expect(sayfaCozumu(veri) == cozum)
-        #expect(sayfaCozumu(nil) == nil)
-        #expect(sayfaCozumu(Data("{".utf8)) == nil)
+        #expect(sayfaCozumu(veri, metin: "een fiets") == cozum)
+        #expect(sayfaCozumu(nil, metin: "een fiets") == nil)
+        #expect(sayfaCozumu(Data("{".utf8), metin: "een fiets") == nil)
+        // Eski sürüm "--"lı metni az sözcüğe bölüyordu: o günden kalan çözüm kullanılmaz.
+        #expect(sayfaCozumu(veri, metin: "fiets--man") == nil)
+        #expect(sayfaCozumu(veri, metin: "fiets --") == cozum)
     }
 }
 
@@ -179,6 +182,12 @@ import InkpotCore
                 == "Yapıştırılan metin · 2 Mar 2025 · 3 sayfa")
     }
 
+    @Test func ikizMetinlerininKaynagi() {
+        func m(_ k: MetinKaynagi) -> Metin { Metin(baslik: "x", kaynak: k, sayfalar: ["a", "b"], eklenme: tarih(2026, 12, 9)) }
+        #expect(kaynakSatiri(m(.yol), takvim: takvim, tarihli: false) == "Yol metni · 2 sayfa")
+        #expect(kaynakSatiri(m(.hazir), simdi: tarih(2026, 12, 10), takvim: takvim) == "Hazır metin · 9 Ara · 2 sayfa")
+    }
+
     /// "Kaynağı aç" yalnız web adresini açar; adressiz ya da başka şemalı kayıtta menü öğesi yok.
     @Test func kaynakAdresiYalnizWeb() {
         var m = Metin(baslik: "x", kaynak: .baglanti, sayfalar: ["a"], adres: "https://nos.nl/artikel/2563412")
@@ -232,6 +241,14 @@ import InkpotCore
             // Komşu sıralar 1 farklı: döngüsel paletin (6 pastel) ardışık iki rengi hep ayrı.
             #expect(siralar[ust.id]! - siralar[alt.id]! == 1)
         }
+    }
+
+    /// Açılan hazır metinler kendi metinlerin renklerini kaydırmaz.
+    @Test func yalnizKendiMetinler() {
+        let a = metin("a", 1), b = metin("b", 3)
+        var hazir = metin("h", 2)
+        hazir.ikizId = "k-1"
+        #expect(kapakRenkSiralari([b, hazir, a]) == [a.id: 0, b.id: 1])
     }
 
     @Test func ayniAnEklenenlerKararli() {

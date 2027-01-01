@@ -397,7 +397,7 @@ private func icinde(_ r: CGRect, _ p: CGSize) -> Bool {
 @Suite struct SahneDuzeniTests {
     @Test func taslakOlculeri() {
         let d = sahneDuzeni(pencere: CGSize(width: 1440, height: 900), karakter: 57)
-        #expect(d.sekmeler == CGRect(x: 487, y: 18, width: 466, height: 56))
+        #expect(d.sekmeler == CGRect(x: 430, y: 18, width: 580, height: 56))
         #expect(d.daire == CGRect(x: 561, y: 98, width: 318, height: 318))
         #expect(d.halka == CGRect(x: 551, y: 88, width: 338, height: 338))
         #expect(d.yazi.boy == 50 && d.yazi.satir == 2 && d.yazi.satirYuksekligi == 62)

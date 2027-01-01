@@ -58,30 +58,64 @@ private struct OkuEkrani: View {
     private var kipselKart: Bool { kartAcik && kartKipi == .kipsel }
 
     /// "Bunun %x'ini anlıyorsun": kolay modda kolay yüzde (R3-5); metnin henüz kolay
-    /// sayfası yoksa (ilk sayfa hazırlanırken asıl metin okunur) asıl yüzde.
+    /// sayfası yoksa (ilk sayfa hazırlanırken asıl metin okunur) asıl yüzde. Hazır metinde listesindekiyle aynı sayı.
     private var yuzde: Int? {
+        guard !seviyeBilinmiyor else { return nil }
         if metin.kolayGorunum == true, let k = durum.kolayAnlayislari[metin.id] { return k.anlayis.yuzde }
-        return durum.metinAnlayislari[metin.id]?.anlayis.yuzde
+        return metin.ikizId.flatMap { durum.hazirYuzde($0) } ?? durum.metinAnlayislari[metin.id]?.anlayis.yuzde
+    }
+
+    private var seviyeBilinmiyor: Bool { metin.ikizId != nil && !durum.yuzdeBiliniyor }
+
+    /// Kartı açık kelimenin sayfadaki çiftleri: tıklanan sözcüğün işareti ve kartın gösterdiği gruplar.
+    private func acikCift(_ icerik: SayfaOnbellegi.Sonuc, tiklanan: Int?) -> Set<Int> {
+        guard let acik = durum.acikKart, !icerik.ciftler.isaretler.isEmpty else { return [] }
+        var sonuc: Set<Int> = []
+        if let t = tiklanan, icerik.parcalar.indices.contains(t), icerik.parcalar[t].kartAnahtari == acik,
+           case .cift(let sira, _)? = icerik.ciftler.isaretler[t] { sonuc.insert(sira) }
+        let gruplar = Set((durum.kartCifti?.gruplar ?? []).map(\.grup.k))
+        guard !gruplar.isEmpty else { return sonuc }
+        let dizin = durum.ciftAnligi.dizin
+        for (i, g) in icerik.ciftler.ciftler.enumerated() where gruplar.contains(dizin.kimlik(g)) { sonuc.insert(i) }
+        return sonuc
+    }
+
+    /// Metin yolun listesinde; kaydı listeden önce okunmuş olabilir.
+    private func yoldaMi(_ kayit: HazirKayit?) -> Bool {
+        kayit?.no != nil || durum.yolListesi.contains { $0.id == metin.ikizId }
+    }
+
+    /// Yolun metni yola, hazır ve kendi metni Kitaplık'taki sekmesine döner.
+    private func donus(_ kayit: HazirKayit?) -> OkuDonusu {
+        if yoldaMi(kayit) { return OkuDonusu(ad: "Yola dön", simge: .yol) { bolumeDon(.yol) } }
+        let sekme: KitaplikSekmesi = metin.ikizId == nil ? .metinlerin : .hazir
+        return OkuDonusu(ad: "Kitaplık'a dön", simge: .kitaplik) {
+            oturum.kitaplik.sekme = sekme
+            bolumeDon(.kitaplik)
+        }
     }
 
     private func baglam(_ model: SayfaModeli) -> OkuBaglami {
         let icerik = model.icerik()
         let durum = self.durum
+        let kayit = metin.ikizId.flatMap { durum.hazirKayit($0) }
         return OkuBaglami(
             durum: durum, model: model, metin: metin,
             baslik: metin.baslik, sayfa: sayfa, toplam: max(metin.sayfalar.count, 1),
             yuzde: yuzde, yuzdeNotu: kitapYuzdeNotu(metin, durum.metinAnlayislari[metin.id]),
-            bolumKonumu: bolumKonumu(metin, sayfa: sayfa),
+            seviyeBilinmiyor: seviyeBilinmiyor,
+            bolumKonumu: bolumKonumu(metin, sayfa: sayfa), kayit: kayit, yoldaMi: yoldaMi(kayit),
             parcalar: icerik.parcalar, belirtecler: icerik.belirtecler,
             govdeBasi: sayfa == 0 ? govdeBaslangici(belirtecler: icerik.belirtecler, baslik: metin.baslik) : 0,
             icerik: icerik,
+            ciftlerGorunur: durum.ciftlerGorunur, acikCift: acikCift(icerik, tiklanan: model.tiklanan),
             dinleme: durum.seslendirici.dinlemeDurumu,
             dinle: { durum.dinleDugmesineBasildi() },
             kolayModu: model.kolayModu, kolayHazirlaniyor: model.kolayHazirlaniyor,
             kolayGosteriliyor: model.gosterilenKolay.map { !$0.ayni } ?? false,
             kolayDegistir: { durum.kolayGorunumu(metin.id, $0) },
             yaziBoyutu: yaziBoyutu, yaziBoyutuSecimi: $kayitliBoyut,
-            cevir: { cevir($0) }, sayfayaGit: sayfayaGit, kitapliga: kitapliga,
+            cevir: { cevir($0) }, sayfayaGit: sayfayaGit, donus: donus(kayit),
             bolumListesiAcik: bolumListesiAcik, bolumListesiniAc: bolumListesiniAc,
             bolumListesiniKapat: bolumListesiniKapat, odagaDon: odagaDon,
             gecis: sayfaGecisi, tuslar: tuslar,
@@ -313,8 +347,8 @@ private struct OkuEkrani: View {
         }
     }
 
-    private func kitapliga() {
-        withAnimation(Tema.Hareket.uygun(hareketiAzalt)) { durum.bolum = .kitaplik }
+    private func bolumeDon(_ bolum: Bolum) {
+        withAnimation(Tema.Hareket.uygun(hareketiAzalt)) { durum.bolum = bolum }
     }
 }
 #endif

@@ -2,14 +2,17 @@
 import InkpotCore
 import SwiftUI
 
-/// Açık kitap temasının Kitaplık'ı: solda "Yeni bir sayfa aç" (metin getirme), sağda kitabın İçindekiler sayfası (metinler).
-/// Dar pencerede ikisi tek sayfada alt altadır ve birlikte kayar.
+/// Açık kitap temasının Kitaplık'ı: solda "Yeni bir sayfa aç" (metin getirme), sağda kitabın İçindekiler sayfası (metinler,
+/// ardından hazır kitaplıktan birkaç satır). Dar pencerede ikisi tek sayfada alt altadır ve birlikte kayar. Bölümün
+/// sekmeleri kitabın üstünde, masadadır: öbür iki sekme de onları orada, aynı yerde bulur.
 struct KitapKitaplik: View {
     let k: KitaplikBaglami
     @Environment(\.kitapDuzeni) private var duzen
 
     var body: some View {
         ZStack(alignment: .topLeading) {
+            KitaplikSekmeleri(k: k)
+                .kitapYeri(KitaplikRafOlculeri.kitapSekmeleri(genislik: duzen.ustSatir.width + 120), .leading)
             if let sag = duzen.sagSayfa {
                 solSayfa
                     .kitapYeri(duzen.solSayfa)
@@ -305,13 +308,15 @@ private struct KitapIcindekilerBasligi: View {
     }
 }
 
-/// Metinler alt alta; metin yokken sakin bir not ve boş satır çizgileri.
+/// Metinler alt alta, sonra hazır kitaplıktan birkaçı; metin yokken sakin bir not ve (hazır metin de yoksa) boş satır
+/// çizgileri.
 private struct KitapIcindekilerListesi: View {
     let k: KitaplikBaglami
     let duzen: KitapDuzeni
 
     var body: some View {
         let olcu = duzen.icindekiler(adet: k.ogeler.count)
+        let hazirlar = k.onerilenler.prefix(KitapIcindekiler.hazirSatir(oneri: k.onerilenler.count))
         LazyVStack(alignment: .leading, spacing: 0) {
             if k.bos {
                 bosListe
@@ -320,6 +325,18 @@ private struct KitapIcindekilerListesi: View {
             ForEach(k.ogeler) { oge in
                 KitapSatiri(oge: oge, olcu: olcu)
                     .transition(.opacity)
+            }
+            if !hazirlar.isEmpty {
+                KitapHazirBasligi(k: k)
+                    .padding(.top, k.ogeler.isEmpty ? 0 : 30)
+                    .padding(.bottom, 8)
+                    .transition(.opacity)
+                ForEach(hazirlar) { r in
+                    KitapHazirSatiri(r: r, yuzde: k.hazirYuzde(r.id), aciliyor: k.acilan == r.id, olcu: olcu) {
+                        k.hazirAc(r.id)
+                    }
+                    .transition(.opacity)
+                }
             }
         }
     }
@@ -345,10 +362,12 @@ private struct KitapIcindekilerListesi: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, 26)
-            ForEach(0..<bosSatir, id: \.self) { i in
-                cizgi
-                    .opacity(0.85 - 0.6 * Double(i) / Double(max(bosSatir - 1, 1)))
-                    .padding(.bottom, i == bosSatir - 1 ? 0 : 103)
+            if k.onerilenler.isEmpty {
+                ForEach(0..<bosSatir, id: \.self) { i in
+                    cizgi
+                        .opacity(0.85 - 0.6 * Double(i) / Double(max(bosSatir - 1, 1)))
+                        .padding(.bottom, i == bosSatir - 1 ? 0 : 103)
+                }
             }
         }
         .accessibilityElement(children: .contain)
@@ -443,6 +462,100 @@ private struct KitapSatiri: View {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .contentTransition(.numericText(value: Double(oge.yuzde ?? 0)))
+    }
+}
+
+/// "Hazır kitaplıktan": ne için sıralandığı ve "Hepsini gör".
+private struct KitapHazirBasligi: View {
+    let k: KitaplikBaglami
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text("Hazır kitaplıktan")
+                .font(KitapYazi.italik(25))
+                .foregroundStyle(Tema.Renk.murekkep)
+                .fixedSize()
+                .accessibilityAddTraits(.isHeader)
+            Text(verbatim: k.biliniyor ? "sana uygun" : "kolaydan zora")
+                .font(KitapYazi.duz(17))
+                .foregroundStyle(Tema.Renk.soluk)
+                .truncationMode(.tail)
+            Spacer(minLength: 0)
+            HepsiniGor(k: k, yazi: KitapYazi.kalin(16), renk: KitapRenk.bordo)
+        }
+        .lineLimit(1)
+    }
+}
+
+/// Hazır metnin satırı: resmin yerinde metnin çifti yazılı küçük kapağı; yüzde bilinmiyorsa seviyesi.
+private struct KitapHazirSatiri: View {
+    let r: HazirSatir
+    let yuzde: Int?
+    let aciliyor: Bool
+    let olcu: KitapIcindekiler
+    let ac: () -> Void
+
+    private var kaynak: String { "\(r.au.isEmpty ? r.src : r.au) · \(r.sozcukSayisi)" }
+
+    var body: some View {
+        Button(action: ac) {
+            HStack(spacing: 0) {
+                // Kapak raftaki boyunda çizilip küçülür: sözcükler raftaki yerinde kalır.
+                HazirKapak(id: r.id, k: r.k, kose: 8)
+                    .frame(width: 2 * olcu.resimBoyu, height: 132)
+                    .scaleEffect(0.5)
+                    .frame(width: olcu.resimBoyu, height: olcu.resimBoyu)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: r.t)
+                        .font(KitapYazi.serif(25))
+                        .foregroundStyle(Tema.Renk.murekkep)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .environment(\.locale, ingilizceYerel)
+                    Text(verbatim: kaynak)
+                        .padding(.top, -2)
+                        .font(KitapYazi.duz(17))
+                        .foregroundStyle(Tema.Renk.soluk)
+                        .lineLimit(1)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, olcu.metin.minX - olcu.resim.maxX)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                sag
+                    .frame(width: olcu.yuzde.width, alignment: .trailing)
+                    .padding(.leading, olcu.yuzde.minX - olcu.metin.maxX)
+            }
+            .padding(.vertical, 6)
+            .frame(minHeight: olcu.satirYuksekligi)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(KitapSatirBicimi())
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(KitapRenk.cizgi)
+                .frame(height: 1)
+                .accessibilityHidden(true)
+        }
+        .accessibilityLabel(Text(verbatim: etiket))
+        .accessibilityValue(Text(verbatim: aciliyor ? "açılıyor" : ""))
+    }
+
+    @ViewBuilder private var sag: some View {
+        if aciliyor {
+            ProgressView().controlSize(.small)
+        } else {
+            Text(verbatim: yuzde.map { "%\($0)" } ?? r.lvl)
+                .font(KitapYazi.serif(32, 400))
+                .monospacedDigit()
+                .foregroundStyle(Tema.Renk.murekkep)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+    }
+
+    private var etiket: String {
+        let temel = "\(r.t), \(kaynak), \(r.lvl)"
+        return yuzde.map { "\(temel), %\($0) anlıyorsun" } ?? temel
     }
 }
 

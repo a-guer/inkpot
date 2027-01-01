@@ -27,7 +27,13 @@ struct AkisPayiAnahtari: LayoutValueKey {
     static let defaultValue = AkisPayi()
 }
 
+/// Öğe dize sonu: satır biter, paragraf boşluğu girmez.
+struct AkisDizesiAnahtari: LayoutValueKey {
+    static let defaultValue = false
+}
+
 extension View {
+    func akisDizesi(_ dize: Bool) -> some View { layoutValue(key: AkisDizesiAnahtari.self, value: dize) }
     func akisPayi(_ pay: AkisPayi) -> some View { layoutValue(key: AkisPayiAnahtari.self, value: pay) }
     func akisTuru(_ tur: AkisTuru) -> some View { layoutValue(key: AkisTuruAnahtari.self, value: tur) }
     func akisResmi(oge: Int, boyut: CGFloat) -> some View {
@@ -56,6 +62,7 @@ struct AkisDuzeni: Layout {
         var genislikler: [CGFloat]
         var yukseklikler: [CGFloat]
         var turler: [AkisTuru]
+        var dizeler: Set<Int> = []
         /// Öğe sırasına göre resim boyutu (yoksa 0).
         var resimBoyutlari: [CGFloat]
         /// (alt görünüm sırası, bağlı öğe)
@@ -77,6 +84,7 @@ struct AkisDuzeni: Layout {
             c.akisAltlari.append(i)
             c.genislikler.append(boyut.width)
             c.yukseklikler.append(boyut.height)
+            if alt[AkisDizesiAnahtari.self] { c.dizeler.insert(c.turler.count) }
             c.turler.append(alt[AkisTuruAnahtari.self])
         }
         c.resimBoyutlari = Array(repeating: 0, count: c.turler.count)
@@ -94,7 +102,7 @@ struct AkisDuzeni: Layout {
     private func yerlesim(_ genislik: CGFloat, _ cache: inout Onbellek) -> OkumaYerlesimi {
         if let g = cache.sonGenislik, g == genislik, let y = cache.sonYerlesim { return y }
         let y = okumaYerlestir(genislikler: cache.genislikler, turler: cache.turler,
-                               resimler: cache.resimBoyutlari, enGenis: genislik, olcu: olcu)
+                               resimler: cache.resimBoyutlari, enGenis: genislik, olcu: olcu, dizeler: cache.dizeler)
         cache.sonGenislik = genislik
         cache.sonYerlesim = y
         return y

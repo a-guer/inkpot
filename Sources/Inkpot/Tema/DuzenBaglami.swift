@@ -6,14 +6,14 @@ extension EnvironmentValues {
     /// Kelime kartının yeri (pencerenin genişliğinden, `AnaGorunum`): geniş pencerede sayfanın yanında, dar pencerede
     /// kipsel katman.
     @Entry var kartKipi: KartKipi = .kipsel
-    /// Gece sahnelerinin (Kasaba, Akşam yürüyüşü) denetimlerinin üstte ve altta bırakacağı yer (`GecePayi`).
+    /// Gece sahnelerinin (Yol, Kasaba, Akşam yürüyüşü) denetimlerinin üstte ve altta bırakacağı yer (`GecePayi`).
     @Entry var gecePayi: GecePayi = GecePayi()
     /// Bölümü yuvarlak köşeli bir panonun içine koyan kabuk, köşenin yarıçapını yazar: kaydırılan sayfa köşeden taşmaz
     /// (`.panoyaKirp()`). nil: pano yok. Kabuk açıkken değişmez.
     @Entry var panoKosesi: CGFloat? = nil
 }
 
-/// Kasaba ve Akşam yürüyüşü bütün pencereyi kaplar; kabuk (kenar çubuğu, sekme, dock) üstlerinde durur. Tema kabuğunun
+/// Yol, Kasaba ve Akşam yürüyüşü bütün pencereyi kaplar; kabuk (kenar çubuğu, sekme, dock) üstlerinde durur. Tema kabuğunun
 /// kapladığı yeri söyler: sahnenin caddesi `solu`dan pencerenin sağına ortalanır, çipler ve kartlar `ust` ile `alt`ın
 /// arasında kalır.
 struct GecePayi: Equatable, Sendable {
@@ -38,7 +38,7 @@ struct GecePayi: Equatable, Sendable {
 @MainActor
 struct DuzenBaglami {
     /// Kabuğun bölümü. `Akşam yürüyüşü` ayrı bir öğe değildir: Kasaba'dan açılır.
-    enum Oge: String, CaseIterable, Sendable { case oku, kasaba, hikaye, kitaplik }
+    enum Oge: String, CaseIterable, Sendable { case oku, yol, kasaba, hikaye, kitaplik }
 
     @MainActor
     struct Satir: Identifiable {
@@ -47,7 +47,7 @@ struct DuzenBaglami {
         /// SF Symbol.
         let simge: String
         let secili: Bool
-        /// Kasaba: bu akşamın sönük lambaları (≤ 12, birikmiş sayı değil); yoksa nil.
+        /// Kasaba: bu akşamın sönük lambaları, kelime ve çift (≤ 12, birikmiş sayı değil); yoksa nil.
         var rozet: Int? = nil
         /// Hikâye: bekleyen hikâye var (sayısız nokta).
         var nokta = false
@@ -60,8 +60,10 @@ struct DuzenBaglami {
     let durum: UygulamaDurumu
     let bolum: Bolum
     let satirlar: [Satir]
-    /// Kasaba ya da Akşam yürüyüşü açık: arkada konağın gece sahnesi, ortam koyu. Kabuk kendi zeminini çizmez.
+    /// Yol, Kasaba ya da Akşam yürüyüşü açık: arkada gece sahnesi, ortam koyu. Kabuk kendi zeminini çizmez.
     let gece: Bool
+    /// Gece sahnesi kasabanınki: kasabanın toplamı yalnız orada söylenir, Yol'da değil.
+    var kasabada: Bool { gece && bolum != .yol }
     /// Pencere geniş (≥ 1080): kart yanda.
     let genis: Bool
     /// Okuyucunun üstünde kipsel kart açık: kabuk soluk ve kapalı (`.kabukKapali(d)`).
@@ -77,7 +79,7 @@ struct DuzenBaglami {
         self.pencere = pencere
         let bolum = durum.bolum
         self.bolum = bolum
-        gece = bolum == .kasaba || bolum == .yuruyus
+        gece = bolum == .kasaba || bolum == .yuruyus || bolum == .yol
         genis = Inkpot.kartKipi(pencereGenisligi: pencere.width) == .yanda
         kipselKart = bolum.okuMu && durum.acikKart != nil && !genis
 
@@ -85,11 +87,13 @@ struct DuzenBaglami {
             { withAnimation(Tema.Hareket.uygun(hareketiAzalt), degistir) }
         }
         // Bu akşamın sönük lambaları (≤ 12; birikmiş sayı değil, K6). 0'da rozet yok.
-        let sonuk = durum.anlik.sonukler.count
+        let sonuk = durum.aksamSayisi
         let hikaye = durum.hikayeBekliyorMu
         satirlar = [
             Satir(id: .oku, ad: "Oku", simge: "book.pages", secili: bolum.okuMu, erisim: "Oku",
                   ac: gec { durum.okuyaGit() }),
+            Satir(id: .yol, ad: "Yol", simge: "lamp.desk", secili: bolum == .yol, erisim: "Yol",
+                  ac: gec { durum.bolum = .yol }),
             Satir(id: .kasaba, ad: "Kasaba", simge: "house", secili: bolum == .kasaba,
                   rozet: sonuk > 0 ? sonuk : nil,
                   erisim: sonuk > 0 ? "Kasaba, bu akşam \(sonuk) lamba sönük" : "Kasaba",
@@ -122,7 +126,7 @@ struct BolumDugmesi<Etiket: View>: View {
     }
 }
 
-/// Kabuğun kutuları: gecede kasabanın toplamı, yoksa "Bu oturumda N yeni ev"; altında örnek kitaplık ya da bağlantı
+/// Kabuğun kutuları: kasabada kasabanın toplamı, yoksa "Bu oturumda N yeni ev"; altında örnek kitaplık ya da bağlantı
 /// notu. Hiçbiri yoksa boş. Tema bir köşeye koyar. Kendi yerleşimini çizen tema tek tek kullanır: `KenarSayaci`,
 /// `KenarNotu`.
 struct KenarNotlari: View {
@@ -137,14 +141,14 @@ struct KenarNotlari: View {
     }
 }
 
-/// Gecede kasabanın toplamı, yoksa bu oturumda kartı açılan kelimeler; ikisi de yoksa boş.
+/// Kasabada kasabanın toplamı, yoksa bu oturumda kartı açılan kelimeler; ikisi de yoksa boş.
 struct KenarSayaci: View {
     let d: DuzenBaglami
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
         ZStack {
-            if d.gece {
+            if d.kasabada {
                 KasabaToplamKarti(toplam: kasabaToplami(kasaba: d.durum.kasaba, sehir: d.durum.kasabaSehir))
                     .transition(.opacity)
             } else if !d.durum.oturumKelimeleri.isEmpty {
@@ -153,7 +157,7 @@ struct KenarSayaci: View {
             }
         }
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: d.durum.oturumKelimeleri)
-        .animation(Tema.Hareket.uygun(hareketiAzalt), value: d.gece)
+        .animation(Tema.Hareket.uygun(hareketiAzalt), value: d.kasabada)
     }
 }
 

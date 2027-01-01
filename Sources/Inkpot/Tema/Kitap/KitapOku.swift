@@ -50,6 +50,8 @@ final class KitapGorus {
     /// Metindeki sözcüklerin y ortaları ve satır yüksekliği.
     var satirlar: [CGFloat] = []
     var satirYuksekligi: CGFloat = 44
+    /// Metnin altında alıştırma ve "Okudum" var.
+    var sonuVar = false
 
     /// Görünen son bütün satırın altı; bütün satırlar görünüyorsa nil.
     var sonSatir: CGFloat? { kitapGorunenAlt(satirlar: satirlar, satirYuksekligi: satirYuksekligi, gorunen: alt) }
@@ -66,7 +68,8 @@ private struct KitapMetinSayfasi: View {
     var body: some View {
         VStack(spacing: 0) {
             // Altta kesik satır ve yarım resim zaten gizlidir (`KitapGorus`); geniş bir solma gerekmez.
-            OkuKaydirma(o, solma: 8) {
+            // Metnin sonundaki öğeler satır satır gizlenmez: onlar solarak kesilir.
+            OkuKaydirma(o, solma: gorus.sonuVar ? 34 : 8) {
                 KitapSayfaIcerigi(o: o, duzen: duzen, gorus: gorus, kaydirmaBoyu: kaydirmaBoyu)
                     .frame(minHeight: kaydirmaBoyu, alignment: .top)
             }
@@ -153,6 +156,9 @@ private struct KitapSayfaIcerigi: View {
             KitapSayfaBasi(o: o, duzen: duzen)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { basBoyu = $0 }
             metin
+            MetninSonu(o, ust: 14, bicim: .kitap)
+                .padding(.horizontal, duzen.baslikYani)
+                .onGeometryChange(for: Bool.self) { $0.size.height > 1 } action: { gorus.sonuVar = $0 }
         }
         .padding(.top, duzen.metinIci.ust)
         .padding(.bottom, 14)
@@ -173,6 +179,8 @@ private struct KitapSayfaIcerigi: View {
         HStack(spacing: 6) {
             OkuBoyutDugmesi(o: o, simge: 14)
                 .buttonStyle(KitapSimgeBicimi(boyut: 32))
+            OkuCiftDugmesi(o: o, simge: 17)
+                .buttonStyle(KitapSimgeBicimi(boyut: 32))
             if o.model.serit == nil { OkuKolayCipi(o: o) }
         }
         .padding(.top, max(seritUstu - 2, 2))
@@ -190,7 +198,7 @@ private struct KitapSayfaIcerigi: View {
             // Son satırın yanındaki resme yer.
             .padding(.bottom, 20)
             // Bütün sayfanın genişliği ve metne ayrılan yer: kenar resimleri bu çerçevenin içindedir.
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .frame(maxWidth: .infinity, maxHeight: gorus.sonuVar ? nil : .infinity, alignment: .top)
             .mask { KitapSatirMaskesi(gorus: gorus) }
             .onGeometryChange(for: CGFloat.self) { g in
                 (g.bounds(of: .scrollView)?.maxY ?? 100_000).rounded()
@@ -215,6 +223,21 @@ private struct KitapSayfaIcerigi: View {
     }
 }
 
+extension MetninSonuBicimi {
+    /// Bölüm sonu gibi: ortada kısa çizgi, altındakiler İçindekiler satırları gibi ince çizgiyle ayrılır; kutu yoktur.
+    static var kitap: MetninSonuBicimi {
+        var b = MetninSonuBicimi()
+        b.ayrac = .kisa(KitapRenk.cizgi)
+        b.altPay = 34
+        b.satirCizgisi = KitapRenk.cizgi
+        b.yaziKati = 1.05
+        b.siradakiPunto = 25
+        b.alistirma.baslik = 26
+        b.alistirma.aciklama = Tema.Yazi.arayuz(15)
+        return b
+    }
+}
+
 // MARK: - Başlık
 
 /// İlk sayfada metnin ortalı başlığı; sonraki sayfalarda kitaplardaki gibi küçük italik sayfa başlığı. E-kitapta altında
@@ -223,7 +246,7 @@ private struct KitapSayfaBasi: View {
     let o: OkuBaglami
     let duzen: KitapDuzeni
 
-    private var bolumlu: Bool { o.bolumKonumu != nil }
+    private var bolumlu: Bool { o.bolumKonumu != nil || o.eskiNotuVar }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -295,25 +318,58 @@ private struct KitapAyak: View {
             OkuOncekiDugmesi(o: o, etiket: nil)
                 .buttonStyle(KitapSimgeBicimi(boyut: 32, simge: 13))
                 .frame(width: 32, height: 44)
-            VStack(spacing: 0) {
-                Text(verbatim: konum)
-                    .font(KitapYazi.duz(16))
-                    .monospacedDigit()
-                if let not = o.yuzdeNotu, o.yuzde != nil {
-                    Text(not)
-                        .font(KitapYazi.duz(12.5))
-                }
-            }
-            .foregroundStyle(Tema.Renk.soluk)
-            .lineLimit(1)
-            .fixedSize()
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(erisim))
-            .help("Bu metnin sözcüklerinin ne kadarını bildiğin ve açık sayfa")
-            OkuSonrakiDugmesi(o: o, etiket: nil, sonEtiket: nil)
+            if o.seviyeBilinmiyor { seviyesiz } else { yerVeOran }
+            OkuSonrakiDugmesi(o: o, etiket: nil, sonEtiket: false)
                 .buttonStyle(KitapSimgeBicimi(boyut: 32, simge: 13))
                 .frame(width: 32, height: 44)
         }
+    }
+
+    private var yerVeOran: some View {
+        VStack(spacing: 0) {
+            Text(verbatim: konum)
+                .font(KitapYazi.duz(16))
+                .monospacedDigit()
+            if let not = o.yuzdeNotu, o.yuzde != nil {
+                Text(not)
+                    .font(KitapYazi.duz(12.5))
+            }
+        }
+        .foregroundStyle(Tema.Renk.soluk)
+        .lineLimit(1)
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(erisim))
+        .help("Bu metnin sözcüklerinin ne kadarını bildiğin ve açık sayfa")
+    }
+
+    /// Seviye bilinmiyor: sayfa numarasının altında oranın nasıl görüneceği.
+    private var seviyesiz: some View {
+        VStack(spacing: 0) {
+            if o.toplam > 1 {
+                Text(verbatim: konum)
+                    .font(KitapYazi.duz(16))
+                    .monospacedDigit()
+                    .accessibilityLabel(Text(erisim))
+            }
+            if o.durum.taramaYenilenebilirMi {
+                Button { o.durum.taramayiYenidenAc() } label: {
+                    Text(verbatim: "Anlama oranın için taramayı aç")
+                        .font(KitapYazi.duz(o.toplam > 1 ? 13.5 : 15))
+                        .underline()
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .pointerStyle(.link)
+                .help("Seviyeni öğrenince burada anlama oranın görünür")
+            } else {
+                Text(verbatim: "Seviyeni öğrenince oranın burada görünür")
+                    .font(KitapYazi.duz(o.toplam > 1 ? 13.5 : 15))
+            }
+        }
+        .foregroundStyle(Tema.Renk.soluk)
+        .lineLimit(1)
+        .minimumScaleFactor(0.85)
     }
 
     /// "%85 anlıyorsun · 1 / 2"; tek sayfalı metinde yalnız sayfa numarası, yüzde bilinmiyorken yalnız konum.

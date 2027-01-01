@@ -176,7 +176,7 @@ private struct AfisRayNotu: View {
     static let boy: CGFloat = 56
 
     static func gorunur(_ d: DuzenBaglami) -> Bool {
-        d.gece || !d.durum.oturumKelimeleri.isEmpty || KenarNotu.gorunur(d)
+        d.kasabada || !d.durum.oturumKelimeleri.isEmpty || KenarNotu.gorunur(d)
     }
 
     private var baglantiYok: Bool { KenarNotu.gorunur(d) && !d.durum.ornekModu }
@@ -208,7 +208,7 @@ private struct AfisRayNotu: View {
             Image(systemName: "paintbrush.pointed")
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(AfisRengi.sari)
-        } else if d.gece {
+        } else if d.kasabada {
             sayi(binlik(toplam))
         } else if !d.durum.oturumKelimeleri.isEmpty {
             sayi("+\(d.durum.oturumKelimeleri.count)")
@@ -229,13 +229,13 @@ private struct AfisRayNotu: View {
 
     private var alt: String {
         if baglantiYok { return "Bağlantı" }
-        if d.gece { return "kelime" }
+        if d.kasabada { return "kelime" }
         return d.durum.oturumKelimeleri.isEmpty ? "Örnek" : "yeni ev"
     }
 
     private var erisim: String {
         if baglantiYok { return d.durum.anahtarErisimiYok ? "Anahtar Zinciri erişimi yok" : "Bağlantı gerekli" }
-        if d.gece { return "\(binlik(toplam)) kelime kasabanda yaşıyor" }
+        if d.kasabada { return "\(binlik(toplam)) kelime kasabanda yaşıyor" }
         let n = d.durum.oturumKelimeleri.count
         return n == 0 ? "Örnek kitaplık" : "Bu oturumda \(n) yeni ev"
     }

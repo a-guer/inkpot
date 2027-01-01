@@ -5,13 +5,15 @@ import SwiftUI
 /// Bir temanın kelime kartını (`XKart(k:)`) çizmek için gereken her şey: hazır değerler, eylemler ve kartın nerede
 /// durduğu. Kart mantığı (kayıt, çizim durumu, notlar, engeller) burada bir kez hesaplanır; tema yalnız yerleştirir.
 ///
-/// Kart her hâlde çizilebilir olmalıdır: `yukleniyor` (kart yok, hata yok: iskelet), `hata` (içerik gelmedi:
-/// `KartHataGorunumu`), `kart` (içerik geldi). `resim` bunlardan bağımsızdır (`KartResmiGorunumu` hepsini çizer).
+/// Kart her hâlde çizilebilir olmalıdır (`hal`): `dolu` (`kart` geldi), `veri` (kart yok ama `anlam` ya da `ciftler` var;
+/// istek sürüyorsa kalanı iskelettir, gelmediyse altta `KartVeriNotu`), `hata` (içerik gelmedi: `KartHataGorunumu`),
+/// `iskelet`. Anlam her hâlde `anlam`dan okunur. `resim` bunlardan bağımsızdır (`KartResmiGorunumu` hepsini çizer);
+/// `resimAlani` false ise resim hiç gelmeyecektir, alanı çizilmez.
 ///
 /// Hazır parçalar (`KartParcalari.swift`): `KartResmiGorunumu`, `KartSesDugmesi`, `KartOkunusu`, `KartAha`,
 /// `KartHataGorunumu`, `KartKurulusPaneli`, `KartIskeletPaneli`, `KartParcaSimgesi`, `KartDahaFazlaDugmesi`,
 /// `DahaFazlaBolumu`, `KartKasabaSatiri`, `KartYenidenCizDugmesi`, `KartNotSatiri`, `KartKapatDugmesi`, `HalkaIsareti`,
-/// `OlcunCipi`; kaydırma için `KartKaydirma`.
+/// `OlcunCipi`, `KartVeriNotu`, `KartCiftBolumu`; kaydırma için `KartKaydirma`.
 @MainActor
 struct KartBaglami {
     /// Kartın durduğu yer. `kipsel`: dar pencere; cam zemin, kaydırma, kapatma düğmesi ve Esc konağındır
@@ -40,6 +42,15 @@ struct KartBaglami {
     let kart: KartIcerigi?
     let tur: SozcukTuru?
     let hata: KartHatasi?
+    let hal: KartHali
+    /// Eş ve zıtlar, yakınlık sırasıyla; kart gelmeden de dolabilir.
+    let ciftler: [KartCiftGrubu]
+    /// Kelimenin sözlük verisinden bilinen Türkçesi.
+    let veriAnlami: String?
+    /// Veriyle dolu kartta eksik olanın notu (`KartVeriNotu`).
+    let veriNotu: KartVeriBilgisi?
+    /// Resim alanı çizilir mi.
+    let resimAlani: Bool
     /// Resim alanının hâli (resim, çiziliyor, sakin not, iskelet, resimsiz).
     let resim: KartResmi
     /// Resim halkasının rengi; kart gelmeden nötr.
@@ -74,6 +85,11 @@ struct KartBaglami {
     let yenidenDene: () -> Void
     /// Parça simgesinin çizim durumu.
     let parcaDurumu: (Tugla) -> CizimDurumu
+    /// Eş ya da zıt sözcüğün kartını açar.
+    let ciftAc: (String, KartCiftGrubu) -> Void
+
+    /// Kartın anlamı; kart gelmediyse sözlük verisininki.
+    var anlam: String? { kart?.anlam ?? veriAnlami }
 
     var yukleniyor: Bool { kart == nil && hata == nil }
     /// Diskteki resmin yolu (`SVGResmi`); resim yoksa nil.
@@ -98,8 +114,21 @@ struct KartBaglami {
         self.tur = tur
         self.hata = hata
         self.halka = halka
-        resim = KartMantigi.resim(kart: kart, tur: tur, durum: cizim, guncel: kayit?.guncelCizim?.dosya,
-                                  kartHatasi: hata != nil, turBelli: turBelli)
+        let resim = KartMantigi.resim(kart: kart, tur: tur, durum: cizim, guncel: kayit?.guncelCizim?.dosya,
+                                      kartHatasi: hata != nil, turBelli: turBelli)
+        self.resim = resim
+        // Açık kartınki hazırdır (metnin kaydıyla kurulur); kapanırken geçişte duran kart kendininkini bulur.
+        let cift = (durum.acikKart == anahtar ? durum.kartCifti : nil)
+            ?? kartCiftiBul(lemma: anahtar.lemma, yuzey: istek?.yuzey, isaret: istek?.isaret, kayit: nil,
+                            dizin: durum.ciftAnligi.dizin)
+        let ciftler = KartCiftleri.gruplar(cift, sozler: [anahtar.lemma, istek?.yuzey].compactMap { $0 }, dil: uygulamaDili)
+        let hal = KartMantigi.hal(kart: kart, ciftVar: !ciftler.isEmpty, anlam: cift?.veriAnlami, hata: hata)
+        self.ciftler = ciftler
+        veriAnlami = cift?.veriAnlami
+        self.hal = hal
+        veriNotu = KartMantigi.veriNotu(hal: hal, hata: hata,
+                                        ornekte: durum.ornekModu && !durum.ekranModu && hata == .ayarYok)
+        resimAlani = KartMantigi.resimAlani(hal: hal, hata: hata, resim: resim)
         okunus = kart.map { okunuslar($0, olcun: durum.seslendirici.olcun) } ?? KartOkunuslari(ana: nil, diger: nil)
         artikel = KartMantigi.artikel(lemma: anahtar.lemma, halka: halka, okunus: kart?.okunus)
         kasaba = kart.flatMap { kart in
@@ -135,6 +164,7 @@ struct KartBaglami {
         yenidenCiz = { Task { await durum.yenidenCiz(anahtar) } }
         yenidenDene = { Task { await durum.kartYenidenDene() } }
         parcaDurumu = { durum.cizimDurumu(.parca(anahtar: $0.anahtar, anlam: $0.anlam)) }
+        ciftAc = { sozcuk, grup in Task { await durum.ciftKartiAc(sozcuk, grup) } }
     }
 }
 #endif

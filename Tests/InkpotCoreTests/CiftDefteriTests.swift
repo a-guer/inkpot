@@ -43,6 +43,21 @@ private func gun(_ n: Int, _ saat: Int = 20) -> Date { takvim.date(byAdding: .da
         #expect(yeniden.tekrardaMi(buyuk))
     }
 
+    /// Kasaba her kaydırma karesinde sorar: aynı sürüm ve günde bir kez hesaplanır, yazıştan sonra ve ertesi gün yenilenir.
+    @Test func kasabaOzetiSaklanir() async throws {
+        defer { try? FileManager.default.removeItem(at: kok) }
+        let d = try defter()
+        let a = try await d.okundu("own-a1-1", sonuc: .bos, simdi: gun(0))
+        var o = TekrarOzetiOnbellegi()
+        #expect(o.ozet(.bos, surum: 1, simdi: gun(0), takvim: takvim) == TekrarOzeti(tekrarda: 0, yarin: 0))
+        // Sürüm aynıyken yeniden hesaplanmaz; 04:00'e dek aynı gündür.
+        #expect(o.ozet(a, surum: 1, simdi: gun(1, 3), takvim: takvim).tekrarda == 0)
+        #expect(o.ozet(a, surum: 2, simdi: gun(0), takvim: takvim) == TekrarOzeti(tekrarda: 3, yarin: 3))
+        #expect(o.ozet(.bos, surum: 2, simdi: gun(1, 5), takvim: takvim).tekrarda == 0)
+        // Saat geri alınırsa da yenilenir.
+        #expect(o.ozet(a, surum: 2, simdi: gun(0), takvim: takvim).tekrarda == 3)
+    }
+
     @Test func yenidenOkumakZamanlamayiBozmaz() async throws {
         defer { try? FileManager.default.removeItem(at: kok) }
         let d = try defter()

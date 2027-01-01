@@ -204,6 +204,9 @@ private struct OkuAkisi: View {
             v.kaynak == o.icerik.kimlik ? cumleVurgusu(ic.ogeler, parcalar: ic.parcalar, aralik: v.aralik) : nil
         } ?? []
         let secili = o.kartYanda ? o.seciliParca?.id : nil
+        let izler = sayfaIzleri(ic.ogeler, parcalar: ic.parcalar, isaretler: o.isaretler, acik: o.acikCift,
+                                secili: bicim.secili == nil ? secili : nil)
+        let izliler = izler.izliler
         let kayanSecili: Int? = (bicim.secili?.bosluk ?? 0) > 0 ? secili : nil
         let resimliler: [ResimliOge] = bicim.resim == .yok ? [] : ic.ogeler.indices.compactMap { i in
             guard let p = ic.ogeler[i].parca, ic.parcalar.indices.contains(p),
@@ -214,9 +217,11 @@ private struct OkuAkisi: View {
         AkisDuzeni(olcu: olcu, ortala: bicim.ortala) {
             ForEach(Array(ic.ogeler.enumerated()), id: \.offset) { i, oge in
                 ogeGorunumu(i, oge, ic, olcu: olcu, bosluk: bosluk, ceviriSozcugu: ceviri?.parca,
-                            cumlede: vurguOgeleri.contains(i), secili: secili)
+                            cumlede: vurguOgeleri.contains(i), secili: secili, izli: izliler.contains(i),
+                            notlu: izler.notlar.contains(i))
                     .bitenSatir(oge.tur == .sozcuk || oge.tur == .noktalama ? bicim.satirSonu : nil)
                     .akisTuru(oge.tur)
+                    .akisDizesi(oge.dizeMi)
                     .akisPayi(pay(oge, ic, secili: secili))
             }
             // Resimler akıştan sonra: düzen onları sözcüklerin üstüne koyar, kelimeleri itmez.
@@ -230,6 +235,10 @@ private struct OkuAkisi: View {
                     .transition(hareketiAzalt ? .opacity
                                 : .scale(scale: 0.6, anchor: .bottom).combined(with: .opacity))
             }
+        }
+        // Eş ve zıtların izi: çevirinin vurgusunun ve sözcüklerin arkasında.
+        .backgroundPreferenceValue(CiftIzCapalari.self) {
+            CiftIzleri(capalar: $0, izler: izler, satirSonu: bicim.satirSonu)
         }
         // Açık çevirinin cümlesi: sözcük ve noktalamaların arkasında tek katmanlı %8 vurgu.
         .backgroundPreferenceValue(CumleVurgusuCapalari.self) { CumleVurgusu(capalar: $0, gorunur: model.vurguGorunur) }
@@ -250,7 +259,7 @@ private struct OkuAkisi: View {
 
     @ViewBuilder
     private func ogeGorunumu(_ sira: Int, _ oge: AkisOgesi, _ ic: Icerik, olcu: OkumaOlculeri, bosluk: CGFloat,
-                             ceviriSozcugu: Int?, cumlede: Bool, secili: Int?) -> some View {
+                             ceviriSozcugu: Int?, cumlede: Bool, secili: Int?, izli: Bool, notlu: Bool) -> some View {
         switch oge.tur {
         case .sozcuk:
             if let i = oge.parca, ic.parcalar.indices.contains(i) {
@@ -261,13 +270,14 @@ private struct OkuAkisi: View {
                                etkin: model.ustunde == parca.id, baloncukAcik: model.baloncuk == parca.id,
                                okunuyor: o.okunan == parca.id, secili: secili == parca.id, fare: model.fare,
                                tikla: { o.kartAc(parca) },
-                               ceviriCapasi: ceviriSozcugu == parca.id, cumlede: cumlede,
+                               ceviriCapasi: ceviriSozcugu == parca.id, cumlede: cumlede, izli: izli,
                                menu: durum.kartKipselAcik ? nil : SozcukMenusu(
                                    cevir: { model.cumleyiCevir(parca, belirtecler: belirtecler) },
                                    dinle: { durum.buradanDinle(parca: parca.id, belirtecler: belirtecler) }))
                     .anchorPreference(key: OkuSozcukCapalari.self, value: .bounds) {
                         yeriVar ? [parca.id: $0] : [:]
                     }
+                    .anchorPreference(key: CiftIzCapalari.self, value: .bounds) { izli || notlu ? [sira: $0] : [:] }
                     .padding(.horizontal, secili == parca.id ? bicim.secili?.yer ?? 0 : 0)
             } else {
                 // Her öğe tam bir alt görünüm olmalı (düzen öğe sırasına göre resim bağlar).
@@ -290,7 +300,7 @@ private struct OkuAkisi: View {
     }
 }
 
-private extension View {
+extension View {
     /// Görünümün altı, kaydırma görünümünün alt kenarının `pay` üstüne inmişse görünmez (`OkuMetniBicimi.satirSonu`).
     /// Yalnız çizimi etkiler; kaydırdıkça yerleşim değişmez.
     @ViewBuilder
@@ -376,6 +386,9 @@ struct OkuKaydirma<Icerik: View>: View {
         @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
         private static var capaKimligi: String { "okumaYeri" }
+        private static var sonKimligi: String { "okumaSonu" }
+        /// Ekran görüntüsünde metnin sonu istendi: içerik uzadıkça sayfa sonunda durur.
+        private var sonda: Bool { Baslatma.simdiki.okuSonu && o.sonSayfa }
 
         private struct Olcu: Equatable {
             let konum: Double
@@ -426,7 +439,7 @@ struct OkuKaydirma<Icerik: View>: View {
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
-                    .onAppear { o.model.ziyaret.olculeriBirak() }
+                    .onAppear { o.model.ziyaret.kaydirmayiBirak() }
                     // Sürüm geçişinde iki metin bir an üst üstedir ve ziyaret yenilenir: yazı oturunca bildirilir.
                     .task(id: Yazi(kimlik: o.icerik.kimlik, gizli: o.model.metinGizli)) {
                         izci.oturan = nil
@@ -461,13 +474,16 @@ struct OkuKaydirma<Icerik: View>: View {
                                     .accessibilityHidden(true)
                             }
                         }
+                        .background(alignment: .bottom) {
+                            if sonda { Color.clear.frame(width: 1, height: 1).id(Self.sonKimligi).accessibilityHidden(true) }
+                        }
                 }
                 .scrollIndicators(.never)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !sozcukSozcuk { ziyaret.kapDegisti($0) } }
-                // Ziyaret boyunca görülen en alt nokta: (kaydırma + görünür yükseklik) / içerik yüksekliği.
+                // Ziyaret boyunca görülen en alt nokta, metnin boyuna göre (altındaki metin sonu sayılmaz).
                 .onScrollGeometryChange(for: Double.self) { g in
-                    guard g.contentSize.height > 0 else { return 0 }
-                    let oran = Double((g.contentOffset.y + g.containerSize.height) / g.contentSize.height)
+                    let oran = metinOrani(gorulenAlt: Double(g.contentOffset.y + g.containerSize.height),
+                                          icerik: Double(g.contentSize.height), son: Double(ziyaret.son))
                     return (oran * 100).rounded() / 100
                 } action: { _, oran in
                     if !sozcukSozcuk { ziyaret.goruldu(oran) }
@@ -475,7 +491,12 @@ struct OkuKaydirma<Icerik: View>: View {
                 .onScrollGeometryChange(for: Olcu.self) { g in
                     Olcu(konum: Double(g.contentOffset.y + g.contentInsets.top), icerik: Double(g.contentSize.height),
                          kap: Double(g.containerSize.height))
-                } action: { _, yeni in olculdu(yeni) }
+                } action: { eski, yeni in
+                    olculdu(yeni)
+                    if sonda, eski.icerik != yeni.icerik {
+                        Task { @MainActor in kaydirma.scrollTo(Self.sonKimligi, anchor: .bottom) }
+                    }
+                }
                 .onChange(of: capaYeri) { _, yeni in
                     guard yeni != nil else { return }
                     // Çapa yerleştikten sonra: aynı güncellemede kaydırma görünümü onu daha tanımaz.

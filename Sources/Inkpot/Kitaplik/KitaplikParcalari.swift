@@ -265,6 +265,12 @@ struct KitaplikResimleri<Icerik: View>: View {
     @Environment(UygulamaDurumu.self) private var durum
     @State private var ilkSayfa: IlkSayfa? = nil
 
+    /// Metin Kitaplık açıkken çözülürse resimleri yeniden okunur.
+    private struct Okuma: Equatable {
+        let id: UUID
+        let cozuldu: Bool
+    }
+
     private struct IlkSayfa {
         let belirtecler: [Belirtec]
         let cozum: SayfaCozumu?
@@ -280,13 +286,13 @@ struct KitaplikResimleri<Icerik: View>: View {
         icerik(ilkSayfa.map {
             kapakResimleri(belirtecler: $0.belirtecler, cozum: $0.cozum, kelimeler: durum.kelimeler, enFazla: enFazla)
         })
-        .task(id: oge.id) {
+        .task(id: Okuma(id: oge.id, cozuldu: oge.asilYuzde != nil)) {
             guard let ilk = oge.metin.sayfalar.first else {
                 ilkSayfa = IlkSayfa(belirtecler: [], cozum: nil)
                 return
             }
             let veri = await durum.depo.cozum(metin: oge.id, sayfa: 0)
-            ilkSayfa = IlkSayfa(belirtecler: belirtecle(ilk), cozum: sayfaCozumu(veri))
+            ilkSayfa = IlkSayfa(belirtecler: belirtecle(ilk), cozum: sayfaCozumu(veri, metin: ilk))
         }
     }
 }

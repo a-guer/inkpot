@@ -23,7 +23,23 @@ enum EkranGoruntusu {
         durum.bolum = .kitaplik
         // Örnek verinin en yeni metni (sayfa çözümü ve resimlerle); kolay durumlarında kolay sürümlü ders
         // kitabı sayfası; kitap durumlarında örnek e-kitap.
-        let acilan = bolum.kolayMetinMi
+        if bolum.ikizMi {
+            await durum.ikizHazir()
+            await durum.ekranIkizKur(acilacak: bolum.hazirMetin)
+            if bolum == .kitaplikHazir { await durum.ekranHazirlariAc() }
+            if bolum == .yol || bolum == .yolCiftler || bolum == .yolCiftAyrinti { durum.bolum = .yol }
+            if let id = bolum.hazirMetin {
+                // `bolum`u okuyucuya kendisi geçirir.
+                let acildi = (try? await durum.hazirMetinAc(id)) ?? false
+                FileHandle.standardError.write(Data("ekran: hazır metin \(id) \(acildi ? "açık" : "YOK")\n".utf8))
+            }
+            FileHandle.standardError.write(Data(("ekran: yol \(durum.yolDurumu) metin \(durum.yolListesi.count) "
+                + "kalınan \(durum.yoldaKalinan?.id ?? "yok") çift \(durum.ciftListesiTumu.count) "
+                + "bu akşam \(durum.aksamCiftleri.count)\n").utf8))
+        }
+        let acilan = bolum.hazirMetin != nil
+            ? nil
+            : bolum.kolayMetinMi
             ? durum.metinler.firstIndex { $0.id == OrnekVeri.kolayMetinKimligi }
             : bolum.kitapMetniMi
             ? durum.metinler.firstIndex { $0.id == OrnekVeri.kitapKimligi }
@@ -88,6 +104,11 @@ enum EkranGoruntusu {
                 + "ses \(durum.seslendirici.sesler.count)\n").utf8))
         }
         let kartIcerigi = bolum.kartKelimesi.flatMap { karti($0, durum: durum) }
+        if bolum == .kartCift {
+            let a = durum.ekranCiftKartiGoster()
+            FileHandle.standardError.write(Data(("ekran: kart \(a?.lemma ?? "YOK") çift grubu "
+                + "\(durum.kartCifti?.gruplar.count ?? 0)\n").utf8))
+        }
         if bolum.hikayeMi {
             // Hikâye (Plan 4): zorlanan durum yalnız bellekte; görünümün `.task` yenilemesinden sonra da
             // `hikayeyiSurdur`/`hikayeyiDenetle` onu yeniden uygular (R4-6). `hikaye-ayarsiz` boş veriyle zorlamasız.
@@ -106,7 +127,7 @@ enum EkranGoruntusu {
             FileHandle.standardError.write(Data(("ekran: kasaba ev \(durum.kasaba.count) sönük \(durum.anlik.sonukler.count) "
                 + "şehir \(durum.kasabaSehir) yürüyüş \(b.kasabaYuruyus ?? 0) fare \(b.kasabaFare ?? "yok")\n").utf8))
         }
-        if bolum == .yuruyus { yuruyusu(durum: durum) }
+        if bolum == .yuruyus || bolum == .yuruyusCift { yuruyusu(durum: durum, ciftOnde: bolum == .yuruyusCift) }
         if bolum == .ayarlarGeriYukleOnay {
             // Onay katmanı, örnek verinin yedeğinin özetiyle (bellekte; dosya okunmaz, hiçbir şey hazırlanmaz).
             await durum.ekranGeriYuklemeOnayiGoster()
@@ -333,14 +354,26 @@ enum EkranGoruntusu {
     /// Akşam yürüyüşü: örneğin bu akşamki lambaları, kartların yönü sabit (`--yuruyus-yon`, varsayılan
     /// resimden; görüntü günden bağımsız olsun). Durum makinesi yalnız bellekte ilerler: ekran modunda
     /// `yuruyusCevapla` deftere yazmaz. Her cevaptan önce kart gösterilir (gösterilmemiş kart cevap almaz).
-    private static func yuruyusu(durum: UygulamaDurumu) {
+    /// `ciftOnde`: önce bir kelime, sonra bir eş/zıt çifti; `--yuruyus-cevap` ile kelimenin lambası yanık, çiftin cevabı açık.
+    private static func yuruyusu(durum: UygulamaDurumu, ciftOnde: Bool) {
         let b = Baslatma.simdiki
         let yon = b.yuruyusYonu ?? .resimden
         durum.yuruyusuBaslat()
         let kartlar = yuruyusKartlari(durum.anlik.sonukler, kelimeler: durum.kelimeler, gun: durum.anlik.bugun)
             .map { $0.yonlu(yon) }
         durum.yuruyus = AksamYuruyusu(kartlar: kartlar)
-        if b.yuruyusBitti {
+        if ciftOnde {
+            let ciftler = durum.aksamCiftleri.map { YuruyusOgesi.cift(kartYap($0, gun: durum.anlik.bugun)) }
+            let kelimeler = kartlar.map { YuruyusOgesi.kelime($0) }
+            if b.yuruyusCevap {
+                durum.yuruyus = AksamYuruyusu(ogeler: Array(kelimeler.prefix(1)) + ciftler + Array(kelimeler.dropFirst()))
+                durum.yuruyusGoster()
+                durum.yuruyusCevapla(hatirladi: true)
+                durum.yuruyusGoster()
+            } else {
+                durum.yuruyus = AksamYuruyusu(ogeler: ciftler + kelimeler)
+            }
+        } else if b.yuruyusBitti {
             while durum.yuruyus?.bitti == false {
                 durum.yuruyusGoster()
                 durum.yuruyusCevapla(hatirladi: true)
@@ -354,8 +387,9 @@ enum EkranGoruntusu {
             durum.yuruyusGoster()
         }
         let y = durum.yuruyus
+        let ondeki: String = y?.simdiki?.lemma ?? y?.simdikiOge?.id ?? "yok"
         FileHandle.standardError.write(Data(("ekran: yürüyüş kart \(kartlar.count) yön \(yon.rawValue) "
-            + "şimdiki \(y?.simdiki?.lemma ?? "yok") gösterildi \(y?.gosterildi ?? false) "
+            + "şimdiki \(ondeki) gösterildi \(y?.gosterildi ?? false) "
             + "yanan \(y?.lambalar.filter { $0 }.count ?? 0) bitti \(y?.bitti ?? false) "
             + "zemin kasaba (şehir penceresi \(Sehir.yananSayi(bilinen: durum.kasabaSehir)), "
             + "fener \(RihtimFenerleri.olcekler.count * 2), bulanıklık \(Int(YuruyusSahnesi.bulaniklik)))\n").utf8))

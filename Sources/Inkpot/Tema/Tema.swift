@@ -50,6 +50,17 @@ enum Tema {
         static var de: Color { sayilabilir }
         static var het: Color { sayilamaz }
 
+        /// Eş/zıt çiftin iki yanı: sıcak `a`, serin `b`. Yazının altında `TemaPaleti.ciftIzi` (%45) opaklıkla durur.
+        static var ciftA: Color { cift(palet.ciftA) }
+        static var ciftB: Color { cift(palet.ciftB) }
+        /// `acikKart`: gece sahnesindeki hep açık kartta.
+        static func ciftRengi(_ yan: CiftYani, acikKart: Bool = false) -> Color {
+            switch yan {
+            case .a: acikKart ? AcikKart.ciftA : ciftA
+            case .b: acikKart ? AcikKart.ciftB : ciftB
+            }
+        }
+
         // Ortak ekranların zemin parıltıları (`ArkaPlan`); Afiş düzdür.
         static var sicakParilti: Color {
             switch tema {
@@ -212,6 +223,8 @@ enum Tema {
         static var sayilabilir: Color { sec(\.sayilabilir, 0x1F5FC4) }
         static var sayilamaz: Color { sec(\.sayilamaz, 0xB5480F) }
         static var duzensiz: Color { sec(\.duzensiz, 0x74509F) }
+        static var ciftA: Color { sec(\.ciftA, 0xFFD84A) }
+        static var ciftB: Color { sec(\.ciftB, 0x6EDCC0) }
     }
 
     // MARK: Köşe

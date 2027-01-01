@@ -155,7 +155,7 @@ import InkpotCore
     }
 
     /// Yedek ekranları (R3-7): onay Ayarlar'ın Veri sekmesinde açılır, açılış notu Kitaplık'ta. `ayarlarMi`
-    /// yalnız iki Ayarlar durumunda doğrudur. `--geri-yukle-bekle` yalnız pozitif bir pid alır.
+    /// yalnız Ayarlar durumlarında doğrudur. `--geri-yukle-bekle` yalnız pozitif bir pid alır.
     @Test func yedekEkranlariVeBekleme() {
         func b(_ ad: String, _ ek: [String] = []) -> Baslatma {
             Baslatma(argumanlar: ["Inkpot", "--ekran", ad, "--cikti", "/tmp/a.png", "--ornek"] + ek)
@@ -169,7 +169,7 @@ import InkpotCore
         #expect(b("ayarlar-geri-yukle-onay").ekran?.ayarlarMi == true)
         #expect(b("kitaplik-yedek-yuklendi").ekran?.ayarlarMi == false)
         let ayarlar = Baslatma.EkranBolumu.allCases.filter(\.ayarlarMi)
-        #expect(ayarlar == [.ayarlar, .ayarlarGeriYukleOnay])
+        #expect(ayarlar == [.ayarlar, .ayarlarGeriYukleOnay, .ayarlarHakkinda])
         // Onay kendi sekmesini seçer; `--ayar-bolumu` her zaman önce gelir.
         #expect(b("ayarlar-geri-yukle-onay").ayarSekmesi == .veri)
         #expect(b("ayarlar", ["--ayar-bolumu", "veri"]).ayarSekmesi == .veri)
@@ -181,6 +181,42 @@ import InkpotCore
         #expect(Baslatma(argumanlar: ["Inkpot", "--geri-yukle-bekle", "x", "--ornek"]).ornek)
         #expect(Baslatma(argumanlar: ["Inkpot", "--geri-yukle-bekle"]).geriYukleBekle == nil)
         #expect(Baslatma(argumanlar: ["Inkpot"]).geriYukleBekle == nil)
+    }
+
+    /// Yol, eş/zıt çiftler ve hazır kitaplık: on ekran; açılan sekme ve metin adından bellidir, zorlamalar yalnız ekran
+    /// modunda.
+    @Test func ikizEkranlari() {
+        func b(_ ad: String, _ ek: [String] = []) -> Baslatma {
+            Baslatma(argumanlar: ["Inkpot", "--ekran", ad, "--cikti", "/tmp/a.png", "--ornek"] + ek)
+        }
+        let adlar = ["yol", "yol-ciftler", "yol-cift-ayrinti", "kitaplik-hazir", "kitaplik-baglantilar", "oku-isaret", "oku-son",
+                     "kart-cift", "yuruyus-cift", "ayarlar-hakkinda"]
+        for ad in adlar {
+            #expect(b(ad).ekran?.rawValue == ad)
+            #expect(b(ad).ekran?.ikizMi == true)
+            #expect(b(ad).ekran?.ilkMi == false && b(ad).ekran?.hikayeMi == false && b(ad).ekran?.kartKelimesi == nil)
+        }
+        #expect(Baslatma.EkranBolumu.allCases.filter(\.ikizMi).map(\.rawValue) == adlar)
+        #expect(adlar.filter { b($0).ekran?.okuMu == true } == ["oku-isaret", "oku-son", "kart-cift"])
+        #expect(adlar.filter { b($0).ekran?.hazirMetin == "own-a1-1" } == ["oku-isaret", "oku-son", "kart-cift"])
+        #expect(b("yol").yolSekmesi == .metinler)
+        #expect(b("yol-ciftler").yolSekmesi == .ciftler)
+        #expect(b("yol-ciftler").yolCiftAyrintisi == nil)
+        #expect(b("yol-cift-ayrinti").yolSekmesi == .ciftler)
+        #expect(b("yol-cift-ayrinti").yolCiftAyrintisi == Baslatma.ekranCifti)
+        #expect(b("kitaplik").kitaplikSekmesi == .metinlerin)
+        #expect(b("kitaplik-hazir").kitaplikSekmesi == .hazir)
+        #expect(b("kitaplik-baglantilar").kitaplikSekmesi == .baglantilar)
+        #expect(b("oku-son").okuSonu)
+        #expect(!b("oku-isaret").okuSonu)
+        #expect(b("ayarlar-hakkinda").ayarSekmesi == .hakkinda)
+        #expect(b("ayarlar", ["--ayar-bolumu", "hakkinda"]).ayarSekmesi == .hakkinda)
+        // Ekran modu dışında zorlama yok.
+        let duz = Baslatma(argumanlar: ["Inkpot", "--ekran", "yol-cift-ayrinti"])
+        #expect(duz.yolSekmesi == .metinler && duz.yolCiftAyrintisi == nil)
+        #expect(!Baslatma(argumanlar: ["Inkpot", "--ekran", "oku-son"]).okuSonu)
+        #expect(Baslatma(argumanlar: ["Inkpot", "--ekran", "kitaplik-hazir"]).kitaplikSekmesi == .metinlerin)
+        #expect(Baslatma(argumanlar: ["Inkpot", "--ekran", "ayarlar-hakkinda"]).ayarSekmesi == nil)
     }
 
     /// R3-26: yedekteki `nil` ayar silinir, aralık dışı değer kırpılır; okunan değerler geri yazılabilir.
@@ -369,6 +405,17 @@ import InkpotCore
         #expect(a.gunlukSinir == 10)
     }
 
+    /// İzler ayar hiç yazılmamışken açıktır; akşamın payı gidip gelir.
+    @Test func ciftAyarlari() {
+        let d = gecici()
+        #expect(Ayarlar.ciftlerGorunur(d))
+        d.set(false, forKey: Ayarlar.ciftlerGorunurAnahtari)
+        #expect(!Ayarlar.ciftlerGorunur(d))
+        #expect(Ayarlar.aksamCiftPayi(d) == nil)
+        Ayarlar.aksamCiftPayiniYaz(CiftPayi(gun: "2027-01-01", sayi: 5), d)
+        #expect(Ayarlar.aksamCiftPayi(d) == CiftPayi(gun: "2027-01-01", sayi: 5))
+    }
+
     @Test func adresDogrulama() {
         #expect(Ayarlar.adresURL("http://100.64.0.10:8318")?.port == 8318)
         #expect(Ayarlar.adresURL(" https://ornek.local ") != nil)
@@ -428,6 +475,35 @@ private struct SabitGonderici: MesajGonderici {
         #expect(HataMetni.genel(.ayarYok) == "Adres ya da ayar hatalı")
         #expect(HataMetni.genel(.yetkisiz) == "Anahtar hatalı")
         #expect(HataMetni.genel(.baglantiYok) == "Sunucuya ulaşılamadı")
+    }
+}
+
+@Suite struct KartIstegiTests {
+    private let isaret = SozcukIsareti.grup(MetinGrubu(a: ["big"], b: ["small"], ta: "büyük", tb: "küçük"), .a, obek: nil)
+
+    /// Aynı kelimenin başka yerinden gelen istek yeni işareti taşır, kartın kalanı değişmez; boş cümle eskisini silmez.
+    @Test func baskaYerdenIsaretTazelenir() {
+        let a = KelimeAnahtari(lemma: "big", anlamNo: 1)
+        let ilk = KartIstegi(anahtar: a, tur: .sifat, cumle: "A big house.", cozumlu: true, yuzey: "big", isaret: isaret)
+        let yeni = ilk.isaretli(nil, yuzey: "bigger", cumle: "")
+        #expect(yeni == KartIstegi(anahtar: a, tur: .sifat, cumle: "A big house.", cozumlu: true, yuzey: "bigger"))
+        #expect(yeni.isaretli(isaret, yuzey: "big", cumle: "My big dog.").cumle == "My big dog.")
+        #expect(yeni.isaretli(isaret, yuzey: "big", cumle: "My big dog.").isaret == isaret)
+    }
+
+    /// "Yeniden dene" aynı isteği yineler: metindeki biçim ve işaret kaybolmaz.
+    @Test @MainActor func yenidenDenemeIsaretiTasir() async throws {
+        let kok = FileManager.default.temporaryDirectory.appendingPathComponent("inkpot-istek-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: kok) }
+        let d = try UygulamaDurumu(kok: kok, ekranModu: true)
+        d.kartGoster(KelimeAnahtari(lemma: "big", anlamNo: 1), tur: .sifat, yuzey: "big", isaret: isaret)
+        #expect(d.kartCifti?.gruplar.count == 1)
+        await d.kartYenidenDene()
+        #expect(d.kartIstegi?.yuzey == "big")
+        #expect(d.kartIstegi?.isaret == isaret)
+        #expect(d.kartCifti?.gruplar.count == 1)
+        d.kartKapat()
+        #expect(d.kartCifti == nil)
     }
 }
 

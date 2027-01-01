@@ -3,7 +3,7 @@ import InkpotCore
 import SwiftUI
 
 /// Akşam yolu temasının kelime kartı: resim yanan bir pencere gibi parlar; altında kelime, sarı ışıkta anlamı, kısa
-/// açıklaması, parçaları ve aynı parçayı taşıyan kelimeler; en altta kasabadaki yeri.
+/// açıklaması, parçaları, aynı parçayı taşıyan kelimeler, eş ve zıtları; en altta kasabadaki yeri.
 ///
 /// Yanda (geniş pencere) her şey tek sütunda ortalıdır; kipselde (dar pencere, camı konak verir) resim solda, yazı sağda.
 struct AksamKart: View {
@@ -41,14 +41,11 @@ private struct AksamYandaKart: View {
     }
 
     private var kurulusVar: Bool {
-        !k.tuglalar.isEmpty || !k.aile.isEmpty || (k.yukleniyor && k.kurulusBeklenir)
+        !k.tuglalar.isEmpty || !k.aile.isEmpty || (k.hal == .iskelet && k.kurulusBeklenir)
     }
 
-    /// Taslak: 516 × 718 kartta 256 pt resim. Alçak kartta resim, altındaki her şey (parçalar, aile, düğmeler ve
-    /// kasabadaki yer) kaydırmadan sığacak kadar küçülür; dar kartta da küçülür.
-    private func resimCapi(_ alan: CGSize, sikisik: Bool) -> CGFloat {
-        let obur: CGFloat = (sikisik ? 432 : 462) - (kurulusVar ? 0 : 130)
-        return max(120, min(256 * alan.height / 718, alan.width * 0.5, alan.height - obur)).rounded()
+    private func resimCapi(_ alan: CGSize) -> CGFloat {
+        CGFloat(aksamKartResmi(kart: alan, kurulusVar: kurulusVar, ciftSatiri: ciftSatirSayisi(k.ciftler)))
     }
 
     private func icerik(_ alan: CGSize) -> some View {
@@ -56,10 +53,14 @@ private struct AksamYandaKart: View {
         let sikisik = alan.height < 700
         return VStack(spacing: 0) {
             VStack(spacing: sikisik ? 12 : 16) {
-                AksamKartResmi(k: k, cap: resimCapi(alan, sikisik: sikisik))
+                if k.resimAlani { AksamKartResmi(k: k, cap: resimCapi(alan)) }
                 AksamKartYazisi(k: k, punto: dar ? 38 : (sikisik ? 42 : 46), ortala: true, sikisik: sikisik)
                 AksamKartKurulusu(k: k, dar: dar, aralik: sikisik ? 12 : 16)
+                AksamCiftler(k: k)
+                    .frame(maxWidth: 520)
             }
+            // Resim hiç gelmeyecekse kelime kapatma düğmesinin altından başlar.
+            .padding(.top, k.resimAlani ? 0 : 40)
             Spacer(minLength: sikisik ? 10 : 14)
             AksamKartAyagi(k: k)
         }
@@ -87,12 +88,13 @@ private struct AksamKipselKart: View {
     var body: some View {
         VStack(spacing: olcu.bolumAraligi) {
             HStack(alignment: .center, spacing: olcu.ustAralik) {
-                AksamKartResmi(k: k, cap: olcu.resim - 24)
+                if k.resimAlani { AksamKartResmi(k: k, cap: olcu.resim - 24) }
                 AksamKartYazisi(k: k, punto: olcu.baslik - 8, ortala: false)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.trailing, 40)   // konağın kapatma düğmesine değmesin
             AksamKartKurulusu(k: k, dar: false)
+            AksamCiftler(k: k)
             AksamKartAyagi(k: k)
         }
         .frame(maxWidth: .infinity)
@@ -200,24 +202,26 @@ private struct AksamKartYazisi: View {
 
     @ViewBuilder
     private var govde: some View {
-        if let kart = k.kart {
-            Text(verbatim: kart.anlam)
+        if let anlam = k.anlam {
+            Text(verbatim: anlam)
                 .font(Tema.Yazi.arayuz(sikisik ? 21 : 23, .semibold))
                 .foregroundStyle(AksamTon.sari)
                 .multilineTextAlignment(ortala ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .transition(.opacity)
+        }
+        if k.kart != nil {
             KartAha(k: k, yazi: Tema.Yazi.arayuz(sikisik ? 15 : 16), vurgu: Tema.Yazi.arayuz(sikisik ? 15 : 16, .semibold))
                 .multilineTextAlignment(ortala ? .center : .leading)
                 .lineSpacing(4)
                 .frame(maxWidth: 440, alignment: ortala ? .center : .leading)
                 .transition(.opacity)
-        } else if k.hata != nil {
+        } else if k.yukleniyor {
+            iskelet
+                .transition(.opacity)
+        } else if k.hal == .hata {
             KartHataGorunumu(k: k, hizalama: hiza)
                 .padding(.top, 8)
-                .transition(.opacity)
-        } else {
-            iskelet
                 .transition(.opacity)
         }
     }
@@ -226,7 +230,7 @@ private struct AksamKartYazisi: View {
     private var iskelet: some View {
         if ortala {
             VStack(spacing: 12) {
-                cizgi(150, 18)
+                if k.anlam == nil { cizgi(150, 18) }
                 cizgi(330, 12)
                 cizgi(240, 12)
             }
@@ -235,7 +239,7 @@ private struct AksamKartYazisi: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Anlam geliyor"))
         } else {
-            KartIskeletSatirlari()
+            KartIskeletSatirlari(anlamli: k.anlam != nil)
         }
     }
 
@@ -262,7 +266,7 @@ private struct AksamKartKurulusu: View {
                 if !k.aile.isEmpty { AksamAile(aile: Array(k.aile.prefix(4))) }
             }
             .transition(.opacity)
-        } else if k.yukleniyor && k.kurulusBeklenir {
+        } else if k.hal == .iskelet && k.kurulusBeklenir {
             HStack(spacing: 38) {
                 ForEach(0..<2, id: \.self) { _ in
                     RoundedRectangle(cornerRadius: Tema.Kose.kart, style: .continuous)
@@ -386,6 +390,20 @@ private struct AksamAile: View {
     }
 }
 
+/// Eş ve zıtlar, parça kutularının camında.
+private struct AksamCiftler: View {
+    let k: KartBaglami
+
+    var body: some View {
+        if !k.ciftler.isEmpty {
+            KartCiftBolumu(k: k, bicim: KartCiftBicimi(aralik: 10))
+                .padding(.vertical, 14)
+                .padding(.horizontal, 16)
+                .background(AksamTon.kutu, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+    }
+}
+
 // MARK: - Ayak
 
 /// "Daha fazla", yeniden çizim ve notu; en altta kelimenin kasabadaki yeri.
@@ -399,6 +417,7 @@ private struct AksamKartAyagi: View {
         VStack(spacing: 12) {
             if dugmeVar { dugmeler }
             KartNotSatiri(k: k)
+            KartVeriNotu(k: k)
             if k.fazla.wrappedValue, let kart = k.kart {
                 DahaFazlaBolumu(kart: kart, dar: k.yer == .yanda)
                     .kartFazlaBasi()

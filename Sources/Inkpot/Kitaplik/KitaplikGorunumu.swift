@@ -4,10 +4,11 @@ import InkpotCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Kitaplık'ın konağı: metin getirme (⌘V, .txt/.md/.epub bırakma ve seçme, web bağlantısı), açma, silme onayı ve notlar.
-/// Çizim temanındır (`TemaKitaplik`): her şeyi `KitaplikBaglami`dan alır.
+/// Kitaplık'ın konağı: metin getirme (⌘V, .txt/.md/.epub bırakma ve seçme, web bağlantısı), açma, silme onayı, notlar ve üç
+/// sekme. "Metinlerin"i tema çizer (`TemaKitaplik`): her şeyi `KitaplikBaglami`dan alır. Metin her sekmede getirilebilir.
 struct KitaplikGorunumu: View {
     @Environment(UygulamaDurumu.self) private var durum
+    @Environment(BolumOturumu.self) private var oturum
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
     /// Dosya sürüklenirken getirme alanı vurgulanır.
     @State private var birakmaHedefi = false
@@ -15,14 +16,24 @@ struct KitaplikGorunumu: View {
     @State private var silinecek: Metin? = nil
     @State private var silmeSoruluyor = false
     @State private var dosyaSeciliyor = false
+    /// Açılmakta olan hazır metin ve indirilmekte olan bağlantının adresi.
+    @State private var acilan: String? = nil
+    @State private var getirilen: String? = nil
+    /// İlk değer önceki girişten: raf her girişte boş belirip dolmasın.
+    @State private var onerilenler: [HazirSatir] = KitaplikGorunumu.sonOnerilenler
     /// ⌘V düzen menüsünün Yapıştır komutuyla gelir; görünüm odaktayken (metin alanı odakta değilken) çalışır.
     @FocusState private var odakta: Bool
 
+    private static var sonOnerilenler: [HazirSatir] = []
+
+    private var sekme: KitaplikSekmesi { oturum.kitaplik.sekme }
+
     private var baglam: KitaplikBaglami {
-        let renkler = kapakRenkSiralari(durum.metinler)
+        let metinler = durum.kendiMetinler
+        let renkler = kapakRenkSiralari(metinler)
         return KitaplikBaglami(
             durum: durum,
-            ogeler: durum.metinler.map { m in
+            ogeler: metinler.map { m in
                 KitaplikBaglami.Oge(metin: m, renkSirasi: renkler[m.id] ?? 0,
                                     asilYuzde: durum.metinAnlayislari[m.id]?.anlayis.yuzde,
                                     kolay: durum.kolayAnlayislari[m.id],
@@ -34,18 +45,20 @@ struct KitaplikGorunumu: View {
             baglantiKapali: baglantiKapali,
             baglanti: Binding(get: { durum.baglantiAlani }, set: { durum.baglantiAlaniniYaz($0) }),
             baglantiGonder: { baglantiyiEkle(durum.baglantiAlani) }, yapistir: yapistir,
-            dosyaSec: { dosyaSeciliyor = true }, acilisNotunuKapat: acilisNotunuKapat)
+            dosyaSec: { dosyaSeciliyor = true }, acilisNotunuKapat: acilisNotunuKapat,
+            sekme: sekme, sekmeSec: sekmeSec, onerilenler: onerilenler, hazirAc: hazirAc, acilan: acilan,
+            hazirYuzdeler: durum.hazirYuzdeler(), baglantidanGetir: baglantidanGetir, getirilen: getirilen,
+            odagaDon: { odakta = true })
     }
 
     var body: some View {
-        TemaKitaplik(k: baglam)
-            .animation(Tema.Hareket.uygun(hareketiAzalt), value: durum.metinler.map(\.id))
-            .animation(Tema.Hareket.uygun(hareketiAzalt), value: durum.geriYuklemeSonucu)
-            .animation(Tema.Hareket.uygun(hareketiAzalt), value: durum.kurtarilanGuvenlikYedegi)
-            .animation(Tema.Hareket.uygun(hareketiAzalt), value: not)
-            .animation(Tema.Hareket.uygun(hareketiAzalt), value: indiriliyor)
-            .animation(Tema.Hareket.uygun(hareketiAzalt), value: durum.acilanKitap)
+        sayfa
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay {
+                if birakmaHedefi, sekme != .metinlerin { BaskaSekmedeBirakma().transition(.opacity) }
+            }
+            .task { await durum.hazirListeyiYukle() }
+            .task(id: oneriAnahtari) { await onerileriBul() }
             .dropDestination(for: URL.self) { urller, _ in
                 birak(urller)
             } isTargeted: { hedefte in
@@ -58,6 +71,7 @@ struct KitaplikGorunumu: View {
             .focused($odakta)
             .onPasteCommand(of: [.plainText, .utf8PlainText, .text, .url]) { _ in yapistir() }
             .onAppear { odakta = true }
+            .onChange(of: sekme) { if !KitaplikSekmeleri.klavyeyle { odakta = true } }
             // Not görünmeden de duyulsun (indirme sonucu, alan odakta değilken gelebilir).
             .onChange(of: not) { _, yeni in
                 if let yeni { AccessibilityNotification.Announcement(AttributedString(yeni.metin)).post() }
@@ -73,6 +87,59 @@ struct KitaplikGorunumu: View {
             } message: { metin in
                 Text("“\(metin.baslik)” ve okuma ilerlemesi silinir. Öğrendiğin kelimeler ve resimleri kalır.")
             }
+    }
+
+    /// Açık sekme. Canlandırmalar yalnız "Metinlerin"dedir: hazır kitaplığın uzun listesi onlarla yeniden ölçülmesin.
+    private var sayfa: some View {
+        let k = baglam
+        return ZStack {
+            switch k.sekme {
+            case .metinlerin:
+                TemaKitaplik(k: k)
+                    .animation(Tema.Hareket.uygun(hareketiAzalt), value: k.ogeler.map(\.id))
+                    .animation(Tema.Hareket.uygun(hareketiAzalt), value: k.onerilenler.map(\.id))
+                    .animation(Tema.Hareket.uygun(hareketiAzalt), value: k.acilisNotu?.metin)
+                    .animation(Tema.Hareket.uygun(hareketiAzalt), value: not)
+                    .animation(Tema.Hareket.uygun(hareketiAzalt), value: indiriliyor)
+                    .animation(Tema.Hareket.uygun(hareketiAzalt), value: durum.acilanKitap)
+                    .transition(.opacity)
+            case .hazir:
+                HazirKitaplik(k: k)
+                    .transition(.opacity)
+            case .baglantilar:
+                Baglantilar(k: k)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    // MARK: Öneriler
+
+    /// Önerileri değiştirebilecek her şey.
+    private struct OneriAnahtari: Equatable {
+        let dizinVar, defterVar, biliniyor: Bool
+        let ogrenme, cift, kelimeler: Int
+        let anlayislar: [UUID: MetinAnlayisi]
+        let acilmislar: [String]
+    }
+
+    private var oneriAnahtari: OneriAnahtari {
+        OneriAnahtari(dizinVar: durum.hazirDizin != nil, defterVar: durum.yolDurumu == .hazir || durum.yolDurumu == .hata,
+                      biliniyor: durum.yuzdeBiliniyor, ogrenme: durum.ogrenmeSurumu, cift: durum.ciftSurumu,
+                      kelimeler: durum.kelimelerSurumu, anlayislar: durum.metinAnlayislari,
+                      acilmislar: durum.metinler.compactMap(\.ikizId))
+    }
+
+    /// Okunmuş ve açılmış metinler önerilmez; çift defteri okunana dek beklenir.
+    private func onerileriBul() async {
+        let a = oneriAnahtari
+        guard let dizin = durum.hazirDizin, a.defterVar else { return }
+        let yuzdeler = durum.hazirYuzdeler()
+        let atla = Set(durum.ciftAnligi.okunanlar.keys).union(a.acilmislar)
+        let yeni = await Task.detached(priority: .userInitiated) { dizin.onerilen(yuzde: yuzdeler, atla: atla) }.value
+        guard !Task.isCancelled, yeni != onerilenler else { return }
+        onerilenler = yeni
+        Self.sonOnerilenler = yeni
     }
 
     /// "Dosya seç" penceresinin kabul ettiği türler (bırakmadakiyle aynı uzantılar).
@@ -95,6 +162,36 @@ struct KitaplikGorunumu: View {
     }
 
     // MARK: Eylemler
+
+    private func sekmeSec(_ s: KitaplikSekmesi) {
+        guard s != sekme else { return }
+        withAnimation(Tema.Hareket.solma) { oturum.kitaplik.sekme = s }
+    }
+
+    private func hazirAc(_ id: String) {
+        guard acilan == nil else { return }
+        acilan = id
+        Task {
+            defer { acilan = nil }
+            do {
+                durum.kitaplikNotu = try await durum.hazirMetinAc(id) ? nil : "Bu metin veride bulunamadı."
+            } catch {
+                durum.kitaplikNotu = "Metin açılamadı. Birkaç saniye sonra yeniden dene."
+            }
+        }
+    }
+
+    /// Gelen sayfa kendi metinlerine eklenir ve açılır; gelmezse neden satır içi nottadır.
+    private func baglantidanGetir(_ b: DisBaglanti) {
+        guard !baglantiKapali, getirilen == nil, !indiriliyor else { return }
+        getirilen = b.url
+        durum.kitaplikNotu = nil
+        durum.baglantiHatasiniKapat()
+        Task {
+            defer { getirilen = nil }
+            if let not = await durum.baglantidanGetir(b) { durum.kitaplikNotu = not.metin }
+        }
+    }
 
     private func acilisNotunuKapat() {
         guard !durum.ekranModu else { return }
@@ -256,6 +353,25 @@ struct KitaplikGorunumu: View {
                 durum.kitaplikNotu = "Metin silinemedi. Veri klasörünün yazılabilir olduğundan emin ol."
             }
         }
+    }
+}
+
+/// "Hazır kitaplık" ve "Bağlantılar"da dosya sürüklenirken: bıraktığın metin buraya değil Metinlerin'e gider.
+private struct BaskaSekmedeBirakma: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: min(Tema.Kose.yuzey, 20), style: .continuous)
+            .strokeBorder(Tema.Renk.zeminVurgu, style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
+            .padding(8)
+            .overlay(alignment: .bottom) {
+                Label("Bırak, Metinlerin’e ekleyeyim", cizgi: .arti)
+                    .font(Tema.Yazi.arayuz(15, .semibold))
+                    .foregroundStyle(Tema.Renk.murekkep)
+                    .padding(.horizontal, 20)
+                    .frame(height: 44)
+                    .camYuzey(RoundedRectangle(cornerRadius: min(Tema.Kose.dugme, 22), style: .continuous))
+                    .padding(.bottom, 28)
+            }
+            .allowsHitTesting(false)
     }
 }
 #endif

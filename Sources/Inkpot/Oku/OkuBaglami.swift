@@ -18,6 +18,14 @@ struct KelimeOzeti: Equatable {
     let parca: OkumaParcasi?
 }
 
+/// Metnin son sayfasından sonra dönülecek yer: metnin açıldığı liste.
+struct OkuDonusu {
+    /// "Yola dön", "Kitaplık'a dön".
+    let ad: String
+    let simge: CizgiSimgesi
+    let git: () -> Void
+}
+
 /// Temanın kendi yön tuşu davranışı (Sahne: cümleler arasında gezme). `.okuYatayOk` doldurur, konak ←/→ gelince önce
 /// buna sorar.
 @MainActor
@@ -45,8 +53,14 @@ struct OkuBaglami {
     /// "Bunun %x'ini anlıyorsun"; hiçbir sayfa çözülmediyse nil. `yuzdeNotu`: e-kitapta "çözülen bölümlere göre".
     let yuzde: Int?
     let yuzdeNotu: String?
+    /// Hazır metinde kullanıcının seviyesi bilinmiyor (tarama yapılmamış): yüzde söylenemez.
+    let seviyeBilinmiyor: Bool
     /// "Bölüm 2 / 3 · Thuis"; bölümsüz metinde nil.
     let bolumKonumu: String?
+    /// Hazır metnin kaydı (çiftler, alıştırma, kaynak); kendi metninde ve okunana dek nil.
+    let kayit: HazirKayit?
+    /// Yolun metni.
+    let yoldaMi: Bool
 
     // Metin
     /// Gösterilen sürümün (asıl ya da kolay) bütün parçaları; `id` belirteç sırasıdır.
@@ -55,6 +69,12 @@ struct OkuBaglami {
     /// Gövdenin ilk belirteci: 0. sayfada başlık paragrafı metinde gösterilmez.
     let govdeBasi: Int
     let icerik: SayfaOnbellegi.Sonuc
+
+    // Eş ve zıt anlamlılar
+    /// Metindeki izler açık mı (⌘E). Kapalıyken de kartın eş/zıt bölümü doludur.
+    let ciftlerGorunur: Bool
+    /// Kartı açık sözcüğün çiftleri (`icerik.ciftler.ciftler`deki sıra): metindeki iki yanları da belirginleşir.
+    let acikCift: Set<Int>
 
     // Dinleme
     let dinleme: Dinleme.Durum
@@ -79,7 +99,7 @@ struct OkuBaglami {
     /// −1 önceki, +1 sonraki sayfa; sınırdaysa false.
     let cevir: (Int) -> Bool
     let sayfayaGit: (Int) -> Void
-    let kitapliga: () -> Void
+    let donus: OkuDonusu
     let bolumListesiAcik: Bool
     let bolumListesiniAc: () -> Void
     let bolumListesiniKapat: () -> Void
@@ -99,6 +119,10 @@ struct OkuBaglami {
 
     var ilkSayfa: Bool { sayfa == 0 }
     var sonSayfa: Bool { sayfa + 1 >= toplam }
+    /// Eski hazır metnin ilk sayfası: kısa bir uyarı görünür.
+    var eskiNotuVar: Bool { ilkSayfa && kayit?.eski == true }
+    /// Belirteç sırası → eş/zıt işareti; izler kapalıyken boş.
+    var isaretler: [Int: CiftIsareti] { ciftlerGorunur ? icerik.ciftler.isaretler : [:] }
     /// Yanda açık bir kart var.
     var kartYanda: Bool { genis && acikKart != nil }
     /// Başlık paragrafı hariç parçalar.

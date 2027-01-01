@@ -255,6 +255,49 @@ import InkpotCore
         }
     }
 
+    // MARK: Veriyle dolu kart
+
+    @Test func kartinHali() {
+        // Kart yok, çift var: sözlük verisi, hata olsa da olmasa da.
+        #expect(KartMantigi.hal(kart: nil, ciftVar: true, anlam: nil, hata: nil) == .veri)
+        #expect(KartMantigi.hal(kart: nil, ciftVar: true, anlam: nil, hata: .baglanti) == .veri)
+        #expect(KartMantigi.hal(kart: nil, ciftVar: false, anlam: "kıyı", hata: .ayarYok) == .veri)
+        // Kart da çift de yok.
+        #expect(KartMantigi.hal(kart: nil, ciftVar: false, anlam: nil, hata: .baglanti) == .hata)
+        #expect(KartMantigi.hal(kart: nil, ciftVar: false, anlam: nil, hata: nil) == .iskelet)
+        // Kart varsa `veri` hiç seçilmez.
+        for (cift, anlam, hata) in [(true, "kıyı", nil), (true, nil, .genel), (false, nil, nil)] as [(Bool, String?, KartHatasi?)] {
+            #expect(KartMantigi.hal(kart: kart, ciftVar: cift, anlam: anlam, hata: hata) == .dolu)
+        }
+    }
+
+    @Test func veriNotuNedeniniSoyler() {
+        #expect(KartHatasi.ayarYok.veriNotu == "Resim ve okunuş için Claude bağlantısı gerekir")
+        #expect(KartHatasi.yogun.veriNotu == "Resim ve okunuş için sunucu şu an yoğun")
+        #expect(KartHatasi.anahtar.veriNotu == "Resim ve okunuş için anahtarı kontrol et")
+        #expect(KartHatasi.baglanti.veriNotu == "Resim ve okunuş bağlantı gelince gelir")
+        #expect(KartHatasi.genel.veriNotu == "Resim ve okunuş bu sefer gelmedi")
+        // Yalnız veriyle dolu kartta ve içerik gelmediyse; yüklenirken iskelet yeter.
+        #expect(KartMantigi.veriNotu(hal: .veri, hata: nil, ornekte: false) == nil)
+        #expect(KartMantigi.veriNotu(hal: .hata, hata: .genel, ornekte: false) == nil)
+        #expect(KartMantigi.veriNotu(hal: .veri, hata: .ayarYok, ornekte: false)
+                == KartVeriBilgisi(metin: KartHatasi.ayarYok.veriNotu, simge: "gearshape", eylem: .ayarlariAc))
+        #expect(KartMantigi.veriNotu(hal: .veri, hata: .baglanti, ornekte: false)?.eylem == .yenidenDene)
+        // Örnek kitaplık ağsızdır: Ayarlar da bir şey değiştirmez.
+        #expect(KartMantigi.veriNotu(hal: .veri, hata: .ayarYok, ornekte: true)
+                == KartVeriBilgisi(metin: ornekKitaplikNotu, simge: "lock", eylem: nil))
+    }
+
+    /// Resmi hiç gelmeyecek kartta boş daire durmaz.
+    @Test func resimAlani() {
+        #expect(KartMantigi.resimAlani(hal: .veri, hata: nil, resim: .iskelet))
+        #expect(!KartMantigi.resimAlani(hal: .veri, hata: .baglanti, resim: .resimsiz))
+        #expect(KartMantigi.resimAlani(hal: .veri, hata: .baglanti, resim: .resim("a.svg", not: nil)))
+        #expect(!KartMantigi.resimAlani(hal: .hata, hata: .ayarYok, resim: .resimsiz))
+        #expect(KartMantigi.resimAlani(hal: .hata, hata: .genel, resim: .resimsiz))
+        #expect(KartMantigi.resimAlani(hal: .dolu, hata: nil, resim: .resimsiz))
+    }
+
     // MARK: Bağlantı dönüşü
 
     @Test func baglantiHatasindaKartKendiliginden() {

@@ -2,8 +2,8 @@
 import InkpotCore
 import SwiftUI
 
-// Cümlenin altındaki çipler. Kart açıkken kelimenin anlamı ve parçaları ("a raincoat / yağmurluk = rain + coat"); kart
-// kapalıyken öne çıkan kelime, Türkçesi olmadan. Sığmayan sıra yana kayar.
+// Cümlenin altındaki çipler. Kart açıkken kelimenin anlamı, parçaları ("a raincoat / yağmurluk = rain + coat") ve eş, zıt
+// sözcükleri; kart kapalıyken öne çıkan kelime, Türkçesi olmadan. Sığmayan sıra yana kayar.
 
 struct SahneCipSirasi: View {
     let o: OkuBaglami
@@ -98,7 +98,7 @@ struct SahneArtikelli: View {
     }
 }
 
-/// Kart açıkken: anlam çipi, "=" ve parçalar.
+/// Kart açıkken: anlam çipi, "=" ve parçalar, sonra eş ve zıt sözcükler.
 private struct SahneKartCipleri: View {
     let k: KartBaglami
     let olcek: CGFloat
@@ -109,6 +109,10 @@ private struct SahneKartCipleri: View {
             ForEach(k.tuglalar) { t in
                 isaret(t.id == k.tuglalar.first?.id ? "=" : "+")
                 SahneParcaCipi(k: k, tugla: t, olcek: olcek)
+            }
+            if let g = k.ciftler.first(where: { !$0.es.isEmpty || !$0.zit.isEmpty }) {
+                SahneCiftCipi(k: k, grup: g, olcek: olcek)
+                    .transition(.opacity)
             }
         }
         .fixedSize()
@@ -129,7 +133,7 @@ private struct SahneAnlamCipi: View {
     var body: some View {
         HStack(spacing: 16 * olcek) {
             yazi
-            if k.hata == nil { ses } else { eylem }
+            if k.hal == .hata { eylem } else { ses }
         }
         .padding(.leading, 26 * olcek)
         .padding(.trailing, 14 * olcek)
@@ -154,17 +158,17 @@ private struct SahneAnlamCipi: View {
 
     @ViewBuilder
     private var anlam: some View {
-        if let kart = k.kart {
-            SahneAnlamYazisi(anlam: kart.anlam, olcek: olcek)
+        if let anlam = k.anlam {
+            SahneAnlamYazisi(anlam: anlam, olcek: olcek)
                 .transition(.opacity)
-        } else if let hata = k.hata {
+        } else if k.hal == .hata, let hata = k.hata {
             Text(hata.baslik(ayarlarTamam: k.ayarlarTamam))
                 .sahneYazisi((19 * olcek).rounded(), 600, sikilik: -0.01)
                 .foregroundStyle(Tema.Renk.murekkep)
                 .lineLimit(1)
                 .help(hata.metin(ayarlarTamam: k.ayarlarTamam))
                 .transition(.opacity)
-        } else {
+        } else if k.yukleniyor {
             Capsule(style: .circular)
                 .fill(Tema.Renk.murekkep.opacity(0.10))
                 .frame(width: 130 * olcek, height: 18 * olcek)
@@ -193,6 +197,54 @@ private struct SahneAnlamCipi: View {
         case nil:
             EmptyView()
         }
+    }
+}
+
+/// Eş ve zıt sözcükler (en yakın anlam grubu), metindeki fosforlu izin renklerinde; basılanın kartı açılır. Bütün gruplar
+/// "Ayrıntılar"dadır.
+private struct SahneCiftCipi: View {
+    let k: KartBaglami
+    let grup: KartCiftGrubu
+    let olcek: CGFloat
+
+    /// Bir satırda en çok bu kadar sözcük.
+    private static let enCok = 3
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6 * olcek) {
+            if !grup.es.isEmpty { satir(grup.es, "≈", "Eş anlamlısı", grup.yan) }
+            if !grup.zit.isEmpty { satir(grup.zit, "↔", "Zıddı", grup.yan.karsi) }
+        }
+        .padding(.leading, 20 * olcek)
+        .padding(.trailing, 26 * olcek)
+        .frame(height: 88 * olcek)
+        .sahneCam(Capsule(style: .circular))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: "Eş ve zıt"))
+    }
+
+    private func satir(_ sozler: [String], _ simge: String, _ ad: String, _ yan: CiftYani) -> some View {
+        let boy = max((30 * olcek).rounded(), 23)
+        let bicim = KartCiftBicimi(soz: Tema.yazi(.onest, max((16 * olcek).rounded(), 13), [.wght: 600]), sozBoyu: boy,
+                                   sozPayi: 10, sozKosesi: 999)
+        return HStack(spacing: 6) {
+            Text(verbatim: simge)
+                .sahneYazisi((17 * olcek).rounded(), 600)
+                .foregroundStyle(Tema.Renk.ikincil)
+                .frame(width: 18)
+                .help(ad)
+                .accessibilityHidden(true)
+            ForEach(Array(sozler.prefix(Self.enCok).enumerated()), id: \.offset) { _, s in
+                Button { k.ciftAc(s, grup) } label: { Text(verbatim: s).lineLimit(1).fixedSize() }
+                    .buttonStyle(KartCiftSozu(yan: yan, b: bicim))
+                    .frame(height: boy)
+                    .help("\(s) kartını aç")
+                    .accessibilityHint(Text(verbatim: "Kartını açar"))
+                    .environment(\.locale, ingilizceYerel)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: ad))
     }
 }
 

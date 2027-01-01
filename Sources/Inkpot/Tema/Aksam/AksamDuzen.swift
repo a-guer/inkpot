@@ -6,7 +6,7 @@ import SwiftUI
 /// çubuğu (dock) yüzer. Bölüm bütün pencereyi kaplar ve kendi camlarını `AksamKabuk`un boşluklarına koyar; üst satırın
 /// sağı bölümündür (Oku'nun denetimleri, Kitaplık'ın getirme düğmeleri).
 ///
-/// Kasaba ve Akşam yürüyüşünde sahneyi konak çizer; burada yalnız ad ve dock kalır.
+/// Yol, Kasaba ve Akşam yürüyüşünde sahneyi konak çizer; burada yalnız ad ve dock kalır.
 struct AksamDuzen<Icerik: View>: TemaDuzeni {
     let d: DuzenBaglami
     @ViewBuilder let icerik: Icerik
@@ -64,7 +64,7 @@ struct AksamDuzen<Icerik: View>: TemaDuzeni {
             return y.genis ? y.panel.union(y.kartYeri) : y.panel
         case .oku(let id) where !d.durum.metinler.contains(where: { $0.id == id }):
             return AksamOkuYerlesimi(boyut: d.pencere, kartAcik: false).panel
-        case .oku, .kitaplik, .kasaba, .yuruyus:
+        case .oku, .yol, .kitaplik, .kasaba, .yuruyus:
             return nil
         }
     }
@@ -126,7 +126,7 @@ private struct AksamGezinmesi: View {
     }
 }
 
-/// Rıhtım çubuğu: dört bölüm; açık olan sarı ışıkta.
+/// Rıhtım çubuğu: beş bölüm; açık olan sarı ışıkta.
 private struct AksamDock: View {
     let d: DuzenBaglami
     @Namespace private var secim
@@ -244,7 +244,7 @@ private struct AksamDockGovdesi<Etiket: View>: View {
 
 // MARK: - Notlar
 
-/// Kabuğun kutuları adın yanında iki küçük çip: sayaç (gecede kasabanın toplamı, yoksa bu oturumun yeni evleri) ve not
+/// Kabuğun kutuları adın yanında iki küçük çip: sayaç (kasabada kasabanın toplamı, yoksa bu oturumun yeni evleri) ve not
 /// (örnek kitaplık ya da bağlantı). Tıklanınca kutunun kendisi açılır. Dar pencerede yalnız simge.
 private struct AksamNotlari: View {
     let d: DuzenBaglami
@@ -282,7 +282,7 @@ private struct AksamNotlari: View {
     }
 
     private var sayac: Cip? {
-        if d.gece {
+        if d.kasabada {
             let toplam = kasabaToplami(kasaba: d.durum.kasaba, sehir: d.durum.kasabaSehir)
             return Cip(simge: "house.fill", metin: "\(binlik(toplam)) kelime")
         }

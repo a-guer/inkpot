@@ -136,6 +136,9 @@ public struct YolBakisi: Equatable, Sendable {
         return YolNoktasi(x: x0 + (c[i] + (c[i + 1] - c[i]) * (p - Double(i))) * en + yan * yariEn * k, y: ufuk + derin * k, k: k)
     }
 
+    /// `k` ölçeğindeki yerde yolun ortası; 0 ufuktaki burun.
+    public func yatay(_ k: Double) -> Double { nokta(k > 0 ? Self.derinlik * (1 / k - 1) : .infinity).x }
+
     /// Görünmeyecek kadar yakındaysa nil.
     public func lamba(_ d: Double) -> YolLambaYeri? {
         if d < Self.enYakin { return nil }

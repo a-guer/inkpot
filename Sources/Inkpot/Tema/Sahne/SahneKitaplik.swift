@@ -3,9 +3,9 @@ import InkpotCore
 import SwiftUI
 
 /// Sahne temasının Kitaplık'ı: metinler yan yana büyük cam kartlardır; ortadaki açılır, yandakine tıklamak (ya da ←/→,
-/// sürükleme, alttaki liste) onu ortaya getirir. Yeterince metin varken halka gibi döner: ortadakinin iki yanı hep
-/// doludur. Altta metin getirme kapsülü. Çerçeveler çekirdekten (`sahneKaruseli`); kartlar `SahneKitapKarti.swift`,
-/// getirme `SahneGetirme.swift`.
+/// sürükleme, alttaki liste) onu ortaya getirir. Metinlerinin ardından aynı sırada hazır kitaplıktan öneriler gelir;
+/// yeterince kart varken halka gibi döner: ortadakinin iki yanı hep doludur. Üstte bölümün sekmeleri, altta metin getirme
+/// kapsülü. Çerçeveler çekirdekten (`sahneSekmeliKarusel`); kartlar `SahneKitapKarti.swift`, getirme `SahneGetirme.swift`.
 struct SahneKitaplik: View {
     let k: KitaplikBaglami
     /// Ortadaki kartın sırası ve sürüklemenin yatay yolu.
@@ -17,23 +17,44 @@ struct SahneKitaplik: View {
     /// Son ortada duran ya da okunan metin: Kitaplık'a dönünce o ortadadır.
     @MainActor static var sonMetin: UUID?
 
-    private var kimlikler: [UUID] { k.ogeler.map(\.id) }
+    /// Öneriler metinler yüklenmeden görünmez: sıra başta değişmesin.
+    private var duraklar: SahneDuraklari {
+        SahneDuraklari(metin: k.ogeler.count, bos: k.bos, oneri: k.yuklendi ? k.onerilenler.count : 0)
+    }
 
-    /// İlk ortadaki kart: son okunan metin; yoksa en yenisi (listede ilk). Az metinde halka dönmez; o zaman en yeninin solu
+    private static let bosKimligi = "bos"
+    private static let oneriOnEki = "hazir:"
+
+    private var kimlikler: [String] {
+        let d = duraklar
+        return (0..<d.sayi).map { i in
+            switch d.durak(i) {
+            case .metin(let m): k.ogeler[m].id.uuidString
+            case .oneri(let o): Self.oneriOnEki + k.onerilenler[o].id
+            case .bos, nil: Self.bosKimligi
+            }
+        }
+    }
+
+    private static func kendiSayisi(_ kimlikler: [String]) -> Int {
+        kimlikler.prefix { $0 != bosKimligi && !$0.hasPrefix(oneriOnEki) }.count
+    }
+
+    /// İlk ortadaki kart: son okunan metin; yoksa en yenisi (listede ilk). Az kartta halka dönmez; o zaman en yeninin solu
     /// boş kalmasın diye ikinci metin ortadadır (üçten az metinde birinci).
-    private func ilkSira(_ kimlikler: [UUID], doner: Bool) -> Int {
-        if let son = Self.sonMetin, let i = kimlikler.firstIndex(of: son) { return i }
-        return !doner && kimlikler.count > 2 ? 1 : 0
+    private func ilkSira(doner: Bool) -> Int {
+        if let son = Self.sonMetin, let i = k.ogeler.firstIndex(where: { $0.id == son }) { return i }
+        return !doner && k.ogeler.count > 2 ? 1 : 0
     }
 
     var body: some View {
         GeometryReader { g in
             let s = karusel(g.size)
             sahne(g.size, s)
-                .onAppear { orta = ilkSira(kimlikler, doner: s.doner) }
+                .onAppear { orta = ilkSira(doner: s.doner) }
                 .onChange(of: kimlikler) { eski, yeni in
-                    orta = eski.isEmpty ? ilkSira(yeni, doner: s.doner)
-                        : sahneKaruselSirasi(eski: eski, yeni: yeni, orta: orta)
+                    orta = sahneDurakSirasi(eski: eski, eskiKendi: Self.kendiSayisi(eski), yeni: yeni,
+                                            kendi: k.ogeler.count, orta: orta, ilk: ilkSira(doner: s.doner))
                 }
         }
         .onChange(of: orta) { _, yeni in
@@ -45,28 +66,29 @@ struct SahneKitaplik: View {
     }
 
     private func karusel(_ pencere: CGSize) -> SahneKaruseli {
-        let durgun = sahneKaruseli(pencere: pencere, sayi: k.ogeler.count, konum: CGFloat(orta), halka: true)
+        let sayi = duraklar.sayi
+        // Açılış şeridi görünürken kartlar ona yer açar.
+        let ek: CGFloat = k.acilisNotu == nil ? 0 : 62
+        let durgun = sahneSekmeliKarusel(pencere: pencere, sayi: sayi, konum: CGFloat(orta), ek: ek)
         guard kayma != 0 else { return durgun }
-        let konum = sahneKaruselKonumu(baslangic: orta, kayma: kayma, adim: durgun.adim, sayi: k.ogeler.count,
-                                       doner: durgun.doner)
-        return sahneKaruseli(pencere: pencere, sayi: k.ogeler.count, konum: konum, halka: true)
+        let konum = sahneKaruselKonumu(baslangic: orta, kayma: kayma, adim: durgun.adim, sayi: sayi, doner: durgun.doner)
+        return sahneSekmeliKarusel(pencere: pencere, sayi: sayi, konum: konum, ek: ek)
     }
 
     private func sahne(_ pencere: CGSize, _ s: SahneKaruseli) -> some View {
-        ZStack(alignment: .topLeading) {
+        let alti = sahneSekmelerininAlti
+        return ZStack(alignment: .topLeading) {
             Color.clear
-            if k.bos {
-                SahneBosKarti(olcek: s.olcek, boyut: s.merkez.size)
-                    .sahneYeri(s.merkez)
-                    .transition(.opacity)
-            }
             kartlar(s)
+            KitaplikSekmeleri(k: k)
+                .sahneYeri(CGRect(x: 24, y: alti - 42, width: pencere.width - 48, height: 42))
             altSira(pencere, s)
             SahneGetirPaneli(k: k, acik: $baglantiAcik)
-                .sahneYeri(CGRect(x: s.eylemler.midX - 240, y: 90, width: 480, height: s.eylemler.minY - 12 - 90), .bottom)
+                .sahneYeri(CGRect(x: s.eylemler.midX - 240, y: alti + 8, width: 480,
+                                  height: max(s.eylemler.minY - 12 - alti - 8, 0)), .bottom)
             KitaplikAcilisSeridi(k: k)
                 .frame(maxWidth: 640)
-                .sahneYeri(CGRect(x: 24, y: 84, width: pencere.width - 48, height: 60), .top)
+                .sahneYeri(CGRect(x: 24, y: alti + 10, width: pencere.width - 48, height: 60), .top)
             if k.birakmaHedefi {
                 SahneBirakma()
                     .transition(.opacity)
@@ -77,29 +99,26 @@ struct SahneKitaplik: View {
 
     // MARK: Kartlar
 
-    /// Karuselde görünen metin.
-    private struct Kitap: Identifiable {
-        let id: UUID
-        let oge: KitaplikBaglami.Oge
+    /// Karuselde görünen durak.
+    private struct Durak: Identifiable {
+        let id: String
+        let durak: SahneDuragi
         let kart: SahneKarti
     }
 
-    private func kitaplar(_ s: SahneKaruseli) -> [Kitap] {
-        s.kartlar.compactMap { kart in
-            guard k.ogeler.indices.contains(kart.sira) else { return nil }
-            let oge = k.ogeler[kart.sira]
-            return Kitap(id: oge.id, oge: oge, kart: kart)
+    private func gorunenDuraklar(_ s: SahneKaruseli) -> [Durak] {
+        let d = duraklar, kimlikler = self.kimlikler
+        return s.kartlar.compactMap { kart in
+            d.durak(kart.sira).map { Durak(id: kimlikler[kart.sira], durak: $0, kart: kart) }
         }
     }
 
     private func kartlar(_ s: SahneKaruseli) -> some View {
         ZStack(alignment: .topLeading) {
-            ForEach(kitaplar(s)) { kitap in
-                SahneKitapKarti(oge: kitap.oge, kart: kitap.kart, olcek: s.olcek,
-                                kisayol: kisayolAcik && kitap.kart.sira == orta,
-                                ortala: { ortala(kitap.kart.sira) })
-                    .sahneYeri(kitap.kart.cerceve)
-                    .zIndex(Double(kitap.kart.yakinlik))
+            ForEach(gorunenDuraklar(s)) { d in
+                durakKarti(d, s.olcek)
+                    .sahneYeri(d.kart.cerceve)
+                    .zIndex(Double(d.kart.yakinlik))
                     .transition(.opacity)
             }
         }
@@ -107,12 +126,27 @@ struct SahneKitaplik: View {
         .highPriorityGesture(surukleme(s.adim, doner: s.doner))
     }
 
+    @ViewBuilder
+    private func durakKarti(_ d: Durak, _ olcek: CGFloat) -> some View {
+        let sira = d.kart.sira
+        let kisayol = kisayolAcik && sira == orta
+        switch d.durak {
+        case .metin(let i):
+            SahneKitapKarti(oge: k.ogeler[i], kart: d.kart, olcek: olcek, kisayol: kisayol, ortala: { ortala(sira) })
+        case .bos:
+            SahneBosKarti(kart: d.kart, olcek: olcek, ortala: { ortala(sira) })
+        case .oneri(let i):
+            SahneOneriKarti(oneri: k.sahneOnerisi(k.onerilenler[i]), kart: d.kart, olcek: olcek, kisayol: kisayol,
+                            ortala: { ortala(sira) })
+        }
+    }
+
     private func surukleme(_ adim: CGFloat, doner: Bool) -> some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { d in kayma = d.translation.width }
             .onEnded { d in
                 let hedef = sahneKaruselHedefi(baslangic: orta, kayma: d.translation.width, adim: adim,
-                                               sayi: k.ogeler.count, doner: doner)
+                                               sayi: duraklar.sayi, doner: doner)
                 withAnimation(Tema.Hareket.uygun(hareketiAzalt)) {
                     orta = hedef
                     kayma = 0
@@ -121,7 +155,7 @@ struct SahneKitaplik: View {
     }
 
     private func ortala(_ sira: Int) {
-        guard k.ogeler.indices.contains(sira), sira != orta else { return }
+        guard duraklar.durak(sira) != nil, sira != orta else { return }
         withAnimation(Tema.Hareket.uygun(hareketiAzalt)) { orta = sira }
     }
 
@@ -136,10 +170,10 @@ struct SahneKitaplik: View {
         let y = s.eylemler.midY - 24
         let en = s.eylemler.minX - 24 - 12
         return ZStack(alignment: .topLeading) {
-            if k.ogeler.count > 1 {
-                SahneKitapListesi(ogeler: k.ogeler, orta: orta, sec: { ortala($0) })
+            if duraklar.sayi > 1 {
+                SahneKitapListesi(k: k, duraklar: duraklar, orta: orta, sec: { ortala($0) })
                     .sahneYeri(CGRect(x: 24, y: y, width: en, height: 48), .leading)
-                SahneKitapOklari(orta: orta, sayi: k.ogeler.count, doner: s.doner, kisayol: kisayolAcik, sec: { ortala($0) })
+                SahneKitapOklari(orta: orta, sayi: duraklar.sayi, doner: s.doner, kisayol: kisayolAcik, sec: { ortala($0) })
                     .sahneYeri(CGRect(x: s.eylemler.maxX + 12, y: y, width: en, height: 48), .trailing)
             }
             SahneGetirKapsulu(k: k, baglantiAcik: $baglantiAcik)
@@ -148,44 +182,88 @@ struct SahneKitaplik: View {
     }
 }
 
-/// "3 / 8": tıklanınca bütün metinlerin listesi.
+extension KitaplikBaglami {
+    fileprivate func sahneOnerisi(_ r: HazirSatir) -> SahneOnerisi {
+        SahneOnerisi(r: r, yuzde: hazirYuzde(r.id), aciliyor: acilan == r.id, ac: { hazirAc(r.id) })
+    }
+}
+
+/// "3 / 8": tıklanınca bütün metinlerin, ardından önerilerin listesi; önerilerde "Öneri 2 / 8".
 private struct SahneKitapListesi: View {
-    let ogeler: [KitaplikBaglami.Oge]
+    let k: KitaplikBaglami
+    let duraklar: SahneDuraklari
     let orta: Int
     let sec: (Int) -> Void
     @State private var acik = false
 
+    private var oneriler: [HazirSatir] { Array(k.onerilenler.prefix(duraklar.oneri)) }
+    private var ikiBolum: Bool { !k.ogeler.isEmpty && duraklar.oneri > 0 }
+    private var listeBoyu: CGFloat {
+        let satir = CGFloat(k.ogeler.count + duraklar.oneri) * 42
+        return min(satir + (ikiBolum ? 32 : 0) + (duraklar.oneri > 0 ? 38 : 0) + 16, 420)
+    }
+
     var body: some View {
+        let sayac = duraklar.sayac(orta)
         Button { acik.toggle() } label: {
             HStack(spacing: 10) {
                 CizgiSimge(.kitaplik)
-                Text(verbatim: "\(min(orta + 1, ogeler.count)) / \(ogeler.count)").monospacedDigit()
+                Text(verbatim: sayac).monospacedDigit()
             }
         }
         .buttonStyle(SahneDugmesi(tur: .cam))
         .fixedSize()
         .help("Bütün metinler")
         .accessibilityLabel(Text("Bütün metinler"))
-        .accessibilityValue(Text(verbatim: "\(min(orta + 1, ogeler.count)) / \(ogeler.count)"))
+        .accessibilityValue(Text(verbatim: sayac))
         .popover(isPresented: $acik, arrowEdge: .top) {
             ScrollView {
-                VStack(spacing: 2) {
-                    ForEach(Array(ogeler.enumerated()), id: \.element.id) { i, oge in
-                        SahneListeSatiri(oge: oge, secili: i == orta) {
-                            acik = false
-                            sec(i)
+                VStack(alignment: .leading, spacing: 2) {
+                    if ikiBolum { ad("Metinlerin").frame(height: 30) }
+                    ForEach(Array(k.ogeler.enumerated()), id: \.element.id) { i, oge in
+                        satir(oge.baslik, oge.yuzde.map { "%\($0)" }, oge.erisimEtiketi, i)
+                    }
+                    if duraklar.oneri > 0 {
+                        HStack(spacing: 8) {
+                            ad("Hazır kitaplık")
+                            Spacer(minLength: 0)
+                            HepsiniGor(k: k, yazi: Tema.yazi(.onest, 13, [.wght: 600]), renk: SahneRenk.vurgu, simge: 12)
+                                .padding(.trailing, 12)
+                        }
+                        .frame(height: 36)
+                        ForEach(Array(oneriler.enumerated()), id: \.element.id) { i, r in
+                            let o = k.sahneOnerisi(r)
+                            satir(r.t, o.kisaBilgi, o.etiket, duraklar.ilkOneri + i)
                         }
                     }
                 }
                 .padding(8)
             }
-            .frame(width: 340, height: min(CGFloat(ogeler.count) * 42 + 16, 420))
+            .frame(width: 340, height: listeBoyu)
+        }
+    }
+
+    private func ad(_ s: String) -> some View {
+        Text(verbatim: s)
+            .font(Tema.yazi(.onest, 13, [.wght: 700]))
+            .foregroundStyle(Tema.Renk.ikincil)
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func satir(_ baslik: String, _ bilgi: String?, _ etiket: String, _ i: Int) -> some View {
+        SahneListeSatiri(baslik: baslik, bilgi: bilgi, etiket: etiket, secili: i == orta) {
+            acik = false
+            sec(i)
         }
     }
 }
 
 private struct SahneListeSatiri: View {
-    let oge: KitaplikBaglami.Oge
+    let baslik: String
+    let bilgi: String?
+    let etiket: String
     let secili: Bool
     let sec: () -> Void
     @State private var uzerinde = false
@@ -193,12 +271,12 @@ private struct SahneListeSatiri: View {
     var body: some View {
         Button(action: sec) {
             HStack(spacing: 10) {
-                Text(verbatim: oge.baslik)
+                Text(verbatim: baslik)
                     .font(Tema.yazi(.onest, 14, [.wght: secili ? 700 : 500]))
                     .environment(\.locale, ingilizceYerel)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if let y = oge.yuzde {
-                    Text(verbatim: "%\(y)")
+                if let bilgi {
+                    Text(verbatim: bilgi)
                         .font(Tema.yazi(.onest, 13, [.wght: 500]))
                         .monospacedDigit()
                         .foregroundStyle(Tema.Renk.ikincil)
@@ -213,7 +291,7 @@ private struct SahneListeSatiri: View {
         }
         .buttonStyle(.plain)
         .onHover { uzerinde = $0 }
-        .accessibilityLabel(Text(verbatim: oge.erisimEtiketi))
+        .accessibilityLabel(Text(verbatim: etiket))
         .accessibilityAddTraits(secili ? .isSelected : [])
     }
 }

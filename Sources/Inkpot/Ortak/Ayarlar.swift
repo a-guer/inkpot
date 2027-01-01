@@ -56,6 +56,26 @@ struct Ayarlar: Equatable, Sendable {
         d.string(forKey: olcunAnahtari).flatMap(Olcun.init(rawValue:)) ?? .gb
     }
 
+    // MARK: Eş ve zıt çiftler (yedeğe girmez)
+
+    /// Metindeki eş/zıt izleri görünür mü.
+    static let ciftlerGorunurAnahtari = "ciftlerGorunur"
+    /// Bu akşam çiftlere ayrılan yer: uygulama aynı akşam yeniden açılınca da sürer.
+    static let aksamCiftPayiAnahtari = "aksamCiftPayi"
+
+    /// Ayar yoksa açık.
+    static func ciftlerGorunur(_ d: UserDefaults = .standard) -> Bool {
+        d.object(forKey: ciftlerGorunurAnahtari) as? Bool ?? true
+    }
+
+    static func aksamCiftPayi(_ d: UserDefaults = .standard) -> CiftPayi? {
+        d.data(forKey: aksamCiftPayiAnahtari).flatMap { try? JSONDecoder().decode(CiftPayi.self, from: $0) }
+    }
+
+    static func aksamCiftPayiniYaz(_ pay: CiftPayi, _ d: UserDefaults = .standard) {
+        d.set(try? JSONEncoder().encode(pay), forKey: aksamCiftPayiAnahtari)
+    }
+
     // MARK: Yedek (R3-26)
 
     /// Yedeğe giren gizli olmayan ayarlar; kayıtlı olmayan her alan `nil`. Anahtar Zinciri'ne dokunulmaz.

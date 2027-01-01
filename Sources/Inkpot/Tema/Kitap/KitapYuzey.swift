@@ -62,6 +62,8 @@ enum KitapRenk {
         switch (o, secili) {
         case (.oku, true): Tema.Renk.ikili(0x2F7D5B, 0x2B7354)
         case (.oku, false): Tema.Renk.ikili(0x266449, 0x1F523C)
+        case (.yol, true): Tema.Renk.ikili(0x8059AE, 0x7651A1)
+        case (.yol, false): Tema.Renk.ikili(0x66478B, 0x513871)
         case (.kasaba, true): Tema.Renk.ikili(0xC89A2B, 0xB88E28)
         case (.kasaba, false): Tema.Renk.ikili(0xA07B22, 0x83651C)
         case (.hikaye, true): Tema.Renk.ikili(0x1F5FB8, 0x1D57A9)

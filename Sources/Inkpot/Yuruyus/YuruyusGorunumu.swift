@@ -10,7 +10,7 @@ import SwiftUI
 // `lambaErisimMetni`); görünüm yalnız çizer, sesi çalar ve düğme olaylarını `UygulamaDurumu`'na iletir.
 //
 // Yönler: resimden kelimeye, kelimeden resme, sesten kelimeye (resim ve yazı gizli, büyük ses düğmesi;
-// yalnız İngilizce ses yüklüyse seçilir). Göster adımında isimde "a/an" / "some" çipi, düzensiz fiilde üç
+// yalnız İngilizce ses yüklüyse seçilir). Kelimelerin arasında eş ve zıt çiftler de sorulur (`CiftKartiGorunumu`). Göster adımında isimde "a/an" / "some" çipi, düzensiz fiilde üç
 // biçim yazılı ve (ses yüklüyse) sesli.
 //
 // Klavye: boşluk "Göster", ↩ ya da → "Hatırladım, lambayı yak" (bitince "Kasabaya dön"), ← "Az sonra
@@ -25,6 +25,8 @@ extension AksamRenkleri {
 /// pencerede aynı düzeni orantılı küçültür. Hangisinin sığdığına `ViewThatFits` karar verir.
 struct YuruyusOlcu: Equatable, Sendable {
     var resim: CGFloat
+    /// Çift kartındaki iki fenerin her birinin çapı, halkasıyla.
+    var fener: CGFloat
     var kartUst: CGFloat
     var kartAlt: CGFloat
     var aralik: CGFloat
@@ -51,10 +53,10 @@ struct YuruyusOlcu: Equatable, Sendable {
 
     var resimAlani: CGFloat { resim + 2 * Self.halka }
 
-    static let normal = YuruyusOlcu(resim: 240, kartUst: 30, kartAlt: 26, aralik: 18, soru: 28, cip: 18,
+    static let normal = YuruyusOlcu(resim: 240, fener: 188, kartUst: 30, kartAlt: 26, aralik: 18, soru: 28, cip: 18,
                                     kelime: 44, bicim: 22, anlam: 19, sesDugmesi: 112, sesSimgesi: 44,
                                     dikeyPay: 40, sutunAraligi: 22)
-    static let sikisik = YuruyusOlcu(resim: 176, kartUst: 22, kartAlt: 20, aralik: 12, soru: 24, cip: 16,
+    static let sikisik = YuruyusOlcu(resim: 176, fener: 156, kartUst: 22, kartAlt: 20, aralik: 12, soru: 24, cip: 16,
                                      kelime: 36, bicim: 19, anlam: 17, sesDugmesi: 84, sesSimgesi: 32,
                                      dikeyPay: 16, sutunAraligi: 14)
 }
@@ -242,13 +244,18 @@ struct YuruyusGorunumu: View {
 
     private func kartAlani(_ o: YuruyusOlcu) -> some View {
         ZStack {
-            if let kart = yuruyus.simdiki {
+            switch yuruyus.simdikiOge {
+            case .kelime(let kart)?:
                 YuruyusKartiGorunumu(kart: kart, gosterildi: yuruyus.gosterildi, olcu: o,
                                      goster: goster, cevapla: dugmeyleCevapla, sesCal: sesCal,
                                      sesVar: durum.seslendirici.rehber != .sesYok)
                     .id(oturum.kartSirasi)
                     .transition(kartGecisi)
-            } else {
+            case .cift(let cift)?:
+                CiftKartiGorunumu(cift: cift, gosterildi: yuruyus.gosterildi, olcu: o, goster: goster, cevapla: dugmeyleCevapla)
+                    .id(oturum.kartSirasi)
+                    .transition(kartGecisi)
+            case nil:
                 BittiKarti(metin: yuruyus.kalanMetni, olcu: o, don: don)
                     .transition(hareketiAzalt ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
             }
@@ -268,9 +275,15 @@ struct YuruyusGorunumu: View {
         // Yalnız fareyle gösterim bir çift tıklamanın ilki olabilir (klavye ya da VoiceOver gösterimi değil).
         oturum.gosterimAni = fareTiklamasi() ? ProcessInfo.processInfo.systemUptime : nil
         withAnimation(Tema.Hareket.uygun(hareketiAzalt)) { durum.yuruyusGoster() }
-        // Düzensiz fiilde göster adımı üç biçimi sesli okur (§5.6); İngilizce ses yoksa sessiz kalır.
-        if yuruyus.gosterildi, let kart = yuruyus.simdiki, let okunacak = yuruyusGosterimi(kart).okunacak {
-            _ = sesCal(okunacak)
+        guard yuruyus.gosterildi else { return }
+        switch yuruyus.simdikiOge {
+        case .kelime(let kart)?:
+            // Düzensiz fiilde göster adımı üç biçimi sesli okur (§5.6); İngilizce ses yoksa sessiz kalır.
+            if let okunacak = yuruyusGosterimi(kart).okunacak { _ = sesCal(okunacak) }
+        case .cift(let cift)?:
+            AccessibilityNotification.Announcement(AttributedString(cift.okunan)).post()
+        case nil:
+            break
         }
     }
 
@@ -280,7 +293,7 @@ struct YuruyusGorunumu: View {
         durum.seslendirici.kelimeyiOku(metin) != .sesYok
     }
 
-    /// Sesten yönündeki kart gelince kelimesi bir kez çalınır (kart başına bir kez, `calinanKart`).
+    /// Sesten yönündeki kart gelince kelimesi bir kez çalınır (kart başına bir kez, `calinanKart`). Çift kartı sessizdir.
     private func sestenKendiliginden() {
         guard let kart = yuruyus.simdiki, kart.yon == .sesten, !yuruyus.gosterildi,
               oturum.calinanKart != oturum.kartSirasi else { return }
@@ -314,7 +327,7 @@ struct YuruyusGorunumu: View {
     }
 
     private func gosterTusu() -> KeyPress.Result {
-        guard yuruyus.simdiki != nil, !yuruyus.gosterildi else { return .ignored }
+        guard yuruyus.simdikiOge != nil, !yuruyus.gosterildi else { return .ignored }
         goster()
         return .handled
     }
@@ -415,7 +428,7 @@ private struct LambaSimgesi: View {
 
 /// Açık cam kart (36 pt köşe, büyük gölge): akşam sahnesinde açık görünümle çizilir; "Saydamlığı
 /// azalt"ta opak kâğıt.
-private struct YuruyusCami: ViewModifier {
+struct YuruyusCami: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         let sekil = RoundedRectangle(cornerRadius: YuruyusOlcu.kose, style: .continuous)
@@ -455,7 +468,7 @@ private struct YuruyusKartiGorunumu: View {
                 cevap(yuruyusGosterimi(kart))
                     .transition(hareketiAzalt ? .opacity : .opacity.combined(with: .offset(y: 10)))
             } else {
-                sorusu(soru)
+                YuruyusSoruBlogu(soru: soru.soru, ipucu: soru.ipucu, olcu: olcu, goster: goster)
                     .transition(.opacity)
             }
         }
@@ -466,23 +479,6 @@ private struct YuruyusKartiGorunumu: View {
         .frame(maxWidth: .infinity)
         .modifier(YuruyusCami())
         .accessibilityElement(children: .contain)
-    }
-
-    private func sorusu(_ soru: YuruyusSorusu) -> some View {
-        VStack(spacing: olcu.aralik) {
-            VStack(spacing: 10) {
-                Text(soru.soru)
-                    .font(Tema.Yazi.baslik(olcu.soru, agirlik: 600))
-                    .foregroundStyle(Tema.AcikKart.murekkep)
-                Text(soru.ipucu)
-                    .font(Tema.Yazi.arayuz(14))
-                    .foregroundStyle(Tema.AcikKart.soluk)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement(children: .combine)
-            YuruyusDugmesi(baslik: "Göster", tur: .murekkep, yaziBoyutu: 16, yatayPay: 30, eylem: goster)
-                .help("Göster (boşluk)")
-        }
     }
 
     /// Göster adımı: kelime ve yanında (isimde) "a/an mı some mı?" yanıtı renkli çipte (`HalkaIsareti`, kartla
@@ -522,10 +518,44 @@ private struct YuruyusKartiGorunumu: View {
                     .foregroundStyle(Tema.AcikKart.murekkep)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) { dugmeler }
-                VStack(spacing: 10) { dugmeler }
+            YuruyusCevapDugmeleri(cevapla: cevapla)
+        }
+    }
+}
+
+/// Soru adımı: soru, ipucu ve "Göster".
+struct YuruyusSoruBlogu: View {
+    let soru: String
+    let ipucu: String
+    let olcu: YuruyusOlcu
+    let goster: () -> Void
+
+    var body: some View {
+        VStack(spacing: olcu.aralik) {
+            VStack(spacing: 10) {
+                Text(soru)
+                    .font(Tema.Yazi.baslik(olcu.soru, agirlik: 600))
+                    .foregroundStyle(Tema.AcikKart.murekkep)
+                Text(ipucu)
+                    .font(Tema.Yazi.arayuz(14))
+                    .foregroundStyle(Tema.AcikKart.soluk)
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+            YuruyusDugmesi(baslik: "Göster", tur: .murekkep, yaziBoyutu: 16, yatayPay: 30, eylem: goster)
+                .help("Göster (boşluk)")
+        }
+    }
+}
+
+/// Cevabın iki düğmesi; sığmazsa alt alta.
+struct YuruyusCevapDugmeleri: View {
+    let cevapla: (Bool) -> Void
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { dugmeler }
+            VStack(spacing: 10) { dugmeler }
         }
     }
 
@@ -706,7 +736,7 @@ private struct BittiKarti: View {
 
 /// 52 pt kapsül: mürekkep (krem yazı) ya da açık (beyaz %90, mürekkep yazı). Fareyle üstünde hafif
 /// açılır, basılınca küçülür ("Hareketi azalt"ta yalnız ton).
-private struct YuruyusDugmesi: View {
+struct YuruyusDugmesi: View {
     enum Tur { case murekkep, acik }
 
     let baslik: String

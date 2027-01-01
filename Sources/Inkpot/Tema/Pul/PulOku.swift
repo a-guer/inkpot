@@ -91,11 +91,14 @@ private struct PulSayfasi: View {
                 .padding(.horizontal, olcu.yan)
                 .kartBulaniklastir()
             OkuKaydirma(o, solma: 0) {
-                OkuMetni(o, bicim: bicim)
-                    .padding(.top, 28)
-                    .padding(.bottom, 12)
-                    .padding(.horizontal, olcu.yan)
-                    .overlay(alignment: .bottom) { OkuDevami() }
+                VStack(spacing: 0) {
+                    OkuMetni(o, bicim: bicim)
+                    MetninSonu(o, ust: 34, bicim: .pul)
+                }
+                .padding(.top, 28)
+                .padding(.bottom, 12)
+                .padding(.horizontal, olcu.yan)
+                .overlay(alignment: .bottom) { OkuDevami() }
             }
             .onScrollGeometryChange(for: Bool.self) { g in
                 g.contentOffset.y + g.contentInsets.top > 2
@@ -158,6 +161,19 @@ private struct PulSayfasi: View {
         .frame(height: 28)
         .padding(.horizontal, max(olcu.yan - 10, 0))
         .padding(.top, 4)
+    }
+}
+
+extension MetninSonuBicimi {
+    /// Araya kâğıdın kenarındaki dikiş girer, kutu krem kâğıttır.
+    static var pul: MetninSonuBicimi {
+        var b = MetninSonuBicimi()
+        b.ayrac = .dikis(PulRenk.dikis)
+        b.aralik = 22
+        b.altPay = 14
+        b.kose = 12
+        b.kutu = PulRenk.krem
+        return b
     }
 }
 
@@ -258,15 +274,17 @@ private struct PulSayfaAyagi: View {
             OkuAnlayis(o: o, boyut: dar ? 14 : 15, renk: Tema.Renk.murekkep, vurgu: Tema.Renk.murekkep,
                        hizalama: .leading)
             Spacer(minLength: 0)
+            OkuCiftDugmesi(o: o, simge: 17)
+                .buttonStyle(PulDugmeBicimi(zemin: .clear, yazi: Tema.Renk.soluk, yukseklik: 36, daire: true))
             OkuBoyutDugmesi(o: o, simge: 14)
                 .buttonStyle(PulDugmeBicimi(zemin: .clear, yazi: Tema.Renk.soluk, yukseklik: 36, daire: true))
             OkuOncekiDugmesi(o: o, etiket: nil)
                 .buttonStyle(PulDugmeBicimi(zemin: PulRenk.krem, yazi: Tema.Renk.murekkep, daire: true,
                                             cizim: .sol))
             sayfaNo
-            OkuSonrakiDugmesi(o: o, etiket: nil, sonEtiket: nil)
+            OkuSonrakiDugmesi(o: o, etiket: nil, sonEtiket: false)
                 .buttonStyle(PulDugmeBicimi(zemin: Tema.Renk.dugme, yazi: Tema.Renk.dugmeYazi, daire: true,
-                                            cizim: o.sonSayfa ? .kitaplik : .sag))
+                                            cizim: o.sonSayfa ? o.donus.simge : .sag))
         }
         .frame(height: 44)
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: o.yuzde)

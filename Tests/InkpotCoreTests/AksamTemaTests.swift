@@ -406,7 +406,7 @@ import Testing
     @Test func okuTaslaktakiGibi() {
         let kabuk = AksamKabuk(boyut: Self.taslak)
         #expect(yakin(kabuk.ustSatir, 24, 18, 1392, 44))
-        #expect(yakin(kabuk.dock, 478, 816, 484, 64))
+        #expect(yakin(kabuk.dock, 424, 816, 592, 64))
         let acik = AksamOkuYerlesimi(boyut: Self.taslak, kartAcik: true)
         #expect(acik.genis)
         #expect(yakin(acik.panel, 96, 84, 700, 718))

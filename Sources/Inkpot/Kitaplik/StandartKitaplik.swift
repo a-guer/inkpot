@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Ortak Kitaplık (kendi kitaplığını çizmeyen tema bunu kullanır; tuvaldeki `Kitaplik.dc.html`): üstte metin getirme
 /// kartı, altta uyarlanabilir ızgarada metin kartları; çözülmüş metnin kartında "%x anlıyorsun" çubuğu, kolay sayfası
-/// olan metnin kartında altta "Asıl / Kolay" seçimi.
+/// olan metnin kartında altta "Asıl / Kolay" seçimi. Başlığın yanında bölümün sekmeleri, en altta hazır kitaplığın önerileri.
 struct StandartKitaplik: View {
     let k: KitaplikBaglami
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
@@ -24,13 +24,17 @@ struct StandartKitaplik: View {
     }
 
     var body: some View {
+        GeometryReader { g in
+            kaydirma(genislik: g.size.width)
+        }
+    }
+
+    private func kaydirma(genislik: CGFloat) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 KitaplikAcilisSeridi(k: k)
-                Text("Kitaplık")
-                    .font(Tema.Yazi.baslik(40))
-                    .foregroundStyle(Tema.Renk.zeminYazi)
-                    .accessibilityAddTraits(.isHeader)
+                KitaplikBasligi(k: k, punto: KitaplikRafOlculeri.adPuntosu(genislik: genislik))
+                    .frame(height: 48)
 
                 GetirKarti(k: k)
 
@@ -40,6 +44,8 @@ struct StandartKitaplik: View {
                 } else {
                     izgara
                 }
+                KitaplikHazirRafi(k: k, genislik: genislik - 56)
+                    .padding(.top, 14)
             }
             .padding(.top, 26)
             .padding(.horizontal, 28)

@@ -90,6 +90,86 @@ public func sahneKaruseli(pencere: CGSize, sayi: Int, konum: CGFloat, halka: Boo
                          doner: doner)
 }
 
+/// Bölüm sekmelerinin alt kenarı: ana kapsülün hemen altında (üstten 82) 42 pt yüksektirler.
+public let sahneSekmelerininAlti: CGFloat = 124
+
+/// Dönen karusel (`halka`), bölüm sekmelerine ve altlarındaki `ek` pt'ye yer açacak kadar küçülmüş: kartlar aynı orandadır,
+/// alttaki kapsül yerinde kalır.
+public func sahneSekmeliKarusel(pencere: CGSize, sayi: Int, konum: CGFloat, ek: CGFloat = 0) -> SahneKaruseli {
+    let p = sahnePenceresi(pencere)
+    let eylemler = sahneKaruseli(pencere: p, sayi: 0, konum: 0).eylemler
+    let ust = sahneSekmeleri(pencere: p).maxY + sahneAra(16, 38, yukseklik: p.height)
+    let yeniUst = sahneSekmelerininAlti + sahneAra(8, 12, yukseklik: p.height) + ek
+    let alt = eylemler.minY - sahneAra(16, 52, yukseklik: p.height)
+    let f = (alt - yeniUst) / (alt - ust)
+    let s = sahneKaruseli(pencere: CGSize(width: p.width / f, height: p.height), sayi: sayi, konum: konum, halka: true)
+    func cevir(_ r: CGRect) -> CGRect {
+        CGRect(x: r.minX * f, y: yeniUst + (r.minY - ust) * f, width: r.width * f, height: r.height * f)
+    }
+    let kartlar = s.kartlar.map {
+        SahneKarti(sira: $0.sira, cerceve: cevir($0.cerceve), yakinlik: $0.yakinlik, kose: $0.kose * f)
+    }
+    return SahneKaruseli(kartlar: kartlar, merkez: cevir(s.merkez), eylemler: eylemler, olcek: s.olcek * f, adim: s.adim * f,
+                         doner: s.doner)
+}
+
+/// Karuselin durağı: kendi metni, metin yokken davet kartı ya da hazır kitaplıktan öneri (kendi listelerindeki sırayla).
+public enum SahneDuragi: Equatable, Sendable {
+    case metin(Int)
+    case bos
+    case oneri(Int)
+}
+
+/// Karuselin sırası: önce metinlerin (yoksa davet kartı), ardından öneriler.
+public struct SahneDuraklari: Equatable, Sendable {
+    public let metin: Int
+    public let bos: Bool
+    public let oneri: Int
+
+    public init(metin: Int, bos: Bool, oneri: Int) {
+        self.metin = max(0, metin)
+        self.bos = bos && metin <= 0
+        self.oneri = max(0, oneri)
+    }
+
+    public var ilkOneri: Int { metin + (bos ? 1 : 0) }
+    public var sayi: Int { ilkOneri + oneri }
+
+    public func durak(_ i: Int) -> SahneDuragi? {
+        guard i >= 0, i < sayi else { return nil }
+        if i < metin { return .metin(i) }
+        return i < ilkOneri ? .bos : .oneri(i - ilkOneri)
+    }
+
+    /// Alttaki sayaç: "3 / 8", davet kartında "8 öneri", önerilerde "Öneri 2 / 8".
+    public func sayac(_ orta: Int) -> String {
+        switch durak(orta) {
+        case .metin(let i): "\(i + 1) / \(metin)"
+        case .oneri(let i): "Öneri \(i + 1) / \(oneri)"
+        case .bos, nil: "\(oneri) öneri"
+        }
+    }
+}
+
+/// Duraklar değişince ortadakinin yeni sırası. Listelerin başındaki `eskiKendi` / `kendi` tanesi kendi metinleridir: ilk
+/// metinler gelince `ilk`, eklenen ya da silinen metinde `sahneKaruselSirasi`; öneriler değişince ortadaki kart ortada kalır,
+/// gittiyse başa dönülür.
+public func sahneDurakSirasi<Kimlik: Hashable>(eski: [Kimlik], eskiKendi: Int, yeni: [Kimlik], kendi: Int, orta: Int,
+                                               ilk: Int) -> Int {
+    guard !yeni.isEmpty else { return 0 }
+    let uzadi = kendi > eskiKendi
+    let yer = eski.indices.contains(orta) ? yeni.firstIndex(of: eski[orta]) : nil
+    let hedef: Int
+    if uzadi, eskiKendi == 0 {
+        hedef = ilk
+    } else if uzadi || (yer == nil && orta < eskiKendi) {
+        hedef = sahneKaruselSirasi(eski: Array(eski.prefix(eskiKendi)), yeni: Array(yeni.prefix(kendi)), orta: orta)
+    } else {
+        hedef = yer ?? 0
+    }
+    return min(max(hedef, 0), yeni.count - 1)
+}
+
 /// Sürüklerken kesirli konum: `kayma` parmağın yatay yolu (pt, sağa artı), `adim` `SahneKaruseli.adim`.
 /// Uçlarda durur (`doner` ise başa sarar); geçersiz girdide `baslangic`; metin yoksa 0.
 public func sahneKaruselKonumu(baslangic: Int, kayma: CGFloat, adim: CGFloat, sayi: Int, doner: Bool = false) -> CGFloat {

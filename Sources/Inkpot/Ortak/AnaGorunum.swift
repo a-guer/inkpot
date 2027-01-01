@@ -4,8 +4,8 @@ import Combine
 import InkpotCore
 import SwiftUI
 
-/// Ana pencere: temanın kabuğu (`TemaKabugu`) ve içinde seçili bölüm. Kasaba ve Akşam yürüyüşü her temada gecedir:
-/// kabuk ve içerik koyu görünümle, zemin tam pencere gece sahnesiyle çizilir.
+/// Ana pencere: temanın kabuğu (`TemaKabugu`) ve içinde seçili bölüm. Kasaba, Akşam yürüyüşü ve Yol her temada
+/// gecedir: kabuk ve içerik koyu görünümle, zemin tam pencere gece sahnesiyle çizilir.
 /// Tarama bekliyorsa (ya da ekran modunda `ilk-*`) yerine tam pencere İlk açılış gelir.
 struct AnaGorunum: View {
     /// Ekran görüntüsünün ayrı büyük penceresi (`EkranGoruntusu.buyukPencere`): açılış işleri asıl penceredekinde.
@@ -86,7 +86,7 @@ struct AnaGorunum: View {
     /// Görüntü ayrı büyük pencereden alınacak: asıl pencere boş kalır (iki okuyucu aynı durumu sürmesin).
     private var bosKalir: Bool { !ekranPenceresi && Baslatma.simdiki.buyukPencere != nil }
 
-    /// Temanın kabuğu ve seçili bölüm; Kasaba ve Akşam yürüyüşünde arkada tam pencere gece sahnesi.
+    /// Temanın kabuğu ve seçili bölüm; gecede (Kasaba, Akşam yürüyüşü, Yol) arkada tam pencere sahne.
     private var anaDuzen: some View {
         let d = DuzenBaglami(durum: durum, pencere: pencere, hareketiAzalt: hareketiAzalt)
         let pay = TemaKabugu<EmptyView>.gecePayi(pencere)
@@ -107,7 +107,7 @@ struct AnaGorunum: View {
     }
 
     /// Pencerenin en arkası: temanın düz zemini; üstünde Kasaba'nın ya da yürüyüşün gece sahnesi (kabuğun arkası dahil,
-    /// tuvaldeki gibi).
+    /// tuvaldeki gibi). Yol sahnesini kendisi çizer: kaydırılan listeyle birlikte yürür.
     private func zemin(_ pay: GecePayi) -> some View {
         ZStack {
             Tema.Renk.zemin
@@ -120,7 +120,7 @@ struct AnaGorunum: View {
             case .yuruyus:
                 YuruyusSahnesi(icerikSolu: pay.solu, yananPencere: Sehir.yananSayi(bilinen: durum.kasabaSehir))
                     .transition(.opacity)
-            case .oku, .kitaplik, .hikaye:
+            case .oku, .yol, .kitaplik, .hikaye:
                 EmptyView()
             }
         }
@@ -140,6 +140,9 @@ struct AnaGorunum: View {
             case .oku(let id):
                 OkuGorunumu(metinID: id)
                     .id(id)
+                    .transition(gecis)
+            case .yol:
+                YolGorunumu(pay: pay)
                     .transition(gecis)
             case .kasaba:
                 KasabaGorunumu(kasaba: durum.kasaba, baslangic: oturum.kasabaYuruyus, yolSonu: pay.yolSonu)

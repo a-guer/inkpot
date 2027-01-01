@@ -25,6 +25,13 @@ public struct AfisDuvari: Equatable, Sendable {
     public let yukseklik: CGFloat
 }
 
+/// Duvarın ilk ekranı: altında hazır kitaplığın rafı varsa 40 pt'si görünür ki aşağıda bir şey olduğu anlaşılsın. Alçak
+/// pencerede (kalan 560'tan azsa) duvar kısalmaz.
+public func afisDuvarYuksekligi(gorunen: CGFloat, rafVar: Bool) -> CGFloat {
+    let kalan = gorunen - 40
+    return rafVar && kalan >= 560 ? kalan : gorunen
+}
+
 private let enAzEn: CGFloat = 300
 private let enAzBoy: CGFloat = 240
 private let enAzGetirEni: CGFloat = 360

@@ -34,7 +34,7 @@ struct StandartDuzen<Icerik: View>: View {
     /// Gecede zemin konağın sahnesidir.
     private var arkaDuzen: ArkaPlan.Duzen? {
         switch d.bolum {
-        case .kasaba, .yuruyus: nil
+        case .yol, .kasaba, .yuruyus: nil
         case .oku: .oku
         case .kitaplik: .kitaplik
         case .hikaye: .hikaye

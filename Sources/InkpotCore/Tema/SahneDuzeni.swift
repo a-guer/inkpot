@@ -15,9 +15,13 @@ func sahneAra(_ alcak: CGFloat, _ tam: CGFloat, yukseklik: CGFloat) -> CGFloat {
     alcak + (tam - alcak) * min(max((yukseklik - 600) / 300, 0), 1)
 }
 
-/// Üstte ortadaki sekme kapsülü (466×56, üstten 18); Oku ve Kitaplık'ta aynı. En dar pencerede de sığar.
+/// Bu genişliğin altında üst satır daralır: sekme kapsülünün öğe payı küçülür, uygulamanın adı gizlenir.
+public let sahneDarSinir: CGFloat = 1000
+
+/// Üstte ortadaki beş bölümlü sekme kapsülü (580×56, dar pencerede 500×56; üstten 18); her bölümde aynı.
 public func sahneSekmeleri(pencere: CGSize) -> CGRect {
-    CGRect(x: (sahnePenceresi(pencere).width - 466) / 2, y: 18, width: 466, height: 56)
+    let w = sahnePenceresi(pencere).width, g: CGFloat = w < sahneDarSinir ? 500 : 580
+    return CGRect(x: (w - g) / 2, y: 18, width: g, height: 56)
 }
 
 // MARK: - Cümle yazısı
@@ -90,7 +94,7 @@ public func sahneDengeliGenislik(genislikler: [CGFloat], bosluk: CGFloat, enGeni
 /// Oku sahnesinin çerçeveleri; hepsi pencerenin içindedir. `halka`'nın içindeki `daire` ve öbürlerinin yerine geçen
 /// `butunSayfa` dışında birbirlerine değmezler.
 public struct SahneDuzeni: Equatable, Sendable {
-    /// Sol üst: pencere düğmeleri ve "Inkpot".
+    /// Sol üst: pencere düğmeleri ve (dar pencerede gizlenen) "Inkpot".
     public let marka: CGRect
     /// Üstte ortadaki sekme kapsülü.
     public let sekmeler: CGRect

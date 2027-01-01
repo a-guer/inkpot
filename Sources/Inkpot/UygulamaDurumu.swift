@@ -8,6 +8,8 @@ import InkpotCore
 /// Kenar çubuğunun seçilebilir bölümleri.
 enum Bolum: Hashable, Sendable {
     case oku(UUID)
+    /// Yol: kolaydan zora hazır metinler ve eş/zıt çiftler.
+    case yol
     case kitaplik
     case kasaba
     /// Günün hikâyesi (Plan 4).
@@ -82,6 +84,10 @@ final class UygulamaDurumu {
     let ceviriler: CeviriDefteri
     /// Günün hikâyesinin tek sahibi (Plan 4, K4): `hikaye.json` her değişiklikte onun yöntemlerinden geçer.
     let hikaye: HikayeDefteri
+    /// Uygulamayla gelen hazır metinler ve eş/zıt verisi.
+    let ikizVerisi: IkizVerisi
+    /// Yolun ve çiftlerin defteri; yazımlar `siradaGorev`'den geçer.
+    let ciftDefteri: CiftDefteri
     /// Yüzdelerin sayfa sayımları (I3): çözüm dosyaları metin başına bir kez okunur, yeni sayfalar
     /// servisten gelir; sinyal sonrası yeniden hesap diske gitmez.
     @ObservationIgnored private let anlayisOnbellegi: AnlayisOnbellegi
@@ -148,6 +154,54 @@ final class UygulamaDurumu {
     private(set) var kasabaSehir = 0
     /// Süren akşam yürüyüşü (`yuruyusuBaslat`); kasabaya dönünce nil.
     var yuruyus: AksamYuruyusu? = nil
+
+    // MARK: Yol, hazır kitaplık, çiftler (işlevleri `UygulamaDurumu+Ikiz`)
+
+    /// Yolun metinleri, okuma sırasıyla; açılışta yüklenir.
+    var yolListesi: [YolSatiri] = []
+    var yolDurumu: IkizYukleme = .bekliyor
+    /// Hazır kitaplığın listesi; istenince okunur (`hazirListeyiYukle`).
+    var hazirDizin: HazirDizin? = nil
+    var hazirDurumu: IkizYukleme = .bekliyor
+    /// Bütün eş/zıt grupları ve araması.
+    var ciftListesiTumu: [CiftGrubu] = []
+    var ciftArama: CiftArama? = nil
+    /// Başka sitelerdeki okumalar; istenince okunur (`baglantilariYukle`).
+    var baglantiSatirlari: [DisBaglanti] = []
+    var baglantilarDurumu: IkizYukleme = .bekliyor
+    var ikizSayilari: IkizSayilari? = nil
+    /// Çift defterinin son anlık görüntüsü: okunan metinler ve tekrardaki çiftler.
+    var ciftAnligi: CiftAnligi = .bos
+    /// Çift verisi, hazır metin kaydı ya da çift defteri değişince artar.
+    var ciftSurumu = 0
+    /// Kullanıcının kendi metnindeki eş/zıtları bulan sözlük.
+    var isaretSozlugu: IsaretSozlugu? = nil
+    /// Bu akşam yürüyüşte sorulacak çiftler.
+    var aksamCiftleri: [CiftGrubu] = []
+    /// Açık kartın eş/zıt bölümü; yapay zekâsız da hemen hazırdır.
+    var kartCifti: KartCifti? = nil
+    /// Açılmış hazır metinlerin kayıtları.
+    var hazirKayitlar: [String: HazirKayit] = [:]
+    /// Bu açılışta okunamayan verinin notu (`veriNotu`); Kitaplık'ın açılış şeridi gösterir, kapatılınca nil.
+    var okunamayanVeriNotu: String? = nil
+    /// Metindeki eş/zıt izleri görünür mü (kalıcı; örnek ve ekran modunda yalnız bellekte).
+    var ciftlerGorunur = true {
+        didSet {
+            guard ciftlerGorunur != oldValue, !ekranModu, !ornekModu else { return }
+            UserDefaults.standard.set(ciftlerGorunur, forKey: Ayarlar.ciftlerGorunurAnahtari)
+        }
+    }
+    /// Bugün çiftlere ayrılan yer: akşam içinde küçülmez.
+    @ObservationIgnored var aksamCiftPayi: CiftPayi? = nil
+    @ObservationIgnored var yuzdeBantlari: BantTablosu? = nil
+    @ObservationIgnored var yuzdeOnbellegi: YuzdeOnbellegi? = nil
+    @ObservationIgnored var tekrarOzetiOnbellegi = TekrarOzetiOnbellegi()
+    @ObservationIgnored var ikizYuklemesi: Task<Void, Never>? = nil
+    /// Süren kayıt okumaları: aynı metin bir kez okunur.
+    @ObservationIgnored var kayitOkumalari: [String: Task<HazirKayit?, Never>] = [:]
+    /// Kendi metinlerindeki çiftler: metin başına bir kez, arka planda.
+    @ObservationIgnored var kendiCiftGorevleri: [UUID: Task<[MetinGrubu], Never>] = [:]
+
     /// Bu yürüyüşte "Hatırladım" ile yakılan lambalar: kasabaya dönünce bu evler amber parıltıyla yanar.
     @ObservationIgnored private var yuruyusteYananlar: Set<KelimeAnahtari> = []
     /// İlk açılış taramasının durumu (R2-18); `baslat()`'ta kurulur.
@@ -164,7 +218,7 @@ final class UygulamaDurumu {
     private(set) var taramaKelimeleri: [TaramaKelimesi] = []
     /// Taramada işaretlenen kelimeler (yalnız bellekte; "Bitti"de deftere gider).
     var taramaIsaretliler: Set<String> = []
-    /// Biten taramanın sonucu: "Kasabamı kur" ya da "Önce bir metin getireyim"e dek İlk açılış sonuçla
+    /// Biten taramanın sonucu: bir bölüm seçilene dek (`ilkAcilistanCik`) İlk açılış sonuçla
     /// açık kalır (tarama durumu artık `tamamlandi` olsa da).
     private(set) var taramaSonucu: TaramaSonucu? = nil
     /// Ekran görüntüsü: `ilk-tarama` / `ilk-sonuc` bayrağı İlk açılışı bellekte gösterir.
@@ -177,7 +231,7 @@ final class UygulamaDurumu {
             && taramaYenilenebilir(durum: taramaDurumu, listeVar: siklik != nil, defterAcik: ogrenmeAcik)
     }
     /// Sinyaller sırayla yazılır: hızlı art arda gelen sinyaller deftere geliş sırasıyla ulaşır.
-    @ObservationIgnored private var sinyalGorevi: Task<Void, Never>? = nil
+    @ObservationIgnored var sinyalGorevi: Task<Void, Never>? = nil
     /// Açık metnin bütün sayfalarını çözen tek arka plan işi (K11).
     @ObservationIgnored private var cozdurmeGorevi: Task<Void, Never>? = nil
     /// Süren çözdürme işinin metni ve aralığı (`butunSayfalariCozdur`); iş yoksa ya da bittiyse nil.
@@ -194,7 +248,7 @@ final class UygulamaDurumu {
     /// Açık metnin çözdürmesinde yüzdeyi en son yenileten çözülmüş sayfa sayısı.
     @ObservationIgnored private var sonIlerleme = 0
 
-    @ObservationIgnored private let gondericiKutusu: GondericiKutusu
+    @ObservationIgnored let gondericiKutusu: GondericiKutusu
     @ObservationIgnored private let agIzleyici = NWPathMonitor()
     @ObservationIgnored private var dinleyici: Task<Void, Never>? = nil
     /// Sınır değişiklikleri sırayla uygulanır: son tıklama en son uygulanır.
@@ -243,7 +297,8 @@ final class UygulamaDurumu {
     /// Okunup doğrulanmış, onay bekleyen yedek.
     @ObservationIgnored private var secilenYedek: Yedek? = nil
 
-    init(kok: URL, ekranModu: Bool = false, ornek: OrnekKurulumu? = nil) throws {
+    init(kok: URL, ekranModu: Bool = false, ornek: OrnekKurulumu? = nil,
+         ikizKlasoru: URL? = IkizKlasoru.url()) throws {
         let kutu = GondericiKutusu()
         let ayar = Ayarlar.oku()
         let d = try Depo(kok: kok)
@@ -264,6 +319,9 @@ final class UygulamaDurumu {
         ogrenme = OgrenmeDefteri(depo: d, takvim: .autoupdatingCurrent)
         ceviriler = CeviriDefteri(depo: d, gonderici: { kutu.al() })
         hikaye = HikayeDefteri(depo: d)
+        let veri = IkizVerisi(klasor: ikizKlasoru)
+        ikizVerisi = veri
+        ciftDefteri = CiftDefteri(depo: d, veri: veri, takvim: .autoupdatingCurrent)
         gondericiKutusu = kutu
         veriKoku = kok
         self.ekranModu = ekranModu
@@ -271,6 +329,10 @@ final class UygulamaDurumu {
         let motor: any KonusmaMotoru = ekranModu
             ? SahteKonusmaMotoru(ornek: Baslatma.simdiki.sesler ?? .premium) : AVKonusmaMotoru()
         seslendirici = Seslendirici(motor: motor, kalici: !ekranModu && ornek == nil, olcunKutusu: olcunKutusu)
+        if !ekranModu, ornek == nil {
+            ciftlerGorunur = Ayarlar.ciftlerGorunur()
+            aksamCiftPayi = Ayarlar.aksamCiftPayi()
+        }
         SVGRasterlestirici.ortak.baglan(depo: d, veriKoku: kok)
         dinle()
         agIzleyici.pathUpdateHandler = Self.agIsleyicisi(k) { [weak self] in self?.baglantiDondu() }
@@ -313,10 +375,18 @@ final class UygulamaDurumu {
             ayar.taramaDurumu = taramaDurumu
             ayar.yaz()
         }
+        // Hangi bölümle açılacağı `yuklendi`den önce bellidir: bölüm göz önünde değişmez.
+        let okunamayan = veriNotu(await depo.okunamayanlar())
+        okunamayanVeriNotu = okunamayan
+        if kendiAyari {
+            bolum = Self.ilkBolum(bolum, metinler: metinler, okunanVar: await ciftDefteri.okunanVarMi(),
+                                  okunamayanVar: okunamayan != nil)
+        }
         // Aynı ana aktör adımında (arada `await` yok): `yuklendi` görünür olduğunda İlk açılış kararı
         // ve kelimeleri hazırdır; ara kare çizilmez (R2-34).
         yuklendi = true
         taramayiHazirla()
+        ikiziBaslat()
         // Ekran görüntüsünde yüzde görüntüden önce hazır olsun; gerçek açılışta beklenmez.
         if ekranModu { await anlayislariHesapla() } else { Task { await anlayislariHesapla() } }
         // Açık kalan uygulamada akşam 04:00'te yenilenir (ekran görüntüsü kararlı kalsın diye orada yok).
@@ -422,7 +492,8 @@ final class UygulamaDurumu {
     /// fırlatılır. Bundan sonra konumu yalnız `konumlar/<UUID>.json`'a yazılır (`metniKaydet`, R4-19).
     func kitapEkle(_ metin: Metin) async throws {
         try await depo.kaydet(metin)
-        metinler.insert(metin, at: 0)
+        // Hazır metnin kimliği sabittir: kayıt sürerken ikinci bir tıklama onu eklemiş olabilir.
+        metinler = [metin] + metinler.filter { $0.id != metin.id }
     }
 
     /// Ekran görüntüsü: Kitaplık notunu bellekte kurar (`kitaplik-epub-hata`; R4-18). Yalnız ekran modunda.
@@ -459,6 +530,7 @@ final class UygulamaDurumu {
         metinAnlayislari[id] = nil
         kolayAnlayislari[id] = nil
         kolayBellek = kolayBellek.filter { $0.key.metin != id }
+        kendiCiftGorevleri[id] = nil
         await anlayisOnbellegi.unut(id)
         // Silme yüzünden bırakılan süren hesabın öbür metinlere ait sonucu biraz sonra yeniden gelir.
         anlayislariYakinda()
@@ -486,14 +558,14 @@ final class UygulamaDurumu {
     }
 
     /// Silinmekte ya da silinmiş metinler: yazma zinciri ve arkadan biten kolaylaştırma onlara dokunmaz.
-    @ObservationIgnored private var silinenler: Set<UUID> = []
+    @ObservationIgnored var silinenler: Set<UUID> = []
 
     /// Metnin tek yazma zinciri (R3-10): yazımlar sırayla gider ve her görev çalıştığı anda `metinler`'deki
     /// güncel kaydı yazar (yakalanmış eski bir kopyayı değil). Böylece art arda gelen `sonSayfa` ve
     /// `kolayGorunum` değişiklikleri birbirini ezmez; silinen metin yeniden yazılmaz.
     /// Bölümlü metinde (e-kitap) bütün kitap yerine yalnız küçük konum kaydı yazılır (R4-19); `Depo.metinler()`
     /// onu açılışta metnin üstüne uygular.
-    private func metniKaydet(_ id: UUID) {
+    func metniKaydet(_ id: UUID) {
         let depo = self.depo
         let onceki = sayfaKaydi
         sayfaKaydi = Task { [weak self] in
@@ -716,7 +788,8 @@ final class UygulamaDurumu {
         await anligiYenile()
     }
 
-    /// Sonuç ekranından ana düzene: "Kasabamı kur" (`.kasaba`) ya da "Önce bir metin getireyim" (`.kitaplik`).
+    /// Sonuç ekranından ana düzene: "Yola çık" (`.yol`), "Kendi metnimi getireyim" (`.kitaplik`), "Kasabamı kur"
+    /// (`.kasaba`).
     func ilkAcilistanCik(_ hedef: Bolum) {
         bolum = hedef
         taramaSonucu = nil
@@ -778,13 +851,13 @@ final class UygulamaDurumu {
     }
 
     /// Verilen (yoksa son) anlık görüntünün sönük lambalarıyla (seçim sırasıyla) yürüyüşü kurar.
-    /// Kartı, çizimi ya da türü olmayan kelimeyi `yuruyusKartlari` atlar. "Sesten kelimeye" yönü yalnız
+    /// Aralarına bu akşamın eş/zıt çiftleri girer. Kartı, çizimi ya da türü olmayan kelimeyi `yuruyusKartlari` atlar. "Sesten kelimeye" yönü yalnız
     /// İngilizce ses yüklüyse seçilir (§5.6).
     func yuruyusuBaslat(_ kaynak: OgrenmeAnligi? = nil) {
         let anlik = kaynak ?? self.anlik
         let kartlar = yuruyusKartlari(anlik.sonukler, kelimeler: kelimeler, gun: anlik.bugun,
                                       sesVar: seslendirici.rehber != .sesYok)
-        yuruyus = AksamYuruyusu(kartlar: kartlar)
+        yuruyus = AksamYuruyusu(ogeler: yuruyuseCiftKat(kartlar, aksamCiftleri.map { kartYap($0, gun: anlik.bugun) }))
         yuruyusteYananlar = []
         bolum = .yuruyus
     }
@@ -797,8 +870,8 @@ final class UygulamaDurumu {
     /// "Hatırladım, lambayı yak" ya da "Az sonra tekrar". Kart gösterilmediyse (ya da kart kalmadıysa)
     /// cevap yok sayılır ve false döner (`AksamYuruyusu.cevapla`). Yoksa kartın süren sesi kesilir, durum makinesi ilerler ve
     /// dönen her olay deftere iletilir (R2-4): her "Hatırladım" (yeniden gelen kartta da) lambayı
-    /// yakar, "Az sonra" yalnız ilk cevapta olay verir. Ekran modunda ve defter kapalıyken deftere
-    /// yazılmaz.
+    /// yakar, "Az sonra" yalnız ilk cevapta olay verir. Çiftin cevabı çift defterine gider. Ekran modunda ve
+    /// defter kapalıyken deftere yazılmaz.
     @discardableResult
     func yuruyusCevapla(hatirladi: Bool) -> Bool {
         guard var y = yuruyus, y.cevaplanabilir else { return false }
@@ -807,8 +880,13 @@ final class UygulamaDurumu {
         // Giden kartın sesi (sesten kelimesi ya da üç biçim) yeni karta taşmaz.
         seslendirici.kelimeyiDurdur()
         if let olay {
-            if olay.hatirladi { yuruyusteYananlar.insert(olay.anahtar) }
-            sinyal("yürüyüş") { try await $0.yuruyusCevabi(olay) }
+            if let kimlik = olay.ciftKimligi {
+                ciftCevabi(kimlik, hatirladi: olay.hatirladi)
+            } else {
+                // Çiftin kasabada evi yoktur: yalnız kelimenin evi parlar.
+                if olay.hatirladi, let anahtar = olay.anahtar { yuruyusteYananlar.insert(anahtar) }
+                sinyal("yürüyüş") { try await $0.yuruyusCevabi(olay) }
+            }
         }
         return true
     }
@@ -1024,15 +1102,17 @@ final class UygulamaDurumu {
 
     // MARK: Kelime kartı
 
+    /// `yuzey`, `isaret`: tıklanan sözcüğün metindeki biçimi ve eş/zıt işareti (kartın eş/zıt bölümü bunlardan).
     /// `adim`: bağlantı hatasından sonraki kendiliğinden denemenin sırası (geri çekilme için).
-    func kartAc(_ anahtar: KelimeAnahtari, tur: SozcukTuru, cumle: String, cozumlu: Bool, adim: Int = 0) async {
+    func kartAc(_ anahtar: KelimeAnahtari, tur: SozcukTuru, cumle: String, cozumlu: Bool,
+                yuzey: String? = nil, isaret: SozcukIsareti? = nil, adim: Int = 0) async {
         kartYoklamasi?.cancel()
         kartYoklamasi = nil
         // Kart açılınca çeviri baloncuğu kapanır (K6).
         ceviriyiKapat()
         acikKart = anahtar
         kartHatasi = nil
-        kartIstegi = KartIstegi(anahtar: anahtar, tur: tur, cumle: cumle, cozumlu: cozumlu)
+        istegiKoy(KartIstegi(anahtar: anahtar, tur: tur, cumle: cumle, cozumlu: cozumlu, yuzey: yuzey, isaret: isaret))
         do {
             let kayit = try await servis.ac(anahtar, tur: tur, cumle: cumle, cozumlu: cozumlu)
             kelimeler[anahtar] = kayit
@@ -1058,7 +1138,19 @@ final class UygulamaDurumu {
     /// Kart hatasından sonra "Yeniden dene": aynı kelime, tür ve cümleyle.
     func kartYenidenDene(adim: Int = 0) async {
         guard let i = kartIstegi, acikKart == i.anahtar else { return }
-        await kartAc(i.anahtar, tur: i.tur, cumle: i.cumle, cozumlu: i.cozumlu, adim: adim)
+        await kartAc(i.anahtar, tur: i.tur, cumle: i.cumle, cozumlu: i.cozumlu, yuzey: i.yuzey, isaret: i.isaret, adim: adim)
+    }
+
+    private func istegiKoy(_ i: KartIstegi) {
+        kartIstegi = i
+        kartCiftiniYenile()
+    }
+
+    /// Kartı açık olan kelimenin metindeki başka bir yerine geçildi: orada başka bir anlamda işaretli olabilir. Kart yeniden
+    /// istenmez, yalnız eş/zıt bölümü değişir.
+    func kartIsaretiDegisti(_ isaret: SozcukIsareti?, yuzey: String?, cumle: String) {
+        guard let i = kartIstegi, acikKart == i.anahtar else { return }
+        istegiKoy(i.isaretli(isaret, yuzey: yuzey, cumle: cumle))
     }
 
     /// Bağlantı hatasında kart açık kaldıkça 15 sn → 60 sn → 5 dk aralıkla kendiliğinden yeniden dener.
@@ -1099,11 +1191,11 @@ final class UygulamaDurumu {
     }
 
     /// Ekran görüntüsü: kartı servise gitmeden açar (içerik bellekteki kayıttan gelir).
-    func kartGoster(_ anahtar: KelimeAnahtari, tur: SozcukTuru) {
-        kartIstegi = KartIstegi(anahtar: anahtar, tur: tur, cumle: "", cozumlu: true)
+    func kartGoster(_ anahtar: KelimeAnahtari, tur: SozcukTuru, yuzey: String? = nil, isaret: SozcukIsareti? = nil) {
         kartHatasi = nil
         ceviriyiKapat()
         acikKart = anahtar
+        istegiKoy(KartIstegi(anahtar: anahtar, tur: tur, cumle: "", cozumlu: true, yuzey: yuzey, isaret: isaret))
     }
 
     func kartKapat() {
@@ -1111,6 +1203,7 @@ final class UygulamaDurumu {
         kartYoklamasi = nil
         acikKart = nil
         kartHatasi = nil
+        kartCifti = nil
         // Kartın ses rehberi kartla kapanır. Duraklatılan okuma kendiliğinden sürmez (R3-30).
         if sesRehberiYeri == .kart { sesRehberiYeri = nil }
     }
@@ -1134,7 +1227,8 @@ final class UygulamaDurumu {
 
     // MARK: Öğrenme
 
-    /// Kasabayı, bu akşamın lambalarını, anlık görüntüyü ve kasaba karanlığını yeniler. Akşam seçimi yalnız
+    /// Kasabayı, bu akşamın lambalarını ve çiftlerini, anlık görüntüyü ve kasaba karanlığını yeniler. Anlık görüntünün
+    /// `sonukler`i çiftlere ayrılan yer düşülmüş hâlidir: yürüyüşe, rozete ve kasabaya aynı sayı gider. Akşam seçimi yalnız
     /// kasaba kelimeleri tam kurulduktan sonra istenir (boş bir liste günü dondururdu). Hata sessizdir.
     /// Defterin taze anlık görüntüsünü döndürür (üst üste gelen yenilemede yazılmamış olsa da).
     @discardableResult
@@ -1154,8 +1248,12 @@ final class UygulamaDurumu {
                 Self.gunluk("akşam lambaları seçilemedi (\(error))")
             }
         }
-        let yeni = await ogrenme.anlik()
+        let ham = await ogrenme.anlik()
+        let aksam = aksamiBol(ham, secim: await ogrenme.aksamSecimi())
+        let yeni = aksam.anlik
         guard sira == anlikSirasi else { return yeni }
+        aksamPayiniSakla(aksam.pay)
+        if aksam.ciftler != aksamCiftleri { aksamCiftleri = aksam.ciftler }
         let yeniKasaba = kasabaKelimeleri(kelimeler, sonukler: Set(yeni.sonukler))
         let karanlik = kasabaKaranligi(sirasiGecmisOrani: sirasiGecmisOrani(anlik: yeni, kasaba: yeniKasaba, simdi: Date(),
                                                                             takvim: .autoupdatingCurrent))
@@ -1224,7 +1322,7 @@ final class UygulamaDurumu {
     }
 
     /// Durumlar değişti (sinyal, yürüyüş, yeni kolay sayfa): yüzdeler 2 sn sonra bir kez yeniden hesaplanır.
-    private func anlayislariYakinda() {
+    func anlayislariYakinda() {
         anlayisGorevi?.cancel()
         anlayisGorevi = Task { [weak self] in
             try? await Task.sleep(for: .seconds(2))
@@ -1351,7 +1449,7 @@ final class UygulamaDurumu {
 
     /// Bir sinyali deftere sırayla iletir, ardından anlık görüntüyü yeniler. Hata sessizdir (günlüğe
     /// bir satır): okuma hiç durmaz. Ekran modunda ve defter kapalıyken sinyal yazılmaz.
-    private func sinyal(_ ad: String, _ is_: @escaping @Sendable (OgrenmeDefteri) async throws -> Void) {
+    func sinyal(_ ad: String, _ is_: @escaping @Sendable (OgrenmeDefteri) async throws -> Void) {
         guard !ekranModu, ogrenmeAcik else { return }
         let onceki = sinyalGorevi
         let defter = ogrenme
@@ -1491,6 +1589,7 @@ final class UygulamaDurumu {
     func acilisNotunuKapat() {
         geriYuklemeSonucu = nil
         kurtarilanGuvenlikYedegi = nil
+        okunamayanVeriNotu = nil
     }
 
     /// Ekran görüntüsü: onay katmanı örnek verinin yedeğinin özetiyle açık (dosya okunmaz, hazırlanmaz).

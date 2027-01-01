@@ -2,7 +2,8 @@
 import InkpotCore
 import SwiftUI
 
-// Sahne temasının Oku parçaları: resim dairesi, komşu cümleler, ilerleme çizgileri, alt sıra ve "Bütün sayfa" paneli.
+// Sahne temasının Oku parçaları: resim dairesi, komşu cümleler, ilerleme çizgileri, alt sıra, "Bütün sayfa" paneli
+// ve metnin sonundaki durak.
 
 // MARK: - Resim dairesi
 
@@ -222,6 +223,8 @@ private struct SahneKomsuGovdesi<Etiket: View>: View {
 /// Sol kenardaki çizgiler: her biri bir cümle (çok cümlede bir öbek). Tıklanınca en yakın çizginin cümlesi gelir.
 struct SahneCizgiSutunu: View {
     let konum: SahneKonumu
+    /// Bütün cümleler geride: metnin sonundaki durak açık.
+    let bitti: Bool
     let yukseklik: CGFloat
     let git: (Int) -> Void
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
@@ -232,7 +235,7 @@ struct SahneCizgiSutunu: View {
             Color.clear
             ForEach(cizgiler) { c in
                 RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .fill(Tema.Renk.zeminYazi.opacity(c.saydamlik))
+                    .fill(Tema.Renk.zeminYazi.opacity(bitti && c.durum == .simdi ? 0.35 : c.saydamlik))
                     .sahneYeri(c.cerceve)
             }
         }
@@ -240,6 +243,7 @@ struct SahneCizgiSutunu: View {
         .contentShape(Rectangle())
         .onTapGesture { (nokta: CGPoint) in sec(nokta, cizgiler) }
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: konum.sira)
+        .animation(Tema.Hareket.uygun(hareketiAzalt), value: bitti)
         .kartBulaniklastir()
         .help(konum.cumleler.isEmpty ? "" : "Cümle \(konum.sira + 1) / \(konum.cumleler.count)")
         .accessibilityElement(children: .ignore)
@@ -263,31 +267,37 @@ struct SahneCizgiSutunu: View {
 
 // MARK: - Alt sıra
 
-/// Sol altta metnin adı, yüzde ve yer; ortada ← Dinle →; sağ altta Kolaylaştır, Bütün sayfa ve yazı boyutu.
+/// Sol altta metnin adı, yüzde ve yer; ortada ← Dinle →; sağ altta Kolaylaştır, Bütün sayfa, eş ve zıt izleri ve
+/// yazı boyutu.
 struct SahneAltSira: View {
     let o: OkuBaglami
     let s: SahneOkuOlcusu
     let konum: SahneKonumu
     let butunSayfa: Bool
+    /// Metnin sonundaki durak açık; `sonuVar`: son cümleden ona gidilir.
+    let sonda: Bool
+    let sonuVar: Bool
     let git: (Int) -> Void
     let panel: () -> Void
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
+        // Panel açıkken şerit onun altında kalır.
+        let durumY = max(s.d.solEtiket.minY - 34, butunSayfa || sonda ? s.sayfaPaneli.maxY + 6 : 0)
+        return ZStack(alignment: .topLeading) {
             durumSatiri
-                .sahneYeri(CGRect(x: s.d.solEtiket.minX, y: s.d.solEtiket.minY - 34, width: s.d.solEtiket.width,
-                                  height: 28), .leading)
-            SahneYerEtiketi(o: o)
+                .sahneYeri(CGRect(x: s.d.solEtiket.minX, y: durumY, width: s.d.solEtiket.width, height: 28), .leading)
+            SahneYerEtiketi(o: o, en: s.d.solEtiket.width)
                 .sahneYeri(s.d.solEtiket, .leading)
-            SahneDenetimleri(o: o, geriVar: geriVar, ileriVar: ileriVar, butunSayfa: butunSayfa, git: git)
+            SahneDenetimleri(o: o, geriVar: geriVar, ileriVar: ileriVar, butunSayfa: butunSayfa,
+                             sonda: sonda, git: git)
                 .sahneYeri(s.d.denetimler)
             SahneSagDugmeler(o: o, kisa: s.kisa, butunSayfa: butunSayfa, panel: panel)
-                .sahneYeri(s.d.sagDugmeler, .trailing)
+                .sahneYeri(s.sagDugmeler, .trailing)
         }
     }
 
-    private var geriVar: Bool { butunSayfa ? !o.ilkSayfa : konum.geriVar }
-    private var ileriVar: Bool { butunSayfa ? !o.sonSayfa : konum.ileriVar }
+    private var geriVar: Bool { butunSayfa ? !o.ilkSayfa : konum.geriVar || sonda }
+    private var ileriVar: Bool { butunSayfa ? !o.sonSayfa : !sonda && (konum.ileriVar || sonuVar) }
 
     /// Çözüm ve kolaylaştırma şeridi, kolay metin çipi; söylenecek bir şey yokken boş.
     private var durumSatiri: some View {
@@ -299,10 +309,12 @@ struct SahneAltSira: View {
     }
 }
 
-/// "A Rainy Monday · %93 anlıyorsun" (taslaktaki satır ve yeri); altında küçük "Sayfa 1 / 2" ve e-kitapta bölüm. Tek
-/// sayfalık metinde alt satır yoktur; cümlenin yeri soldaki çizgilerdedir.
+/// "A Rainy Monday · %93 anlıyorsun" (taslaktaki satır ve yeri); altında küçük "Sayfa 1 / 2", e-kitapta bölüm ve
+/// seviye bilinmiyorken oranın nasıl görüneceği. Söyleyecek şeyi yoksa alt satır yoktur; cümlenin yeri soldaki çizgilerdedir.
 private struct SahneYerEtiketi: View {
     let o: OkuBaglami
+    /// Etikete ayrılan yer.
+    let en: CGFloat
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
@@ -318,10 +330,9 @@ private struct SahneYerEtiketi: View {
         .foregroundStyle(Tema.Renk.zeminYazi)
         .frame(height: 20)
         .overlay(alignment: .topLeading) {
-            if o.toplam > 1 {
+            if o.toplam > 1 || o.eskiNotuVar || o.seviyeBilinmiyor {
                 altSatir
-                    .fixedSize()
-                    .frame(height: 20)
+                    .frame(width: en, height: 20, alignment: .leading)
                     .offset(y: 21)
             }
         }
@@ -332,11 +343,17 @@ private struct SahneYerEtiketi: View {
 
     private var altSatir: some View {
         HStack(spacing: 8) {
-            Text(verbatim: "Sayfa \(o.sayfa + 1) / \(o.toplam)")
-                .font(Tema.yazi(.onest, 13, [.wght: 500]))
-                .monospacedDigit()
-                .foregroundStyle(Tema.Renk.zeminIkincil)
-            OkuBolumDugmesi(o: o)
+            if o.toplam > 1 {
+                Text(verbatim: "Sayfa \(o.sayfa + 1) / \(o.toplam)")
+                    .font(Tema.yazi(.onest, 13, [.wght: 500]))
+                    .monospacedDigit()
+                    .foregroundStyle(Tema.Renk.zeminIkincil)
+                    .fixedSize()
+            }
+            OkuBolumDugmesi(o: o, kisa: true)
+            if o.seviyeBilinmiyor {
+                OkuSeviyeNotu(o: o, boyut: 13.5, renk: Tema.Renk.zeminIkincil, vurgu: Tema.Renk.zeminYazi, satirda: true)
+            }
         }
     }
 
@@ -362,11 +379,12 @@ private struct SahneDenetimleri: View {
     let geriVar: Bool
     let ileriVar: Bool
     let butunSayfa: Bool
+    let sonda: Bool
     let git: (Int) -> Void
 
     var body: some View {
         HStack(spacing: 6) {
-            ok(.sol, butunSayfa ? "Önceki sayfa" : "Önceki cümle", "sol ok", -1)
+            ok(.sol, butunSayfa ? "Önceki sayfa" : (sonda ? "Son cümle" : "Önceki cümle"), "sol ok", -1)
                 .disabled(!geriVar)
             SahneDinleDugmesi(o: o)
                 .buttonStyle(SahneDugmesi(tur: .koyu, yukseklik: 52))
@@ -404,6 +422,8 @@ private struct SahneSagDugmeler: View {
             .buttonStyle(SahneDugmesi(tur: butunSayfa ? .koyu : .cam, daire: kisa))
             .help(butunSayfa ? "Cümle cümle okumaya dön" : "Sayfanın tamamını göster")
             .accessibilityLabel(Text(butunSayfa ? "Cümle cümle" : "Bütün sayfa"))
+            OkuCiftDugmesi(o: o, simge: 19)
+                .buttonStyle(SahneDugmesi(tur: .cam, daire: true))
             OkuBoyutDugmesi(o: o, simge: 16)
                 .buttonStyle(SahneDugmesi(tur: .cam, daire: true))
         }
@@ -438,10 +458,11 @@ private struct SahneSagDugmeler: View {
 
 // MARK: - Bütün sayfa
 
-/// Sayfanın tamamı, kaydırılan cam panelde; sözcükler resimleriyle. Altında sayfa ve sayfa düğmeleri.
+/// Sayfanın tamamı, kaydırılan cam panelde; sözcükler resimleriyle. Altında sayfa ve sayfa düğmeleri, metnin son
+/// sayfasında alıştırma ve "Okudum".
 struct SahneSayfaPaneli: View {
     let o: OkuBaglami
-    /// Sayfanın görünen kısmı değişti: başı ve sonu, içeriğin oranı (0…1).
+    /// Sayfanın görünen kısmı değişti: başı ve sonu, metnin oranı (0…1).
     let gorundu: (Double, Double) -> Void
 
     private struct Gorunen: Equatable {
@@ -451,12 +472,16 @@ struct SahneSayfaPaneli: View {
 
     var body: some View {
         let sekil = RoundedRectangle(cornerRadius: Tema.Kose.yuzey, style: .continuous)
+        let ziyaret = o.model.ziyaret
         // Panel sahnedeki cümleden açılır: üstte kalan, gösterilmeyen sözcükler görülmüş sayılmaz.
         OkuKaydirma(o, sozcukSozcuk: true) {
-            VStack(spacing: 28) {
+            VStack(spacing: 0) {
                 OkuMetni(o, bicim: OkuMetniBicimi(enGenis: 700, agirlik: 450, butunKonumlar: true))
                     .frame(maxWidth: .infinity)
+                MetninSonu(o, ust: 28)
+                    .frame(maxWidth: 700)
                 ayak
+                    .padding(.top, 28)
             }
             .padding(.top, 44)
             .padding(.horizontal, 48)
@@ -464,9 +489,11 @@ struct SahneSayfaPaneli: View {
             .background { Color.clear.okuBosTiklama(o) }
         }
         .onScrollGeometryChange(for: Gorunen?.self) { g in
-            guard g.contentSize.height > 0, g.containerSize.height > 0 else { return nil }
-            let bas = Double((g.contentOffset.y + g.contentInsets.top) / g.contentSize.height)
-            let kap = Double(g.containerSize.height / g.contentSize.height)
+            // Metnin altındaki alıştırma ve "Okudum" sayfanın boyundan sayılmaz.
+            let boy = g.contentSize.height - ziyaret.son
+            guard boy > 0, g.containerSize.height > 0 else { return nil }
+            let bas = Double((g.contentOffset.y + g.contentInsets.top) / boy)
+            let kap = Double(g.containerSize.height / boy)
             func yuvarla(_ x: Double) -> Double { (min(1, max(0, x)) * 200).rounded() / 200 }
             return Gorunen(bas: yuvarla(bas), son: yuvarla(bas + kap))
         } action: { _, yeni in
@@ -492,6 +519,71 @@ struct SahneSayfaPaneli: View {
                 .buttonStyle(SahneDugmesi(tur: .koyu, yukseklik: 44))
         }
         .frame(maxWidth: 700)
+    }
+}
+
+// MARK: - Metnin sonu
+
+/// Son cümleden sonraki durak: metnin adı, alıştırma, "Okudum" ve sıradaki metin "Bütün sayfa"nın cam panelinde.
+struct SahneSonu: View {
+    let o: OkuBaglami
+    /// Son cümleye döner.
+    let geri: () -> Void
+
+    /// Panelin kendisi metnin sonudur: ayıran çizgi gereksiz.
+    private static var bicim: MetninSonuBicimi {
+        var b = MetninSonuBicimi()
+        b.ayrac = .yok
+        b.ustPay = 0
+        return b
+    }
+
+    var body: some View {
+        let sekil = RoundedRectangle(cornerRadius: Tema.Kose.yuzey, style: .continuous)
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: 28) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: "Metnin sonuna geldin")
+                        .font(Tema.yazi(.onest, 14, [.wght: 600]))
+                        .foregroundStyle(Tema.Renk.sayilabilir)
+                    Text(verbatim: o.baslik)
+                        .sahneYazisi(30, 700, sikilik: -0.03)
+                        .foregroundStyle(Tema.Renk.murekkep)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .environment(\.locale, ingilizceYerel)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                MetninSonu(o, ust: 0, bicim: Self.bicim)
+                HStack(spacing: 10) {
+                    Spacer(minLength: 0)
+                    Button(action: geri) {
+                        HStack(spacing: 7) {
+                            Image(systemName: "chevron.left")
+                            Text(verbatim: "Son cümle")
+                        }
+                    }
+                    .buttonStyle(SahneDugmesi(tur: .duz, yukseklik: 44))
+                    .help("Son cümleye dön (sol ok)")
+                    .accessibilityLabel(Text(verbatim: "Son cümle"))
+                    OkuSonrakiDugmesi(o: o)
+                        .buttonStyle(SahneDugmesi(tur: .koyu, yukseklik: 44))
+                }
+            }
+            .frame(maxWidth: 672, alignment: .leading)
+            .padding(.top, 36)
+            .padding(.horizontal, 44)
+            .padding(.bottom, 28)
+            .frame(maxWidth: .infinity)
+            .background { Color.clear.okuBosTiklama(o) }
+            .kartBulaniklastir()
+        }
+        .scrollIndicators(.never)
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxWidth: 760)
+        .clipShape(sekil)
+        .sahneCam(sekil, .panel)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: "Metnin sonu"))
     }
 }
 #endif

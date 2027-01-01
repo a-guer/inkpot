@@ -162,6 +162,7 @@ private struct AksamSayfa: View {
                 .padding(.top, 4)
             OkuMetni(o, bicim: Self.bicim)
                 .padding(.top, o.ilkSayfa ? 16 : 6)
+            MetninSonu(o, ust: 34, bicim: .aksam)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -177,7 +178,26 @@ private struct AksamSayfa: View {
     }
 }
 
-/// Yazı boyutu, sayfa ve sayfa çevirme.
+extension MetninSonuBicimi {
+    /// Camın içinde açık tonlu, kenarsız kutular; doğru yanıt pencere ışığında yanar.
+    static var aksam: MetninSonuBicimi {
+        var b = MetninSonuBicimi()
+        b.enGenis = 760
+        b.kose = 20
+        b.kutu = AksamTon.kutu
+        b.siradaki = AksamTon.kutu
+        b.siradakiKenari = .clear
+        b.onay = Tema.Renk.dugme
+        b.alistirma.secenek = AksamTon.kutu
+        b.alistirma.secenekKenari = .clear
+        b.alistirma.dogru = Tema.Renk.dugme
+        b.alistirma.dogruZemin = AksamTon.sari.opacity(0.20)
+        b.alistirma.secilen = Color.white.opacity(0.5)
+        return b
+    }
+}
+
+/// Yazı boyutu, eş ve zıt izleri, sayfa ve sayfa çevirme.
 private struct AksamSayfaAyagi: View {
     let o: OkuBaglami
     let dar: Bool
@@ -185,6 +205,8 @@ private struct AksamSayfaAyagi: View {
     var body: some View {
         HStack(spacing: 10) {
             OkuBoyutDugmesi(o: o, simge: 14)
+                .buttonStyle(AksamDaireBicimi(boyut: 36))
+            OkuCiftDugmesi(o: o, simge: 17)
                 .buttonStyle(AksamDaireBicimi(boyut: 36))
             Text("Sayfa \(o.sayfa + 1) / \(o.toplam)")
                 .font(Tema.Yazi.arayuz(14))

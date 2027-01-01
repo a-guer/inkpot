@@ -132,8 +132,10 @@ struct InkpotApp: App {
             CommandMenu("Okuma") {
                 OkumaMenusu(durum: durum)
             }
-            // Sistemin "Görünüm" menüsünde: Ayarlar › Görünüm'deki seçimin aynısı.
+            // Sistemin "Görünüm" menüsünde: önce bölümler, altında Ayarlar › Görünüm'deki seçimin aynısı.
             CommandGroup(before: .toolbar) {
+                BolumMenusu(durum: durum)
+                Divider()
                 TemaMenusu()
                 Divider()
             }
@@ -151,7 +153,8 @@ struct InkpotApp: App {
 /// yoktur: Boşluk okuyucunun ve Hikâye görünümünün kendisindedir. "Kolay Metin" (⌘K) işaretli öğedir: okunan
 /// metnin Asıl ↔ Kolay seçimi. Dinle, Hikâye bölümünde bir hikâye açıkken de çalışır ve hikâyeyi okur (K10,
 /// R4-1: `dinleDugmesineBasildi` → `hikayeDinle`); Kolay Metin orada kapalı kalır. Okuyucu ya da hikâye açık
-/// değilken (ya da üstünde kart varken) ikisi de kapalı.
+/// değilken (ya da üstünde kart varken) ikisi de kapalı. "Eş ve Zıt İzleri" (⌘E) Ayarlar › Görünüm'deki anahtarın aynısıdır,
+/// yalnız okuyucuda açılıp kapanır.
 private struct OkumaMenusu: View {
     let durum: UygulamaDurumu?
 
@@ -167,6 +170,30 @@ private struct OkumaMenusu: View {
             set: { _ in durum?.kolayGorunumunuDegistir() }))
             .keyboardShortcut("k", modifiers: .command)
             .disabled(!(durum?.kolaylastirilabilir ?? false))
+
+        Toggle("Eş ve Zıt İzleri", isOn: Binding(
+            get: { durum?.ciftlerGorunur ?? true },
+            set: { _ in durum?.ciftleriDegistir() }))
+            .keyboardShortcut("e", modifiers: .command)
+            .disabled(!(durum?.ciftlerDegisebilir ?? false))
+    }
+}
+
+/// "Görünüm" menüsündeki bölümler: kabuğun satırlarıyla aynı sıra ve aynı iş, açık olan işaretli; ⌘1…5. Açılış ve İlk açılış
+/// sürerken, kipsel kart açıkken (kabuğun kendisi de) kapalı.
+private struct BolumMenusu: View {
+    let durum: UygulamaDurumu?
+
+    var body: some View {
+        if let durum {
+            let hareketiAzalt = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            let satirlar = DuzenBaglami(durum: durum, pencere: .zero, hareketiAzalt: hareketiAzalt).satirlar
+            ForEach(Array(satirlar.enumerated()), id: \.element.id) { i, satir in
+                Toggle(satir.ad, isOn: Binding(get: { satir.secili }, set: { _ in satir.ac() }))
+                    .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command)
+            }
+            .disabled(!durum.yuklendi || durum.ilkAcilisGorunur || durum.kartKipselAcik)
+        }
     }
 }
 

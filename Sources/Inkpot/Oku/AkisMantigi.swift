@@ -21,7 +21,7 @@ enum AkisTuru: Hashable, Sendable {
     case bosluk
     /// Kırılmaz boşluk: tek başına duran noktalamadan (ör. tire) önce; noktalama satır başlatmaz.
     case yapisikBosluk
-    /// Paragraf sonu (`\n\n`): yeni satır ve dikey boşluk.
+    /// Paragraf sonu (`\n\n`): yeni satır ve dikey boşluk. Hazır metinde dize sonu da budur, boşluksuz (`AkisOgesi.dizeMi`).
     case paragraf
 }
 
@@ -30,11 +30,17 @@ struct AkisOgesi: Equatable, Sendable {
     let metin: String
     /// `.sozcuk` için okuma parçasının dizideki sırası.
     let parca: Int?
+
+    /// Dize sonu: yeni satır başlar, paragraf boşluğu girmez.
+    var dizeMi: Bool { tur == .paragraf && satirSonu(metin) < 2 }
 }
 
+private func satirSonu(_ metin: String) -> Int { metin.filter(\.isNewline).count }
+
 /// Okuma parçalarını akış öğelerine çevirir. `baslik` verilir ve ilk paragraf ona eşitse (metnin
-/// başlık satırı) o paragraf atlanır: başlık araç çubuğunda Fraunces ile durur.
-func akisOgeleri(_ parcalar: [OkumaParcasi], baslik: String? = nil) -> [AkisOgesi] {
+/// başlık satırı) o paragraf atlanır: başlık araç çubuğunda Fraunces ile durur. `dizeli`: tek satır sonu şiirin dizesidir ve
+/// korunur (hazır metinler); yapıştırılan metinde satır sonu yalnız boşluktur.
+func akisOgeleri(_ parcalar: [OkumaParcasi], baslik: String? = nil, dizeli: Bool = false) -> [AkisOgesi] {
     var sonuc: [AkisOgesi] = []
     sonuc.reserveCapacity(parcalar.count * 2)
     for (sira, p) in parcalar.enumerated() {
@@ -46,7 +52,7 @@ func akisOgeleri(_ parcalar: [OkumaParcasi], baslik: String? = nil) -> [AkisOges
         let kosular = boslukKosulari(p.metin)
         for (k, kosu) in kosular.enumerated() {
             if kosu.bosluk {
-                let paragraf = kosu.metin.filter(\.isNewline).count >= 2
+                let paragraf = satirSonu(kosu.metin) >= (dizeli ? 1 : 2)
                 sonuc.append(AkisOgesi(tur: paragraf ? .paragraf : .bosluk, metin: kosu.metin, parca: nil))
                 continue
             }
@@ -97,7 +103,7 @@ private func paragraflariSadelestir(_ ogeler: [AkisOgesi]) -> [AkisOgesi] {
 
 /// İlk paragrafa (başlık satırı) kadar olan öğeleri atar. Atılıp atılmayacağına `govdeBaslangici` karar verir.
 private func basligiAtla(_ ogeler: [AkisOgesi]) -> [AkisOgesi] {
-    guard let p = ogeler.firstIndex(where: { $0.tur == .paragraf }) else { return ogeler }
+    guard let p = ogeler.firstIndex(where: { $0.tur == .paragraf && !$0.dizeMi }) else { return ogeler }
     return Array(ogeler[(p + 1)...])
 }
 
@@ -133,8 +139,10 @@ struct AkisYerlesimi: Equatable, Sendable {
 ///
 /// Resimler burada yoktur: kelime konumları resimlerden bağımsızdır (resim gelince hiçbir şey
 /// kaymaz). Resimler `resimleriYerlestir` ile sözcüklerin üstüne yerleşir.
+///
+/// `dizeler`: aralıksız paragraf öğeleri (`AkisOgesi.dizeMi`).
 func akisYerlestir(genislikler: [CGFloat], turler: [AkisTuru], enGenis: CGFloat,
-                   satirYuksekligi: CGFloat, paragrafAraligi: CGFloat) -> AkisYerlesimi {
+                   satirYuksekligi: CGFloat, paragrafAraligi: CGFloat, dizeler: Set<Int> = []) -> AkisYerlesimi {
     precondition(genislikler.count == turler.count)
     var konumlar = Array(repeating: AkisYerlesimi.Konum(x: 0, satir: 0, gorunur: false), count: turler.count)
     var satirUstleri: [CGFloat] = []
@@ -163,17 +171,17 @@ func akisYerlestir(genislikler: [CGFloat], turler: [AkisTuru], enGenis: CGFloat,
     }
 
     // Paragraflara böl.
-    var paragraflar: [[Int]] = [[]]
+    var paragraflar: [(ogeler: [Int], dize: Bool)] = [([], false)]
     for i in turler.indices {
         if turler[i] == .paragraf {
-            paragraflar.append([])
+            paragraflar.append(([], dizeler.contains(i)))
         } else {
-            paragraflar[paragraflar.count - 1].append(i)
+            paragraflar[paragraflar.count - 1].ogeler.append(i)
         }
     }
 
     var ilkParagraf = true
-    for paragraf in paragraflar {
+    for (paragraf, dize) in paragraflar {
         // Birimler.
         var birimler: [Birim] = []
         var bekleyenBosluk: [Int] = []
@@ -214,7 +222,7 @@ func akisYerlestir(genislikler: [CGFloat], turler: [AkisTuru], enGenis: CGFloat,
             }
         }
 
-        if !ilkParagraf { y += paragrafAraligi }
+        if !ilkParagraf, !dize { y += paragrafAraligi }
         ilkParagraf = false
         for satir in satirlar {
             let s = satirUstleri.count
@@ -357,9 +365,9 @@ struct OkumaYerlesimi: Equatable, Sendable {
 }
 
 func okumaYerlestir(genislikler: [CGFloat], turler: [AkisTuru], resimler: [CGFloat], enGenis: CGFloat,
-                    olcu: OkumaOlculeri) -> OkumaYerlesimi {
+                    olcu: OkumaOlculeri, dizeler: Set<Int> = []) -> OkumaYerlesimi {
     let akis = akisYerlestir(genislikler: genislikler, turler: turler, enGenis: enGenis,
-                             satirYuksekligi: olcu.satirYuksekligi, paragrafAraligi: olcu.paragrafAraligi)
+                             satirYuksekligi: olcu.satirYuksekligi, paragrafAraligi: olcu.paragrafAraligi, dizeler: dizeler)
     let resimli = resimler.indices.filter { resimler[$0] > 0 && akis.konumlar[$0].gorunur }
     let istekler = resimli.map { i in
         ResimIstegi(satir: akis.konumlar[i].satir, merkez: akis.konumlar[i].x + genislikler[i] / 2,
@@ -369,6 +377,45 @@ func okumaYerlestir(genislikler: [CGFloat], turler: [AkisTuru], resimler: [CGFlo
     var sonuc: [Int: ResimYeri] = [:]
     for (k, i) in resimli.enumerated() { sonuc[i] = yerler[k] }
     return OkumaYerlesimi(akis: akis, resimler: sonuc)
+}
+
+// MARK: - Eş ve zıt izleri
+
+/// Yan yana duran, aynı çiftin aynı yanındaki sözcükler ("give up"): tek fosforlu iz. `ogeler`: sözcüklerin akıştaki sıraları.
+struct CiftKosusu: Equatable, Sendable {
+    let cift: Int
+    let yan: CiftYani
+    var ogeler: [Int]
+}
+
+/// `isaretler`: belirteç sırası → işaret. Araya noktalama ya da satır sonu girince iz biter.
+func ciftKosulari(_ ogeler: [AkisOgesi], parcalar: [OkumaParcasi], isaretler: [Int: CiftIsareti]) -> [CiftKosusu] {
+    guard !isaretler.isEmpty else { return [] }
+    var sonuc: [CiftKosusu] = []
+    for (i, o) in ogeler.enumerated() {
+        guard o.tur == .sozcuk, let p = o.parca, parcalar.indices.contains(p),
+              case .cift(let cift, let yan)? = isaretler[parcalar[p].id] else { continue }
+        if let son = sonuc.last, son.cift == cift, son.yan == yan, son.ogeler.last == i - 2, ogeler[i - 1].tur == .bosluk {
+            sonuc[sonuc.count - 1].ogeler.append(i)
+        } else {
+            sonuc.append(CiftKosusu(cift: cift, yan: yan, ogeler: [i]))
+        }
+    }
+    return sonuc
+}
+
+/// Bir izin boyanacak kutuları: aynı satırdaki sözcükler aralarındaki boşlukla tek kutudur; satır sonunda bölünen izin her
+/// parçası ayrı kutu. `sozcukler`: okuma sırasıyla.
+func izKutulari(_ sozcukler: [CGRect]) -> [CGRect] {
+    var sonuc: [CGRect] = []
+    for k in sozcukler {
+        if let son = sonuc.last, abs(son.midY - k.midY) < k.height / 2 {
+            sonuc[sonuc.count - 1] = son.union(k)
+        } else {
+            sonuc.append(k)
+        }
+    }
+    return sonuc
 }
 
 // MARK: - Erişilebilirlik
@@ -462,6 +509,10 @@ struct OkumaOlculeri: Equatable, Sendable {
     /// Sözcük vurgusunun yazı kutusunun üst ve alt kenarından içeri payı (eksi: dışarı taşar).
     var vurguUst: CGFloat { ustBosluk - Self.vurguUstPayi }
     var vurguAlt: CGFloat { altBosluk - 1 }
+
+    /// Eş ve zıt izinin yazı kutusunun üst ve alt kenarından içeri payı.
+    var izUst: CGFloat { (ustBosluk + 0.04 * yazi).rounded() }
+    var izAlt: CGFloat { max((altBosluk + 0.02 * yazi).rounded(), 0) }
 
     /// Resmin üst kenarı ile üst satırın yazı kutusunun alt kenarı arasındaki boşluk.
     func ustSatiraPay(resim: CGFloat) -> CGFloat { satirYuksekligi - kutu + altBosluk - resim + resimAltKenari }

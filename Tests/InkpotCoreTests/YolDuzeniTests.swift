@@ -20,6 +20,8 @@ import Testing
         // √1 çizelgenin 250. noktasıdır: kıvrımın kendisi.
         #expect(esit(b.nokta(0).x, 0.79 * 988, 1e-6) && esit(b.nokta(0, yan: 1).x - b.nokta(0).x, b.yariEn))
         #expect(esit(b.nokta(1e12).x, 0.735 * 988, 0.1) && esit(b.nokta(1e12).y, b.ufuk, 1e-6))
+        // Ölçekten yola: aynı nokta; 0 ufuktaki burun.
+        #expect(esit(b.yatay(0.5), b.nokta(9).x, 1e-9) && esit(b.yatay(1), b.nokta(0).x, 1e-9) && esit(b.yatay(0), 0.735 * 988, 1e-9))
         let l = b.lamba(0)
         #expect(l.map { esit($0.taban, b.on) && esit($0.taban - $0.y, 0.62 * b.birim) && $0.y > b.ufuk } == true)
         #expect(b.lamba(-4.3) == nil && b.lamba(-4.2) != nil)

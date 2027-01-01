@@ -105,12 +105,30 @@ struct PulAnlam: View {
     let orta: Bool
 
     var body: some View {
-        if let kart = k.kart {
+        if k.hal == .hata {
+            KartHataGorunumu(k: k, hizalama: orta ? .center : .leading)
+                .padding(.top, 14)
+                .transition(.opacity)
+        } else if let anlam = k.anlam {
             VStack(alignment: orta ? .center : .leading, spacing: 4) {
-                Text(verbatim: kart.anlam)
+                Text(verbatim: anlam)
                     .font(Tema.Yazi.arayuz(21, .semibold))
                     .foregroundStyle(Tema.Renk.murekkep)
                     .fixedSize(horizontal: false, vertical: true)
+                // Okunuş resmin köşesindedir; resim alanı yoksa burada yazar.
+                if !k.resimAlani, let ipa = k.okunus.ana {
+                    Text(verbatim: ipa)
+                        .font(Tema.Yazi.okunus(15, agirlik: .bold))
+                        .foregroundStyle(Tema.Renk.soluk)
+                        .environment(\.locale, ingilizceYerel)
+                        .accessibilityLabel(Text("Okunuş"))
+                        .accessibilityValue(Text(verbatim: ipa))
+                }
+                if k.yukleniyor {
+                    KartIskeletSatirlari(kasabaSatiri: k.kasabaBeklenir, anlamli: true)
+                        .frame(maxWidth: 300)
+                }
+                // Kart gelmediyse boştur.
                 KartAha(k: k, yazi: Tema.Yazi.arayuz(15), vurgu: Tema.Yazi.arayuz(15, .bold), boyut: 15,
                         renk: Tema.Renk.murekkep, vurguRengi: Tema.Renk.murekkep)
                     .lineSpacing(3)
@@ -118,11 +136,7 @@ struct PulAnlam: View {
             }
             .multilineTextAlignment(orta ? .center : .leading)
             .transition(.opacity)
-        } else if k.hata != nil {
-            KartHataGorunumu(k: k, hizalama: orta ? .center : .leading)
-                .padding(.top, 14)
-                .transition(.opacity)
-        } else {
+        } else if k.yukleniyor {
             KartIskeletSatirlari(kasabaSatiri: k.kasabaBeklenir)
                 .frame(maxWidth: 300)
                 .padding(.top, 6)
@@ -148,7 +162,7 @@ struct PulParcalar: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Nasıl kurulmuş?"))
             .transition(.opacity)
-        } else if k.yukleniyor && k.kurulusBeklenir {
+        } else if k.hal == .iskelet && k.kurulusBeklenir {
             HStack(spacing: 60) {
                 ForEach(0..<2, id: \.self) { _ in
                     Circle().fill(Tema.Renk.murekkep.opacity(0.07)).frame(width: 62, height: 62)
@@ -188,6 +202,47 @@ private struct PulParcasi: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: "\(tugla.metin), \(tugla.anlam)"))
         }
+    }
+}
+
+// MARK: - Eş ve zıtlar
+
+/// Eş ve zıtlar: kartın kâğıdında, dikişle ayrılmış.
+struct PulCiftler: View {
+    let k: KartBaglami
+    let orta: Bool
+
+    var body: some View {
+        if !k.ciftler.isEmpty {
+            KartCiftBolumu(k: k, bicim: bicim)
+                .padding(.top, orta ? 13 : 16)
+                .overlay(alignment: .top) {
+                    PulCiftDikisi()
+                        .stroke(PulRenk.dikis, style: StrokeStyle(lineWidth: 1.5, dash: [6, 6]))
+                        .frame(height: 1.5)
+                        .accessibilityHidden(true)
+                }
+        }
+    }
+
+    private var bicim: KartCiftBicimi {
+        var b = KartCiftBicimi()
+        b.ortali = orta
+        b.aralik = 9
+        b.satirAraligi = 7
+        b.ayirici = nil
+        b.soz = Tema.Yazi.arayuz(15, .semibold)
+        b.sozKosesi = 5
+        return b
+    }
+}
+
+private struct PulCiftDikisi: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX, y: rect.midY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        return p
     }
 }
 
@@ -257,6 +312,8 @@ struct PulKartAlti: View {
             KartYenidenCizDugmesi(k: k)
                 .buttonStyle(.tema(.sade, yukseklik: yukseklik, yatayPay: 12, yazi: 13))
             KartNotSatiri(k: k)
+            KartVeriNotu(k: k)
+                .padding(.leading, orta ? 0 : 12)
         }
         // Yatay kartta ilk düğmenin yazısı resmin sol kenarından başlar.
         .padding(.leading, orta ? 0 : -12)

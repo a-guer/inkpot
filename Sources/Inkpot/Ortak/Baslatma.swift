@@ -19,7 +19,7 @@ import InkpotCore
 
 /// Ayarlar'ın sekmeleri (K10, R3-6).
 enum AyarBolumu: String, CaseIterable, Sendable {
-    case baglanti, gorunum, ogrenme, ses, veri
+    case baglanti, gorunum, ogrenme, ses, veri, hakkinda
 }
 
 /// Ekran görüntüsü modunun sessiz motorunun sesleri (`--sesler`): yok, yalnız basit en-GB, premium en-GB.
@@ -128,6 +128,27 @@ struct Baslatma: Equatable, Sendable {
         case okuKitapBolumler = "oku-kitap-bolumler"
         /// Kitaplık, e-kitap açılamadı (korumalı): getirme kartının satır içi notu (bellekte zorlanır; R4-18).
         case kitaplikEpubHata = "kitaplik-epub-hata"
+        /// Yol: birkaç metin okunmuş, kalınan yer kartı ve durak listesi. Bu ve sonraki eş/zıt ekranlarında çift defteri
+        /// `UygulamaDurumu.ekranIkizKur` ile geçici depoda kurulur.
+        case yol
+        /// Yol'un Çiftler sekmesi.
+        case yolCiftler = "yol-ciftler"
+        /// Çiftler sekmesinde bir çiftin ayrıntısı açık (`yolCiftAyrintisi`).
+        case yolCiftAyrinti = "yol-cift-ayrinti"
+        /// Kitaplık'ın Hazır kitaplık sekmesi.
+        case kitaplikHazir = "kitaplik-hazir"
+        /// Kitaplık'ın Bağlantılar sekmesi.
+        case kitaplikBaglantilar = "kitaplik-baglantilar"
+        /// Oku, hazır metin ("own-a1-1"): eş ve zıt kelimelerin izleri.
+        case okuIsaret = "oku-isaret"
+        /// Aynı metin sonuna kaydırılmış: alıştırma, çiftler ve "Okudum" (`okuSonu`).
+        case okuSon = "oku-son"
+        /// Aynı metinde "big" sözcüğünün kartı: eş/zıt bölümü.
+        case kartCift = "kart-cift"
+        /// Akşam yürüyüşü, öndeki kart bir çift.
+        case yuruyusCift = "yuruyus-cift"
+        /// Ayarlar'ın Hakkında sekmesi.
+        case ayarlarHakkinda = "ayarlar-hakkinda"
 
         /// Okuyucu açılır mı. `default` yok (K11): her yeni durumun yeri derleyiciyle zorlanır.
         var okuMu: Bool {
@@ -135,6 +156,8 @@ struct Baslatma: Equatable, Sendable {
             case .kitaplik, .ayarlar, .kasaba, .yuruyus, .ilkTarama, .ilkSonuc: false
             case .kitaplikBaglanti, .kitaplikBaglantiHata: false
             case .kitaplikEpubHata: false
+            case .yol, .yolCiftler, .yolCiftAyrinti, .kitaplikHazir, .kitaplikBaglantilar, .yuruyusCift, .ayarlarHakkinda: false
+            case .okuIsaret, .okuSon, .kartCift: true
             case .ayarlarGeriYukleOnay, .kitaplikYedekYuklendi: false
             case .hikaye, .hikayeTurkce, .hikayeCiziliyor, .hikayeHazirlaniyor, .hikayeBos, .hikayeAyarsiz,
                  .hikayeSesYok: false
@@ -159,6 +182,23 @@ struct Baslatma: Equatable, Sendable {
         /// Okuyucu örnek kitaplığın ilk metni yerine örnek e-kitabı (`OrnekVeri.kitapKimligi`) açar.
         var kitapMetniMi: Bool { self == .okuKitap || self == .okuKitapBolumler }
 
+        /// Okuyucu örnek kitaplığın metni yerine bu hazır metni (`UygulamaDurumu.hazirMetinAc`) açar.
+        var hazirMetin: String? {
+            switch self {
+            case .okuIsaret, .okuSon, .kartCift: "own-a1-1"
+            default: nil
+            }
+        }
+
+        /// Çift defteri ve hazır metinlerin verisi gereken ekranlar.
+        var ikizMi: Bool {
+            switch self {
+            case .yol, .yolCiftler, .yolCiftAyrinti, .kitaplikHazir, .kitaplikBaglantilar, .okuIsaret, .okuSon, .kartCift,
+                 .yuruyusCift, .ayarlarHakkinda: true
+            default: false
+            }
+        }
+
         /// Ekran görüntüsünde çeviri baloncuğu açılır mı.
         var ceviriMi: Bool {
             switch self {
@@ -168,7 +208,7 @@ struct Baslatma: Equatable, Sendable {
         }
 
         /// Ayarlar penceresi açılır mı (görüntü onun penceresinden alınır).
-        var ayarlarMi: Bool { self == .ayarlar || self == .ayarlarGeriYukleOnay }
+        var ayarlarMi: Bool { self == .ayarlar || self == .ayarlarGeriYukleOnay || self == .ayarlarHakkinda }
 
         var ilkMi: Bool { self == .ilkTarama || self == .ilkSonuc }
 
@@ -266,7 +306,7 @@ struct Baslatma: Equatable, Sendable {
     var tema: TemaKimligi?
     /// `--pencere <G>x<Y>`: ekran görüntüsü modunda pencere içeriğinin boyutu; pencere ekrandan taşabilir.
     var pencere: CGSize?
-    /// `--ayar-bolumu baglanti|gorunum|ogrenme|ses|veri`: Ayarlar'ın açılacağı sekme.
+    /// `--ayar-bolumu baglanti|gorunum|ogrenme|ses|veri|hakkinda`: Ayarlar'ın açılacağı sekme.
     var ayarBolumu: AyarBolumu?
     /// `--sesler yok|basit|premium`: ekran görüntüsü modunun sessiz motorunun İngilizce sesleri.
     var sesler: SesOrnegi?
@@ -285,11 +325,40 @@ struct Baslatma: Equatable, Sendable {
         return pencere ?? (ekran.uzunPencere ? ekran.pencereBoyutu : nil)
     }
 
-    /// Ayarlar'ın açılacağı sekme: `--ayar-bolumu`; yoksa geri yükleme onayının ekran görüntüsünde Veri.
+    /// Ayarlar'ın açılacağı sekme: `--ayar-bolumu`; yoksa ekran görüntüsünün kendi sekmesi (geri yükleme onayı, Hakkında).
     var ayarSekmesi: AyarBolumu? {
         if let ayarBolumu { return ayarBolumu }
-        return ekranModu && ekran == .ayarlarGeriYukleOnay ? .veri : nil
+        guard ekranModu else { return nil }
+        return switch ekran {
+        case .ayarlarGeriYukleOnay: .veri
+        case .ayarlarHakkinda: .hakkinda
+        default: nil
+        }
     }
+
+    /// Ekran modunda Yol'un açılacağı sekme (`YolOturumu`'nun ilk değeri).
+    var yolSekmesi: YolSekmesi {
+        ekranModu && (ekran == .yolCiftler || ekran == .yolCiftAyrinti) ? .ciftler : .metinler
+    }
+
+    /// Ekran modunda Çiftler'de ayrıntısı açık gelen çiftin kimliği (`CiftGrubu.k`); yoksa nil.
+    var yolCiftAyrintisi: String? { ekranModu && ekran == .yolCiftAyrinti ? Self.ekranCifti : nil }
+
+    /// Ekran görüntülerinde açılan çift: hazır metindeki ilk çift.
+    static let ekranCifti = "big|small"
+
+    /// Ekran modunda Kitaplık'ın açılacağı sekme (`KitaplikOturumu`'nun ilk değeri).
+    var kitaplikSekmesi: KitaplikSekmesi {
+        guard ekranModu else { return .metinlerin }
+        return switch ekran {
+        case .kitaplikHazir: .hazir
+        case .kitaplikBaglantilar: .baglantilar
+        default: .metinlerin
+        }
+    }
+
+    /// Ekran modunda okuyucu metnin sonuna kaydırılmış açılır (Sahne'de metnin sonundaki durakta).
+    var okuSonu: Bool { ekranModu && ekran == .okuSon }
 
     /// Ekran modunda Oku'nun sabitlenen çözüm durumu.
     var okuZorlamasi: OkuZorlamasi? {

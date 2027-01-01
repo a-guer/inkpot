@@ -3,7 +3,7 @@ import InkpotCore
 import SwiftUI
 
 /// Açık kitap temasının kelime kartı: sözlük maddesi gibi karşı sayfaya yazılır. Üstte renkli zeminde büyük resim, altında
-/// ortalı kelime, anlamı ve ahası, parçaları, aynı aileden kelimeler; sayfanın ayağında kasabadaki yeri ve küçük
+/// ortalı kelime, anlamı ve ahası, parçaları, eş ve zıtları, aynı aileden kelimeler; sayfanın ayağında kasabadaki yeri ve küçük
 /// düğmeler. Dar pencerede (kipsel) aynı madde iki sütundur: solda resim, sağda yazı.
 struct KitapKart: View {
     let k: KartBaglami
@@ -22,8 +22,10 @@ struct KitapKart: View {
         KartKaydirma(k) {
             VStack(spacing: 0) {
                 // Yazı uzunsa önce levha biraz kısalır (en çok dörtte bir), yetmezse sayfa kayar.
-                KitapKartLevhasi(k: k, boyut: duzen.kartResmi, enAz: (duzen.kartResmi.height * 0.76).rounded())
-                    .layoutPriority(1)
+                if k.resimAlani {
+                    KitapKartLevhasi(k: k, boyut: duzen.kartResmi, enAz: (duzen.kartResmi.height * 0.76).rounded())
+                        .layoutPriority(1)
+                }
                 // Dikeyde kendi boylarında: uzun maddede yazı sıkışıp küçülmez, sayfa kayar.
                 KitapKelimeSatiri(k: k, punto: kitapKelimePuntosu(duzen))
                     .fixedSize(horizontal: false, vertical: true)
@@ -67,7 +69,7 @@ struct KitapKart: View {
     private var kipsel: some View {
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: 36) {
-                KitapKartLevhasi(k: k, boyut: Self.kipselLevha, enAz: Self.kipselLevha.height)
+                if k.resimAlani { KitapKartLevhasi(k: k, boyut: Self.kipselLevha, enAz: Self.kipselLevha.height) }
                 VStack(spacing: 0) {
                     KitapKelimeSatiri(k: k, punto: 50)
                     KitapKartYazisi(k: k, genislik: Self.kipselYazi, aileli: true)
@@ -233,7 +235,7 @@ private struct KitapKelimeSatiri: View {
 
 // MARK: - Anlam, parçalar, aile
 
-/// Maddenin gövdesi: anlam ve aha, parçalar, aile. Kart gelmediyse yerini tutan çizgiler, gelemediyse sakin not.
+/// Maddenin gövdesi: anlam ve aha, parçalar, eş ve zıtlar, aile. Kart gelmediyse yerini tutan çizgiler, gelemediyse sakin not.
 private struct KitapKartYazisi: View {
     let k: KartBaglami
     let genislik: CGFloat
@@ -241,13 +243,23 @@ private struct KitapKartYazisi: View {
     let aileli: Bool
 
     var body: some View {
-        if let kart = k.kart {
+        if k.kart != nil || k.hal == .veri {
             VStack(spacing: 0) {
-                KitapAnlam(anlam: kart.anlam, aha: kart.aha)
-                    .padding(.top, 4)
+                if let anlam = k.anlam {
+                    KitapAnlam(anlam: anlam, aha: k.kart?.aha ?? "")
+                        .padding(.top, 4)
+                }
+                if k.yukleniyor {
+                    KitapIskelet(anlamli: k.anlam != nil, parcali: false)
+                        .padding(.top, 8)
+                }
                 if !k.tuglalar.isEmpty {
                     KitapParcalar(k: k, genislik: genislik)
                         .padding(.top, 14)
+                }
+                if !k.ciftler.isEmpty {
+                    KartCiftBolumu(k: k, bicim: Self.ciftBicimi)
+                        .padding(.top, 16)
                 }
                 if aileli, !k.aile.isEmpty {
                     KitapAile(ogeler: k.aile)
@@ -260,10 +272,29 @@ private struct KitapKartYazisi: View {
                 .padding(.top, 14)
                 .transition(.opacity)
         } else {
-            KitapIskelet(parcali: k.kurulusBeklenir)
+            KitapIskelet(anlamli: false, parcali: k.kurulusBeklenir)
                 .padding(.top, 8)
                 .transition(.opacity)
         }
+    }
+
+    /// Kitabın yazısıyla; sözcükler fosforlu kalemle üstünden geçilmiş gibi.
+    private static var ciftBicimi: KartCiftBicimi {
+        var b = KartCiftBicimi()
+        b.ortali = true
+        b.baslik = KitapYazi.italik(17)
+        b.aralik = 8
+        b.satirAraligi = 5
+        b.ayirici = (KitapRenk.cizgi, 1, 8)
+        b.simge = KitapYazi.serif(20, 400)
+        b.soz = KitapYazi.serif(20)
+        b.sozBoyu = 28
+        b.sozPayi = 7
+        b.sozKosesi = 3
+        b.serit = true
+        b.anlam = KitapYazi.duz(16)
+        b.not = KitapYazi.duz(15)
+        return b
     }
 }
 
@@ -388,11 +419,13 @@ private struct KitapAile: View {
 
 /// Kart gelene dek gövdenin yerini tutan ortalı çizgiler.
 private struct KitapIskelet: View {
+    /// Anlam zaten yazılı: yalnız kalanının yeri tutulur.
+    let anlamli: Bool
     let parcali: Bool
 
     var body: some View {
         VStack(spacing: 12) {
-            cizgi(340)
+            if !anlamli { cizgi(340) }
             cizgi(260)
             if parcali {
                 HStack(spacing: 56) {
@@ -445,6 +478,7 @@ private struct KitapKartAyagi: View {
                 }
             }
             KartNotSatiri(k: k)
+            KartVeriNotu(k: k, yazi: KitapYazi.duz(15), eylemYazisi: KitapYazi.kalin(15))
             if k.fazla.wrappedValue, let kart = k.kart {
                 fazla(kart)
                     .transition(.opacity)

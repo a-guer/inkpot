@@ -16,8 +16,8 @@ public struct AksamKabuk: Equatable, Sendable {
     public let ustSatir: CGRect
     /// Uygulama adının sol kenarı: pencere düğmelerinin (24–76) sağı.
     public static let adSol: CGFloat = 96
-    /// Rıhtım çubuğunun yeri: ortada, alttan 20, 64 yüksek. 484 genişlik taslaktaki dört kapsülündür; görünüm
-    /// kendi genişliğiyle ortalayabilir, yerleşimler yalnız yüksekliğine dayanır.
+    /// Rıhtım çubuğunun yeri: ortada, alttan 20, 64 yüksek. 592 genişlik beş kapsülündür (900'e de sığar);
+    /// görünüm kendi genişliğiyle ortalayabilir, yerleşimler yalnız yüksekliğine dayanır.
     public let dock: CGRect
     /// Üst satırla rıhtım çubuğu arasında panele kalan yer (üstte 22, altta 14 boşluk, yanlarda 24).
     public let icerik: CGRect
@@ -27,7 +27,7 @@ public struct AksamKabuk: Equatable, Sendable {
         let g = kenar(ham.width, Self.enKucuk.width), y = kenar(ham.height, Self.enKucuk.height)
         boyut = CGSize(width: g, height: y)
         ustSatir = CGRect(x: 24, y: 18, width: g - 48, height: 44)
-        dock = CGRect(x: (g - 484) / 2, y: y - 84, width: 484, height: 64)
+        dock = CGRect(x: (g - 592) / 2, y: y - 84, width: 592, height: 64)
         icerik = CGRect(x: 24, y: 84, width: g - 48, height: y - 182)
     }
 

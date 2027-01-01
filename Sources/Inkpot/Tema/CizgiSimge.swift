@@ -5,11 +5,13 @@ import SwiftUI
 /// karşılıkları başka biçimdedir. Kabuk, Oku, kart ve Kitaplık düğmeleri bunları kullanır.
 enum CizgiSimgesi {
     case oku, kasaba, hikaye, kitaplik, ses, kolay, kapat, sag, sol, baglanti, yapistir, dosya, arti, oyna, duraklat
+    case yol, cift, lamba, ara, disari, kopyala, onayDaire
 
     /// Bölümün simgesi.
     init(_ oge: DuzenBaglami.Oge) {
         switch oge {
         case .oku: self = .oku
+        case .yol: self = .yol
         case .kasaba: self = .kasaba
         case .hikaye: self = .hikaye
         case .kitaplik: self = .kitaplik
@@ -114,6 +116,57 @@ struct CizgiSekli: Shape {
         case .duraklat:
             cizgi(&p, [n(9, 6), n(9, 18)])
             cizgi(&p, [n(15, 6), n(15, 18)])
+        case .yol:
+            // İki durak ve aralarında kıvrılan yol.
+            p.move(to: n(8.2, 19))
+            p.addLine(to: n(16.8, 19))
+            yay(&p, n(16.8, 15.6), 3.4, 90, -90, tasi: false)
+            p.addLine(to: n(7.2, 12.2))
+            yay(&p, n(7.2, 8.6), 3.6, 90, 270, tasi: false)
+            p.addLine(to: n(15.8, 5))
+            daire(&p, 5.6, 19, 2.4)
+            daire(&p, 18.4, 5, 2.4)
+        case .cift:
+            cizgi(&p, [n(4, 8), n(17, 8)])
+            cizgi(&p, [n(13.5, 4.5), n(17, 8), n(13.5, 11.5)])
+            cizgi(&p, [n(20, 16), n(7, 16)])
+            cizgi(&p, [n(10.5, 12.5), n(7, 16), n(10.5, 19.5)])
+        case .lamba:
+            cizgi(&p, [n(9, 17.5), n(15, 17.5)])
+            cizgi(&p, [n(10, 20.5), n(14, 20.5)])
+            yay(&p, n(12, 9), 6, -90, -231.8)
+            p.addCurve(to: n(9.3, 15.9), control1: n(9, 14.3), control2: n(9.3, 15))
+            p.addLine(to: n(9.3, 17.5))
+            p.addLine(to: n(14.7, 17.5))
+            p.addLine(to: n(14.7, 15.9))
+            p.addCurve(to: n(15.7, 13.7), control1: n(14.7, 15), control2: n(15, 14.3))
+            yay(&p, n(12, 9), 6, 51.8, -90, tasi: false)
+            p.closeSubpath()
+        case .ara:
+            daire(&p, 10.5, 10.5, 6.5)
+            cizgi(&p, [n(15.3, 15.3), n(20.5, 20.5)])
+        case .disari:
+            cizgi(&p, [n(13, 4), n(20, 4), n(20, 11)])
+            cizgi(&p, [n(20, 4), n(11, 13)])
+            p.move(to: n(17, 14))
+            p.addLine(to: n(17, 19))
+            yay(&p, n(15.5, 19), 1.5, 0, 90, tasi: false)
+            p.addLine(to: n(5.5, 20.5))
+            yay(&p, n(5.5, 19), 1.5, 90, 180, tasi: false)
+            p.addLine(to: n(4, 8.5))
+            yay(&p, n(5.5, 8.5), 1.5, 180, 270, tasi: false)
+            p.addLine(to: n(10, 7))
+        case .kopyala:
+            kutu(&p, 8.5, 8, 12, 12.5, 1.5)
+            p.move(to: n(15.5, 5))
+            yay(&p, n(14, 5), 1.5, 0, -90, tasi: false)
+            p.addLine(to: n(5, 3.5))
+            yay(&p, n(5, 5), 1.5, -90, -180, tasi: false)
+            p.addLine(to: n(3.5, 14))
+            yay(&p, n(5, 14), 1.5, 180, 90, tasi: false)
+        case .onayDaire:
+            daire(&p, 12, 12, 9)
+            cizgi(&p, [n(8, 12.3), n(10.8, 15.1), n(16, 9.5)])
         }
         return p
     }
@@ -127,6 +180,10 @@ struct CizgiSekli: Shape {
 
     private func kutu(_ p: inout Path, _ x: CGFloat, _ y: CGFloat, _ en: CGFloat, _ boy: CGFloat, _ kose: CGFloat) {
         p.addRoundedRect(in: CGRect(x: x, y: y, width: en, height: boy), cornerSize: CGSize(width: kose, height: kose))
+    }
+
+    private func daire(_ p: inout Path, _ x: CGFloat, _ y: CGFloat, _ yaricap: CGFloat) {
+        p.addEllipse(in: CGRect(x: x - yaricap, y: y - yaricap, width: 2 * yaricap, height: 2 * yaricap))
     }
 
     /// Derece; açı artıyorsa ekranda saat yönünde. `tasi`: yeni çizgi başlatır, yoksa öncekinden sürer.

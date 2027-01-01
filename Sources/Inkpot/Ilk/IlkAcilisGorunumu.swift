@@ -238,7 +238,7 @@ private struct CipBicimi: ButtonStyle {
 // MARK: - Sonuç
 
 /// Sonuç: üst satır, Fraunces 52 başlık (sayı *de* mavisiyle, 0'dan sayarak), paragraf, resim sırası
-/// ve iki düğme. "Hareketi azalt"ta sayı doğrudan gelir.
+/// ve üç çıkış (↩ Yol'a götürür). "Hareketi azalt"ta sayı doğrudan gelir.
 private struct SonucSutunu: View {
     let metin: TaramaSonucMetni
     let resimler: [String]
@@ -272,10 +272,15 @@ private struct SonucSutunu: View {
                 .fixedSize(horizontal: false, vertical: true)
             ResimSirasi(resimler: resimler)
                 .padding(.vertical, 4)
-            HStack(spacing: 12) {
-                IlkDugmesi(baslik: "Kasabamı kur", tur: .murekkep) { cik(.kasaba) }
+            // Dar pencerede üç düğme yan yana sığmaz: kalan alta iner.
+            SarmaDuzeni(yatay: 12, dikey: 12) {
+                IlkDugmesi(baslik: "Yola çık", tur: .murekkep) { cik(.yol) }
                     .keyboardShortcut(.defaultAction)
-                IlkDugmesi(baslik: "Önce bir metin getireyim", tur: .acik) { cik(.kitaplik) }
+                    .help("Kolaydan zora hazır metinler")
+                IlkDugmesi(baslik: "Kendi metnimi getireyim", tur: .acik) { cik(.kitaplik) }
+                    .help("Yapıştır, dosya, e-kitap ya da bağlantı")
+                IlkDugmesi(baslik: "Kasabamı kur", tur: .acik) { cik(.kasaba) }
+                    .help("Öğrendiğin kelimelerin yerleştiği kasaba")
             }
             .padding(.top, 6)
         }

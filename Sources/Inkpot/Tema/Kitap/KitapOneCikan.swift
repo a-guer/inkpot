@@ -109,7 +109,9 @@ struct KitapOneCikan: View {
                 .fill(KitapRenk.cizgi)
                 .frame(width: 64, height: 1)
                 .accessibilityHidden(true)
-            yonlendirme("Bir kelimeye dokun: resmi, anlamı ve\nnasıl kurulduğu bu sayfada açılır.")
+            // Bağlantı kurulmamışken kart yalnız sözlük verisidir.
+            yonlendirme(o.durum.ayarlarTamam || o.durum.ornekModu ? "Bir kelimeye dokun: resmi, anlamı ve\nnasıl kurulduğu bu sayfada açılır."
+                        : "Bir kelimeye dokun: anlamı, eş ve\nzıt anlamlıları bu sayfada açılır.")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

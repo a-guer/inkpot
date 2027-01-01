@@ -139,8 +139,8 @@ private struct KitapSekmeGovdesi<Etiket: View>: View {
 
 // MARK: - Üst satır
 
-/// Pencere düğmelerinin yanında uygulamanın adı; sağda tek satırlık notlar: bu oturumun kelimeleri (gecede kasabanın
-/// toplamı) ve gerekiyorsa örnek kitaplık / bağlantı notu (tıklayınca bütünü açılır).
+/// Pencere düğmelerinin yanında uygulamanın adı; sağda tek satırlık notlar: bu oturumun kelimeleri (kasabada
+/// kasabanın toplamı) ve gerekiyorsa örnek kitaplık / bağlantı notu (tıklayınca bütünü açılır).
 struct KitapUstSatir: View {
     let d: DuzenBaglami
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
@@ -168,7 +168,7 @@ private struct KitapSayaci: View {
     let d: DuzenBaglami
 
     var body: some View {
-        if d.gece {
+        if d.kasabada {
             let toplam: Int = kasabaToplami(kasaba: d.durum.kasaba, sehir: d.durum.kasabaSehir)
             yazi(kalin: binlik(toplam), kalan: " kelime kasabanda yaşıyor")
                 .accessibilityElement(children: .combine)

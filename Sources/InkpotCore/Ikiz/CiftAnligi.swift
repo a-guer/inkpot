@@ -77,6 +77,25 @@ public struct TekrarOzeti: Equatable, Sendable {
     public init(tekrarda: Int, yarin: Int) { self.tekrarda = tekrarda; self.yarin = yarin }
 }
 
+/// Kasabanın özeti bütün kayıtları gezer ama kasaba her kaydırma karesinde sorar: aynı sürüm ve günde (04:00'ten 04:00'e) bir
+/// kez hesaplanır.
+public struct TekrarOzetiOnbellegi: Sendable {
+    private var surum: Int?
+    private var gun: Range<Date>?
+    private var ozet = TekrarOzeti(tekrarda: 0, yarin: 0)
+
+    public init() {}
+
+    public mutating func ozet(_ a: CiftAnligi, surum: Int, simdi: Date, takvim: Calendar) -> TekrarOzeti {
+        if surum == self.surum, gun?.contains(simdi) == true { return ozet }
+        let bas = min(Zamanlayici.gunBaslangici(simdi, takvim: takvim), simdi)
+        gun = bas..<max(Zamanlayici.sonrakiGunBaslangici(simdi, takvim: takvim), simdi)
+        self.surum = surum
+        ozet = a.tekrarOzeti(simdi: simdi, takvim: takvim)
+        return ozet
+    }
+}
+
 /// Çift defterinin değişmez anlık görüntüsü: görünümler beklemeden buradan okur. Her yazıştan sonra yenisi gelir (`CiftDefteri`).
 public struct CiftAnligi: Sendable {
     public static let bos = CiftAnligi(dizin: .bos, okunanlar: [:], kayitlar: [:])

@@ -151,7 +151,7 @@ private struct AfisSayfa: View {
                 .environment(\.locale, ingilizceYerel)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, 13)
-            if o.bolumKonumu != nil || o.kolayGosteriliyor {
+            if o.bolumKonumu != nil || o.eskiNotuVar || o.kolayGosteriliyor {
                 HStack(spacing: 12) {
                     OkuBolumDugmesi(o: o)
                     OkuKolayCipi(o: o)
@@ -160,15 +160,35 @@ private struct AfisSayfa: View {
             }
             OkuMetni(o, bicim: bicim)
                 .padding(.top, baslikAltPayi(bicim))
+            MetninSonu(o, ust: 26, bicim: .afis)
         }
         .frame(width: en, alignment: .leading)
         .padding(.bottom, 28)
     }
 }
 
+extension MetninSonuBicimi {
+    /// Kalın mürekkep çizgisi, köşesiz bloklar, kalın kenarlı sıradaki metin.
+    static var afis: MetninSonuBicimi {
+        var b = MetninSonuBicimi()
+        b.ayrac = .cizgi(Tema.Renk.murekkep, 2)
+        b.ustPay = 26
+        b.altPay = 14
+        b.kose = 0
+        b.kutu = AfisRengi.gri
+        b.siradakiKenari = Tema.Renk.murekkep
+        b.siradakiKalinligi = 3
+        b.siradakiPunto = 21
+        b.baslikAraligi = -0.035
+        b.alistirma.baslik = 24
+        b.alistirma.baslikAraligi = -0.035
+        return b
+    }
+}
+
 // MARK: - Denetimler
 
-/// Solda yazı boyutu; sağda, taslaktaki yerlerinde Dinle ve Kolaylaştır.
+/// Solda yazı boyutu ile eş ve zıt izleri; sağda, taslaktaki yerlerinde Dinle ve Kolaylaştır.
 private struct AfisUstDugmeler: View {
     let o: OkuBaglami
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
@@ -183,6 +203,8 @@ private struct AfisUstDugmeler: View {
                 .buttonStyle(AfisDugme(zemin: .clear, yazi: Tema.Renk.murekkep, en: 44))
                 // Simge sütunun sol kenarına hizalı.
                 .padding(.leading, -12)
+            OkuCiftDugmesi(o: o, simge: 21, koseli: true)
+                .buttonStyle(AfisDugme(zemin: .clear, yazi: Tema.Renk.murekkep, en: 44))
             Spacer(minLength: 0)
             OkuDinleDugmesi(o: o)
                 .buttonStyle(sade)
@@ -216,15 +238,17 @@ private struct AfisAltCubuk: View {
             HStack(spacing: 8) {
                 OkuOncekiDugmesi(o: o, etiket: nil)
                     .buttonStyle(AfisDugme(zemin: AfisRengi.gri, yazi: Tema.Renk.murekkep, en: 44))
+                // Son sayfada asıl eylem metnin sonundaki "Okudum"dur: dönüş gri kalır.
                 sonraki
-                    .buttonStyle(AfisDugme(zemin: Tema.Renk.dugme, yazi: Tema.Renk.dugmeYazi))
+                    .buttonStyle(AfisDugme(zemin: o.sonSayfa ? AfisRengi.gri : Tema.Renk.dugme,
+                                           yazi: o.sonSayfa ? Tema.Renk.murekkep : Tema.Renk.dugmeYazi))
             }
         }
         .frame(maxHeight: .infinity)
         .kartBulaniklastir(3, saydamlik: 0.5)
     }
 
-    /// Son sayfada ortak "Kitaplık'a dön"; öbürlerinde taslaktaki oklu "Sonraki".
+    /// Son sayfada metnin geldiği listeye dönüş; öbürlerinde taslaktaki oklu "Sonraki".
     @ViewBuilder
     private var sonraki: some View {
         if o.sonSayfa {
@@ -261,6 +285,10 @@ private struct AfisAnlayis: View {
                     if o.toplam > 1 { sayfa("\(o.sayfa + 1) / \(o.toplam)") }
                 } else {
                     sayfa("Sayfa \(o.sayfa + 1) / \(o.toplam)")
+                    if o.seviyeBilinmiyor {
+                        OkuSeviyeNotu(o: o, boyut: 13.5, renk: Tema.Renk.ikincil, vurgu: Tema.Renk.murekkep, satirda: true)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
                 }
             }
             GeometryReader { g in
@@ -274,7 +302,7 @@ private struct AfisAnlayis: View {
             .accessibilityHidden(true)
         }
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: oran)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: o.seviyeBilinmiyor ? .contain : .combine)
     }
 
     private func yuzde(_ y: Int) -> some View {

@@ -3,27 +3,54 @@ import InkpotCore
 import SwiftUI
 
 /// Afiş temasının Kitaplık'ı: boşluksuz afiş duvarı. Her metin düz renkli bir kutu (dev yüzde, ilk resmi, başlığı),
-/// aralarında "Ne okuyoruz?" kutusu. Metin yoksa o kutu bütün ekrandır. Sözleşme: `TemaKabugu.swift` (5. bölüm).
+/// aralarında "Ne okuyoruz?" kutusu. Metin yoksa o kutu bütün ekrandır. Üstte bölümün sabit başlığı ve sekmeleri, duvarın
+/// altında siyah bantta hazır kitaplığın önerileri. Sözleşme: `TemaKabugu.swift` (5. bölüm).
 struct AfisKitaplik: View {
     let k: KitaplikBaglami
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
         GeometryReader { g in
-            let duvar = afisDuvari(genislik: g.size.width, ekranYuksekligi: g.size.height, metinSayisi: k.ogeler.count)
-            ScrollView {
-                duvarGorunumu(duvar)
-                    .frame(width: g.size.width, height: duvar.yukseklik, alignment: .topLeading)
+            let bas = KitaplikRafOlculeri.afisBasligi(genislik: g.size.width)
+            let gorunen = max(g.size.height - KitaplikRafOlculeri.afisBasBoyu, 0)
+            let duvar = afisDuvari(genislik: g.size.width,
+                                   ekranYuksekligi: afisDuvarYuksekligi(gorunen: gorunen, rafVar: !k.onerilenler.isEmpty),
+                                   metinSayisi: k.ogeler.count)
+            VStack(alignment: .leading, spacing: 0) {
+                KitaplikBasligi(k: k, punto: KitaplikRafOlculeri.adPuntosu(genislik: g.size.width))
+                    .frame(width: bas.width, height: bas.height)
+                    .padding(.leading, bas.minX)
+                    .padding(.top, bas.minY)
+                    .frame(height: KitaplikRafOlculeri.afisBasBoyu, alignment: .top)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        duvarGorunumu(duvar)
+                            .frame(width: g.size.width, height: duvar.yukseklik, alignment: .topLeading)
+                        raf(genislik: g.size.width)
+                    }
+                }
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
         .overlay(alignment: .top) {
             KitaplikAcilisSeridi(k: k)
                 .frame(maxWidth: 760)
-                .padding(14)
+                .padding(.horizontal, 14)
+                .padding(.top, KitaplikRafOlculeri.afisBasBoyu + 14)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Kitaplık"))
+    }
+
+    /// Hazır kitaplığın siyah bandı; üst kenarı duvarın ilk ekranının altından görünür.
+    @ViewBuilder
+    private func raf(genislik: CGFloat) -> some View {
+        if !k.onerilenler.isEmpty {
+            KitaplikHazirRafi(k: k, genislik: genislik - 56, siyahta: true)
+                .padding(EdgeInsets(top: 9, leading: 28, bottom: 30, trailing: 28))
+                .background(AfisRengi.siyah)
+                .transition(.opacity)
+        }
     }
 
     private func duvarGorunumu(_ duvar: AfisDuvari) -> some View {

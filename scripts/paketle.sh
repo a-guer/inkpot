@@ -53,6 +53,15 @@ mkdir -p "$APP/Contents/Resources/Siklik"
 cp veri/siklik/en-siklik.txt veri/siklik/LISANS.md "$APP/Contents/Resources/Siklik/"
 echo "Sıklık listesi: $(grep -vc '^#' "$APP/Contents/Resources/Siklik/en-siklik.txt") kelime"
 
+# 2d. Hazır metinler, çiftler ve bağlantılar: veri/ikiz-ornek -> Resources/Ikiz. Depoda yalnız örnek veri vardır. Dosyalar
+#     eksikse durur (Yol boş açılırdı).
+for D in yol.json sayi.json; do
+  [ -s "veri/ikiz-ornek/$D" ] || { echo "veri/ikiz-ornek/$D yok ya da boş" >&2; exit 1; }
+done
+mkdir -p "$APP/Contents/Resources/Ikiz"
+cp -R veri/ikiz-ornek/. "$APP/Contents/Resources/Ikiz/"
+echo "Hazır metin dosyaları: $(ls "$APP/Contents/Resources/Ikiz" | wc -l | tr -d ' ')"
+
 # 3. Simge: SVG -> iconset -> icns
 ICONSET="$CIKTI/AppIcon.iconset"
 mkdir -p "$ICONSET"

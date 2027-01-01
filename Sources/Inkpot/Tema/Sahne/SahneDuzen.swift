@@ -3,7 +3,7 @@ import InkpotCore
 import SwiftUI
 
 /// Sahne temasının kabuğu: içerik bütün pencereyi kaplar; üstünde sol üstte "Inkpot", ortada cam sekme kapsülü, sağ üstte
-/// (söylenecek bir şey varsa) küçük not düğmesi yüzer. Zemin üç büyük daireli düz renktir. Gecede (Kasaba, Akşam
+/// (söylenecek bir şey varsa) küçük not düğmesi yüzer. Zemin üç büyük daireli düz renktir. Gecede (Yol, Kasaba, Akşam
 /// yürüyüşü) aynı üst sıra sahnenin üstünde durur, zemin konağındır.
 struct SahneDuzen<Icerik: View>: TemaDuzeni {
     let d: DuzenBaglami
@@ -60,8 +60,11 @@ private struct SahneUstSira: View {
                         .onTapGesture { ac(false) }
                         .accessibilityHidden(true)
                 }
-                marka
-                    .sahneYeri(yer.marka, .leading)
+                // Dar pencerede beş sekmeye yer açılır.
+                if g.size.width >= sahneDarSinir {
+                    marka
+                        .sahneYeri(yer.marka, .leading)
+                }
                 SahneSekmeleri(d: d)
                     .sahneYeri(yer.sekmeler)
                 notDugmesi
@@ -139,7 +142,7 @@ private struct SahneNotu {
         let notVar = KenarNotu.gorunur(d)
         if notVar, !d.durum.ornekModu {
             self.init("Bağlantı gerekli", d.durum.anahtarErisimiYok ? "lock.fill" : "paintbrush.pointed", uyari: true)
-        } else if d.gece {
+        } else if d.kasabada {
             let toplam = kasabaToplami(kasaba: d.durum.kasaba, sehir: d.durum.kasabaSehir)
             self.init("\(binlik(toplam)) kelime", nil)
         } else if !d.durum.oturumKelimeleri.isEmpty {
@@ -168,11 +171,13 @@ private struct SahneSekmeleri: View {
 
     init(d: DuzenBaglami) { self.d = d }
 
+    private var dar: Bool { d.pencere.width < sahneDarSinir }
+
     var body: some View {
         HStack(spacing: 0) {
             ForEach(d.satirlar) { s in
-                BolumDugmesi(s) { SahneSekmesi(satir: s) }
-                    .buttonStyle(SahneSekmeBicimi(secili: s.secili, alan: secim, hareketiAzalt: hareketiAzalt))
+                BolumDugmesi(s) { SahneSekmesi(satir: s, dar: dar) }
+                    .buttonStyle(SahneSekmeBicimi(secili: s.secili, dar: dar, alan: secim, hareketiAzalt: hareketiAzalt))
                     .overlay(alignment: .topTrailing) { isaret(s) }
             }
         }
@@ -203,9 +208,10 @@ private struct SahneSekmeleri: View {
 
 private struct SahneSekmesi: View {
     let satir: DuzenBaglami.Satir
+    let dar: Bool
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: dar ? 7 : 10) {
             CizgiSimge(CizgiSimgesi(satir.id))
             Text(satir.ad)
                 .font(Tema.yazi(.onest, 15, [.wght: 600]))
@@ -216,6 +222,7 @@ private struct SahneSekmesi: View {
 
 private struct SahneSekmeBicimi: ButtonStyle {
     let secili: Bool
+    let dar: Bool
     let alan: Namespace.ID
     let hareketiAzalt: Bool
 
@@ -233,7 +240,7 @@ private struct SahneSekmeGovdesi<Etiket: View>: View {
     var body: some View {
         etiket
             .foregroundStyle(b.secili ? Tema.Renk.dugmeYazi : Tema.Renk.murekkep)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, b.dar ? 15 : 20)
             .frame(height: 44)
             .background { zemin }
             .contentShape(Capsule(style: .circular))

@@ -207,8 +207,10 @@ struct KasabaGorunumu: View {
                     .transition(.opacity)
             }
             Spacer(minLength: 0)
+            let ozet = durum.tekrarOzeti
             KasabaAltKartiGorunumu(
-                kart: kasabaAltKarti(sonuk: durum.anlik.sonukler.count, evSayisi: kasaba.count),
+                kart: kasabaAltKarti(sonuk: durum.anlik.sonukler.count, evSayisi: kasaba.count, cift: durum.aksamCiftleri.count,
+                                     tekrarda: ozet.tekrarda, yarin: ozet.yarin, cizilebilir: durum.ayarlarTamam),
                 yuruyus: yuruyuseCik,
                 okumayaGit: { withAnimation(Tema.Hareket.uygun(hareketiAzalt)) { durum.okuyaGit() } })
                 .padding(.horizontal, 24)

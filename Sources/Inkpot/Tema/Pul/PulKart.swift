@@ -3,7 +3,7 @@ import InkpotCore
 import SwiftUI
 
 /// Pul temasının kelime kartı. Sözleşme: `TemaKabugu.swift` (4. bölüm). Büyük bir pul gibi: üstte kelimenin renginde
-/// çerçeveli resim kutusu (IPA köşesinde), altında kelime, anlam, aha ve parçalar. Geniş pencerede duvarın ortasında
+/// çerçeveli resim kutusu (IPA köşesinde), altında kelime, anlam, aha, parçalar, eş ve zıtlar. Geniş pencerede duvarın ortasında
 /// 402 pt'lik kart; dar pencerede konağın camı içinde resim solda, yazı sağda.
 struct PulKart: View {
     let k: KartBaglami
@@ -73,18 +73,21 @@ private struct PulDikIcerik: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PulResimKutusu(k: k, boy: 212, resim: 200)
+            if k.resimAlani { PulResimKutusu(k: k, boy: 212, resim: 200) }
             PulKelimeSatiri(k: k)
                 .padding(.top, 8)
             PulAnlam(k: k, orta: true)
             PulParcalar(k: k)
                 .padding(.top, 14)
+            PulCiftler(k: k, orta: true)
+                .padding(.top, k.ciftler.isEmpty ? 0 : 14)
             PulBilgiler(k: k, orta: true)
                 .padding(.top, 9)
             PulKartAlti(k: k, orta: true)
                 .padding(.top, 3)
         }
-        .padding(.top, 20)
+        // Resim hiç gelmeyecekse kelime kapatma düğmesinin altından başlar.
+        .padding(.top, k.resimAlani ? 20 : 58)
         .padding(.horizontal, 28)
         .padding(.bottom, 7)
         .frame(maxWidth: .infinity)
@@ -100,8 +103,10 @@ private struct PulKipselKart: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 26) {
-                PulResimKutusu(k: k, boy: 248, resim: 224)
-                    .frame(width: 330)
+                if k.resimAlani {
+                    PulResimKutusu(k: k, boy: 248, resim: 224)
+                        .frame(width: 330)
+                }
                 VStack(alignment: .leading, spacing: 0) {
                     PulKelimeSatiri(k: k)
                         .padding(.trailing, 44)
@@ -113,6 +118,8 @@ private struct PulKipselKart: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            PulCiftler(k: k, orta: false)
+                .padding(.top, k.ciftler.isEmpty ? 0 : 2)
             HStack(alignment: .top, spacing: 12) {
                 PulKartAlti(k: k, orta: false)
                 Button("Okumaya dön", action: k.kapat)

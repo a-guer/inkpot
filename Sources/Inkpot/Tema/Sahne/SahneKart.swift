@@ -37,6 +37,11 @@ private struct SahneKartIcerigi: View {
         VStack(alignment: .leading, spacing: olcu.bolumAraligi) {
             ust
             parcalar
+            if !k.ciftler.isEmpty {
+                KartCiftBolumu(k: k, bicim: KartCiftBicimi(soz: Tema.yazi(.onest, 15, [.wght: 600]), sozPayi: 13, sozKosesi: 999))
+                    .padding(18)
+                    .background(Tema.Renk.kartYuzeyi, in: RoundedRectangle(cornerRadius: Tema.Kose.kart, style: .continuous))
+            }
             SahneKartDugmeleri(k: k)
             if k.fazla.wrappedValue, let kart = k.kart {
                 DahaFazlaBolumu(kart: kart, dar: dar)
@@ -52,7 +57,7 @@ private struct SahneKartIcerigi: View {
         let duzen = dar ? AnyLayout(VStackLayout(alignment: .center, spacing: olcu.ustAralik))
             : AnyLayout(HStackLayout(alignment: .center, spacing: olcu.ustAralik))
         return duzen {
-            resim
+            if k.resimAlani { resim }
             SahneKartYazilari(k: k, ortali: dar)
                 .frame(maxWidth: .infinity, alignment: dar ? .center : .leading)
         }
@@ -76,7 +81,7 @@ private struct SahneKartIcerigi: View {
         if !k.tuglalar.isEmpty {
             SahneKartParcalari(k: k)
                 .transition(.opacity)
-        } else if k.yukleniyor && k.kurulusBeklenir {
+        } else if k.hal == .iskelet && k.kurulusBeklenir {
             KartIskeletPaneli()
                 .transition(.opacity)
         }
@@ -125,12 +130,14 @@ private struct SahneKartYazilari: View {
 
     @ViewBuilder
     private var icerik: some View {
-        if let kart = k.kart {
-            Text(verbatim: kart.anlam)
+        if let anlam = k.anlam {
+            Text(verbatim: anlam)
                 .sahneYazisi(olcu.anlam + 2, 600, sikilik: -0.015)
                 .foregroundStyle(Tema.Renk.murekkep)
                 .fixedSize(horizontal: false, vertical: true)
                 .transition(.opacity)
+        }
+        if let kart = k.kart {
             if !kart.aha.isEmpty {
                 KartAha(k: k, yazi: Tema.yazi(.onest, olcu.aha - 1, [.wght: 400]),
                         vurgu: Tema.yazi(.onest, olcu.aha - 1, [.wght: 700]))
@@ -143,11 +150,11 @@ private struct SahneKartYazilari: View {
                     .padding(.top, 4)
                     .transition(.opacity)
             }
-        } else if k.hata != nil {
-            KartHataGorunumu(k: k, hizalama: hiza)
+        } else if k.yukleniyor {
+            KartIskeletSatirlari(kasabaSatiri: k.kasabaBeklenir, anlamli: k.anlam != nil)
                 .transition(.opacity)
-        } else {
-            KartIskeletSatirlari(kasabaSatiri: k.kasabaBeklenir)
+        } else if k.hal == .hata {
+            KartHataGorunumu(k: k, hizalama: hiza)
                 .transition(.opacity)
         }
     }
@@ -237,6 +244,7 @@ private struct SahneKartDugmeleri: View {
 
     var body: some View {
         if k.yer == .yanda {
+            KartVeriNotu(k: k)
             if k.dahaFazlaBasligi != nil || k.yenidenCizGorunur {
                 SarmaDuzeni(yatay: 6, dikey: 8) {
                     KartDahaFazlaDugmesi(k: k, kisa: "Daha fazla")
@@ -253,6 +261,7 @@ private struct SahneKartDugmeleri: View {
                 KartYenidenCizDugmesi(k: k)
                     .buttonStyle(.tema(.sade, yatayPay: 12))
                 KartNotSatiri(k: k)
+                KartVeriNotu(k: k)
                 Spacer(minLength: 8)
                 Button("Okumaya dön", action: k.kapat)
                     .buttonStyle(.tema(.dolu, yatayPay: 20))

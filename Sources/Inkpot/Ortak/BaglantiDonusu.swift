@@ -9,6 +9,15 @@ struct KartIstegi: Equatable, Sendable {
     let cumle: String
     /// Tür çözümlenmiş sayfadan geldi mi (K14).
     let cozumlu: Bool
+    /// Tıklanan sözcüğün metindeki biçimi; karta metin dışından girildiyse nil.
+    var yuzey: String? = nil
+    /// Tıklanan yerin eş/zıt işareti: sözcüğün hangi anlamda kullanıldığını söyler.
+    var isaret: SozcukIsareti? = nil
+
+    /// Aynı kartın isteği, metnin başka bir yerinden.
+    func isaretli(_ isaret: SozcukIsareti?, yuzey: String?, cumle: String) -> KartIstegi {
+        KartIstegi(anahtar: anahtar, tur: tur, cumle: cumle.isEmpty ? self.cumle : cumle, cozumlu: cozumlu, yuzey: yuzey, isaret: isaret)
+    }
 
     /// Kelimeye tıklanınca kart (yeniden) istenir mi. Kartı zaten açık olan kelimede hayır; ancak kart çözümsüz açıldıysa
     /// ve sözcük artık çözümlüyse evet: ilk bakış ve "baktı" sinyali yalnız çözümlü istekte yazılır.

@@ -3,7 +3,8 @@ import InkpotCore
 import SwiftUI
 
 /// Akşam yolu temasının Kitaplık'ı: her metin rıhtımda bir ev, anlaşılan yüzde kadar penceresi yanık; altında cam
-/// levhada adı. Yerler `AksamSokagi`ndan, manzara kabuktan (`AksamLimani`). Evler pencereye sığmayınca sokak yatay kayar.
+/// levhada adı. Sokağın sonunda hazır kitaplığın kitapçısı. Yerler `AksamKitaplikYerlesimi`nden, manzara kabuktan
+/// (`AksamLimani`). Evler pencereye sığmayınca sokak yatay kayar.
 struct AksamKitaplik: View {
     let k: KitaplikBaglami
     /// Sokağın görünen kısmı; yalnız eve göre değişir (her kaydırma adımında değil).
@@ -15,20 +16,25 @@ struct AksamKitaplik: View {
 
     var body: some View {
         GeometryReader { g in
-            sayfa(AksamSokagi(metinSayisi: k.ogeler.count, boyut: g.size))
+            sayfa(AksamKitaplikYerlesimi(metinSayisi: k.ogeler.count, boyut: g.size))
         }
     }
 
-    private func sayfa(_ s: AksamSokagi) -> some View {
-        ZStack(alignment: .topLeading) {
+    private func sayfa(_ y: AksamKitaplikYerlesimi) -> some View {
+        let s = y.sokak
+        return ZStack(alignment: .topLeading) {
             if k.ogeler.isEmpty {
-                AksamBosSokak(k: k, sokak: s)
+                if k.yuklendi {
+                    kitapci(y, AksamSahnesi.kitaplik(sokak: s).rihtim.height)
+                        .transition(.opacity)
+                }
+                AksamBosSokak(k: k, yer: y.davet ?? .zero)
                     .transition(.opacity)
             } else {
-                sokak(s)
+                sokak(y)
                     .transition(.opacity)
             }
-            AksamKitaplikBasligi(sokak: s, bos: k.bos, aciklama: k.ogeler.isEmpty || !durumVar)
+            AksamKitaplikBasligi(k: k, sokak: s, aciklama: k.ogeler.isEmpty || !durumVar)
             if !k.ogeler.isEmpty {
                 // Durum ve not açıklama satırının yerinde durur: altında çatılar ve resimler başlar.
                 AksamKitaplikDurumu(k: k)
@@ -50,8 +56,10 @@ struct AksamKitaplik: View {
 
     // MARK: Sokak
 
-    private func sokak(_ s: AksamSokagi) -> some View {
-        let evler = gorunenler(s)
+    private func sokak(_ y: AksamKitaplikYerlesimi) -> some View {
+        let s = y.sokak
+        let gorunen = gorunenAralik(y)
+        let evler = gorunenler(y, gorunen.evler)
         let rihtim = AksamSahnesi.kitaplik(sokak: s).rihtim.height
         return ScrollView(.horizontal) {
             ZStack(alignment: .topLeading) {
@@ -62,6 +70,11 @@ struct AksamKitaplik: View {
                 ForEach(evler) { e in
                     AksamEvYansimasi(ev: e.ev, yuzde: e.oge.yuzde, taban: s.taban, rihtim: rihtim, alt: s.boyut.height)
                         .offset(x: e.ev.cerceve.minX - AksamEvYansimasi.yanPay, y: s.taban + rihtim)
+                }
+                // Kitapçı, evler gibi, iki ev öncesinden hazırdır.
+                if k.yuklendi, gorunen.kitapci || gorunen.evler.upperBound + 2 > y.evler.count {
+                    kitapci(y, rihtim)
+                        .transition(.opacity)
                 }
                 ForEach(evler) { e in
                     AksamMetinEvi(oge: e.oge, ev: e.ev, olcek: s.olcek, baslikSatiri: s.levhaBaslikSatiri)
@@ -74,33 +87,47 @@ struct AksamKitaplik: View {
         .scrollDisabled(!s.kayar)
         .scrollPosition($konum)
         .onScrollGeometryChange(for: AksamSokakGorusu.self) { g in
-            AksamSokakGorusu(evler: s.gorunenler(kayma: g.contentOffset.x), basta: g.contentOffset.x < 2,
-                             sonda: g.contentOffset.x + g.containerSize.width > g.contentSize.width - 2)
+            let r = y.gorunenler(kayma: g.contentOffset.x)
+            return AksamSokakGorusu(
+                sira: s.gorunenler(kayma: g.contentOffset.x), evler: r.evler, kitapci: r.kitapci, basta: g.contentOffset.x < 2,
+                sonda: g.contentOffset.x + g.containerSize.width > g.contentSize.width - 2)
         } action: { _, yeni in
             gorus = yeni
         }
     }
 
+    /// Dükkân ve sudaki yansıması.
+    private func kitapci(_ y: AksamKitaplikYerlesimi, _ rihtim: CGFloat) -> some View {
+        let d = y.kitapci, s = y.sokak
+        return ZStack(alignment: .topLeading) {
+            AksamKitapciYansimasi(d: d, taban: s.taban, rihtim: rihtim, alt: s.boyut.height)
+                .offset(x: d.cerceve.minX - AksamKitapciYansimasi.yanPay, y: s.taban + rihtim)
+            AksamKitapciDukkani(k: k, d: d, olcek: s.olcek)
+                .offset(x: d.cerceve.minX, y: d.cerceve.minY)
+        }
+    }
+
     /// Penceredeki evler ve iki yanlarında ikişer komşu (kaydırırken hazır dursunlar).
-    private func gorunenler(_ s: AksamSokagi) -> [AksamSokakOgesi] {
-        let n = min(k.ogeler.count, s.evler.count)
-        let r = gorunenAralik(s)
+    private func gorunenler(_ y: AksamKitaplikYerlesimi, _ r: Range<Int>) -> [AksamSokakOgesi] {
+        let n = min(k.ogeler.count, y.evler.count)
         let bas = max(0, r.lowerBound - 2)
         let son = min(n, r.upperBound + 2)
         guard bas < son else { return [] }
-        return (bas..<son).map { AksamSokakOgesi(oge: k.ogeler[$0], ev: s.evler[$0]) }
+        return (bas..<son).map { AksamSokakOgesi(oge: k.ogeler[$0], ev: y.evler[$0]) }
     }
 
-    private func gorunenAralik(_ s: AksamSokagi) -> Range<Int> {
-        if s.kayar, let gorus { return gorus.evler }
-        return s.gorunenler(kayma: 0)
+    private func gorunenAralik(_ y: AksamKitaplikYerlesimi) -> (evler: Range<Int>, kitapci: Bool) {
+        if y.sokak.kayar, let gorus { return (gorus.evler, gorus.kitapci) }
+        return y.gorunenler(kayma: 0)
     }
 
     // MARK: Oklar
 
     /// Yalnız dikey tekerleği olan fareyle de sokağın sonuna gidilsin.
     private func oklar(_ s: AksamSokagi) -> some View {
-        HStack(spacing: 8) {
+        // Alçak pencerede başlık satırındaki sekmelere değmesin.
+        let boy: CGFloat = s.boyut.height < 700 ? 30 : 36
+        return HStack(spacing: 8) {
             Button { kaydir(-1, s) } label: {
                 Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold))
             }
@@ -114,14 +141,14 @@ struct AksamKitaplik: View {
             .help("Sonraki evler")
             .accessibilityLabel(Text("Sonraki evler"))
         }
-        .buttonStyle(AksamDaireBicimi(boyut: 36))
+        .buttonStyle(AksamDaireBicimi(boyut: boy))
         .padding(.trailing, 24)
         .frame(maxWidth: .infinity, alignment: .trailing)
-        .offset(y: s.altBaslik.midY - 18)
+        .offset(y: s.altBaslik.midY - (boy == 30 ? 13 : 18))
     }
 
     private func kaydir(_ yon: Int, _ s: AksamSokagi) {
-        let r = gorunenAralik(s)
+        let r = gorus?.sira ?? s.gorunenler(kayma: 0)
         let adim = max(1, r.count - 2)
         let hedef = min(max(0, r.lowerBound + yon * adim), s.evler.count - 1)
         guard s.evler.indices.contains(hedef) else { return }
@@ -133,7 +160,10 @@ struct AksamKitaplik: View {
 
 /// Sokağın görünen kısmı.
 private struct AksamSokakGorusu: Equatable {
+    /// Sokaktaki ev yerleri; kitapçınınkiler de sayılır.
+    var sira: Range<Int>
     var evler: Range<Int>
+    var kitapci: Bool
     var basta: Bool
     var sonda: Bool
 }
@@ -154,25 +184,32 @@ private struct AksamSokakOgesi: Identifiable {
 
 // MARK: - Başlık
 
+/// Sokağın başlığı ve açıklaması; başlığın sağında bölümün sekmeleri.
 private struct AksamKitaplikBasligi: View {
+    let k: KitaplikBaglami
     let sokak: AksamSokagi
-    let bos: Bool
     /// Yerinde bir durum ya da not varken açıklama görünmez.
     let aciklama: Bool
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
-        let s = sokak
+        let s = sokak, bos = k.bos
         ZStack(alignment: .topLeading) {
-            Text(bos ? "Sokağın henüz boş" : "Bu akşam hangi kapıyı çalalım?")
-                .font(Tema.Yazi.baslik(s.baslikPunto, agirlik: 700))
-                .tracking(-0.02 * s.baslikPunto)
-                .foregroundStyle(Tema.Renk.zeminYazi)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .frame(width: s.baslik.width, height: s.baslik.height, alignment: .leading)
-                .offset(x: s.baslik.minX, y: s.baslik.minY)
-                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 20) {
+                Text(bos ? "Sokağın henüz boş" : "Bu akşam hangi kapıyı çalalım?")
+                    .font(Tema.Yazi.baslik(s.baslikPunto, agirlik: 700))
+                    .tracking(-0.02 * s.baslikPunto)
+                    .foregroundStyle(Tema.Renk.zeminYazi)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
+                    .allowsHitTesting(false)
+                // "Hazır kitaplık" ve "Bağlantılar"daki yeriyle aynı (`KitaplikBasligi`).
+                KitaplikSekmeleri(k: k, sik: s.baslikPunto < 34)
+            }
+            .frame(width: s.baslik.width, height: s.baslik.height)
+            .offset(x: s.baslik.minX, y: s.baslik.minY)
             Text(bos ? "Getirdiğin her metin burada bir ev olur. Kelimelerini öğrendikçe pencereleri yanar."
                  : "Her ev bir metin. Ne kadar çok pencere yanıyorsa o kadar çok kelimesini biliyorsun.")
                 .font(Tema.Yazi.arayuz(s.altBaslikPunto))
@@ -180,12 +217,12 @@ private struct AksamKitaplikBasligi: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 // Kayan sokakta sağda oklar durur.
-                .frame(width: s.altBaslik.width - (s.kayar ? 60 : 0), height: s.altBaslik.height, alignment: .leading)
+                .frame(width: s.altBaslik.width - (s.kayar ? 100 : 0), height: s.altBaslik.height, alignment: .leading)
                 .offset(x: s.altBaslik.minX, y: s.altBaslik.minY)
                 .opacity(aciklama ? 1 : 0)
                 .animation(Tema.Hareket.uygun(hareketiAzalt), value: aciklama)
+                .allowsHitTesting(false)
         }
-        .allowsHitTesting(false)
     }
 }
 
@@ -286,25 +323,21 @@ private struct AksamBirakma: View {
     }
 }
 
-/// Metin yokken: boş rıhtım ve başlıkla dock arasında ilk evi çağıran pano: metin nereden gelir ve nasıl
+/// Metin yokken: kitapçının yanında, başlıkla dock arasında ilk evi çağıran pano: metin nereden gelir ve nasıl
 /// yapıştırılır.
 private struct AksamBosSokak: View {
     let k: KitaplikBaglami
-    let sokak: AksamSokagi
+    let yer: CGRect
 
     var body: some View {
-        let ust = sokak.altBaslik.maxY + 8
-        let alt = AksamKabuk(boyut: sokak.boyut).dock.minY - 8
         VStack(spacing: 14) {
             // Yükleme bitmeden pano görünmez.
             if k.bos { davet.transition(.opacity) }
             AksamKitaplikDurumu(k: k)
-                .frame(maxWidth: 480, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(width: 480)
-        .frame(maxWidth: .infinity)
-        .frame(height: max(0, alt - ust))
-        .offset(y: ust)
+        .frame(width: yer.width, height: max(0, yer.height))
+        .offset(x: yer.minX, y: yer.minY)
     }
 
     private var davet: some View {
@@ -340,12 +373,158 @@ private struct AksamBosSokak: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Kopyaladığın metni yapıştır, Komut V"))
         }
-        .padding(.vertical, 32)
-        .padding(.horizontal, 28)
+        .padding(.vertical, 28)
+        .padding(.horizontal, 24)
         .frame(maxWidth: .infinity)
         .aksamCam(RoundedRectangle(cornerRadius: AksamOlcu.panelKosesi, style: .continuous), .panel)
         .background { AksamGolgesi(kose: AksamOlcu.panelKosesi) }
         .accessibilityElement(children: .contain)
+    }
+}
+
+// MARK: - Kitapçı
+
+/// Sokağın kitapçısı: vitrinindeki levhada hazır kitaplıktan birkaç metin. Metinler okunmadan levha sakin bir cümle taşır.
+private struct AksamKitapciDukkani: View {
+    let k: KitaplikBaglami
+    let d: AksamKitapci
+    let olcek: CGFloat
+
+    var body: some View {
+        let levha = d.levha.offsetBy(dx: -d.cerceve.minX, dy: -d.cerceve.minY)
+        ZStack(alignment: .topLeading) {
+            AksamKitapciCizimi(d: d)
+            vitrin
+                .frame(width: levha.width, height: levha.height, alignment: .top)
+                .background(AksamTon.levha, in: sekil)
+                .overlay { sekil.strokeBorder(Color.white.opacity(0.16), lineWidth: 1).allowsHitTesting(false) }
+                .offset(x: levha.minX, y: levha.minY)
+        }
+        .frame(width: d.cerceve.width, height: d.cerceve.height, alignment: .topLeading)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Sokağın kitapçısı"))
+    }
+
+    private var sekil: RoundedRectangle { RoundedRectangle(cornerRadius: 20 * olcek, style: .continuous) }
+
+    private var vitrin: some View {
+        let b = olcek
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12 * b) {
+                Text("Hazır kitaplık")
+                    .font(Tema.Yazi.baslik(20 * b, agirlik: 700))
+                    .foregroundStyle(Tema.Renk.murekkep)
+                    .minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                HepsiniGor(k: k, yazi: Tema.Yazi.arayuz(14 * b, .semibold), renk: AksamTon.sari, simge: 13 * b)
+            }
+            .lineLimit(1)
+            .padding(.horizontal, 12 * b)
+            .frame(height: 40 * b)
+            if k.onerilenler.isEmpty {
+                Text("Kolaydan zora yüzlerce metin, okunmayı bekliyor.")
+                    .font(Tema.Yazi.arayuz(14 * b))
+                    .foregroundStyle(Tema.Renk.soluk)
+                    .padding(.horizontal, 12 * b)
+                    .padding(.vertical, 4 * b)
+                    .transition(.opacity)
+            } else {
+                ForEach(k.onerilenler.prefix(d.satir)) { r in
+                    AksamVitrinMetni(r: r, yuzde: k.hazirYuzde(r.id), aciliyor: k.acilan == r.id, olcek: b,
+                                     boy: d.satirBoyu) { k.hazirAc(r.id) }
+                        .transition(.opacity)
+                }
+            }
+        }
+        .padding(.top, 10 * b)
+        .padding(.horizontal, 8 * b)
+        .padding(.bottom, 8 * b)
+    }
+}
+
+/// Vitrindeki metin: seviyesi, başlığı, yazarı ve uzunluğu, anlama yüzdesi.
+private struct AksamVitrinMetni: View {
+    let r: HazirSatir
+    let yuzde: Int?
+    let aciliyor: Bool
+    let olcek: CGFloat
+    let boy: CGFloat
+    let ac: () -> Void
+
+    private var alt: String { "\(r.au.isEmpty ? r.src : r.au) · \(r.sozcukSayisi)" }
+
+    var body: some View {
+        let b = olcek
+        Button(action: ac) {
+            HStack(spacing: 12 * b) {
+                Group {
+                    if aciliyor {
+                        ProgressView().controlSize(.small).scaleEffect(0.8 * b)
+                    } else {
+                        Text(verbatim: r.lvl)
+                            .font(Tema.Yazi.arayuz(12 * b, .bold))
+                            .foregroundStyle(AksamTon.sari)
+                    }
+                }
+                .frame(width: 34 * b, height: 26 * b)
+                .background(AksamTon.sari.opacity(0.16), in: Capsule())
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: r.t)
+                        .font(Tema.Yazi.baslik(15 * b, agirlik: 600))
+                        .foregroundStyle(Tema.Renk.murekkep)
+                        .environment(\.locale, ingilizceYerel)
+                    Text(verbatim: alt)
+                        .font(Tema.Yazi.arayuz(12.5 * b))
+                        .foregroundStyle(Tema.Renk.soluk)
+                }
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let yuzde {
+                    Text(verbatim: "%\(yuzde)")
+                        .font(Tema.Yazi.arayuz(15 * b, .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(AksamTon.sari)
+                        .fixedSize()
+                }
+            }
+            .lineLimit(1)
+            .padding(.horizontal, 12 * b)
+            .frame(height: boy)
+        }
+        .buttonStyle(AksamVitrinBicimi(kose: 14 * b))
+        .help(r.t)
+        .accessibilityLabel(Text(verbatim: etiket))
+        .accessibilityValue(Text(verbatim: aciliyor ? "açılıyor" : ""))
+    }
+
+    private var etiket: String {
+        let temel = "\(r.t), \(alt), \(r.lvl)"
+        return yuzde.map { "\(temel), %\($0) anlıyorsun" } ?? temel
+    }
+}
+
+private struct AksamVitrinBicimi: ButtonStyle {
+    let kose: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        Govde(etiket: configuration.label, kose: kose, basili: configuration.isPressed)
+    }
+
+    private struct Govde: View {
+        let etiket: ButtonStyleConfiguration.Label
+        let kose: CGFloat
+        let basili: Bool
+        @State private var uzerinde = false
+
+        var body: some View {
+            let sekil = RoundedRectangle(cornerRadius: kose, style: .continuous)
+            etiket
+                .background(Color.white.opacity(basili ? 0.16 : (uzerinde ? 0.09 : 0)), in: sekil)
+                .contentShape(sekil)
+                .onHover { uzerinde = $0 }
+                .animation(Tema.Hareket.dokunus, value: uzerinde)
+        }
     }
 }
 

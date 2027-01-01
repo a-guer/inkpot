@@ -1,5 +1,24 @@
 # Inkpot sürüm notları
 
+## 0.5.0
+
+**Yol:** Oku'nun yanında yeni bölüm. Hazır İngilizce metinler kolaydan zora dizilir; okuduğun her metnin lambası
+yanar ve yol kaldığın yerden sürer. Kendi metnini getirmeden de okumaya başlanır.
+
+- **Eş ve zıt kelimeler:** okurken birbirinin zıddı ya da eşi olan kelimeler iki renkle işaretlenir; kendi
+  metinlerinde de. ⌘E ile ya da Ayarlar › Görünüm'den kapanır. Kelime kartı kelimenin eşlerini ve zıtlarını da söyler.
+- **Metnin sonu:** kısa bir alıştırma, metnin çiftleri ve "Okudum". Okuduğun metnin çiftleri akşam yürüyüşüne girer.
+- **Çiftler:** Yol'un ikinci sekmesi. Bütün çiftler; aranır, seviyesine göre süzülür.
+- **Kitaplık'ta iki yeni sekme:** Hazır kitaplık ve Bağlantılar. Bağlantıdaki sayfanın metni kitaplığına getirilir.
+- **Kısayollar:** ⌘1…⌘5 bölümler, ⌘E eş ve zıt izleri.
+- **Ayarlar › Hakkında:** metinlerin, kelime listelerinin ve yazı tiplerinin kaynakları ve lisansları.
+
+Buradan indirilen dmg yalnız örnek metinleri taşır.
+
+**Eski sürüme dönmek:** 0.5.0'ın verisi 0.2.0 ile açılırsa eski sürüm, açtığın hazır metinlerin dosyalarını
+`.bozuk-` adıyla kenara alır; silmez. Kendi metinlerin, kelimelerin ve öğrenmen etkilenmez. Yine de dönmeden önce
+Dosya › Yedeği Dışa Aktar ile yedek al.
+
 ## 0.2.0
 
 **Temalar:** Ayarlar › Görünüm'de beş görünüm var; seçince hemen değişir, açık metin ve

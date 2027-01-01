@@ -148,9 +148,12 @@ final class SayfaModeli {
     func icerik() -> SayfaOnbellegi.Sonuc {
         let anlik = durum.anlik, siklik = durum.siklik
         let kolaySayfa = gosterilenKolay
+        let metin = self.metin
+        let ikiz = IkizKaynagi(surum: durum.ciftSurumu, kayit: metin.ikizId.flatMap { durum.hazirKayit($0) },
+                               sozluk: durum.isaretSozlugu)
         return onbellek.hazirla(metin: metin, sayfa: sayfa, kolay: kolaySayfa, cozum: kolaySayfa?.cozum ?? cozum.cozum,
                                 surum: durum.kelimelerSurumu, ogrenmeSurumu: durum.ogrenmeSurumu,
-                                kelimeler: durum.kelimeler) {
+                                kelimeler: durum.kelimeler, ikiz: ikiz) {
             ResimDestegi.durum(anlik.durum($0.id, siklik: siklik))
         }
     }
@@ -178,17 +181,22 @@ final class SayfaModeli {
 
     /// Çözülmemiş sözcük de kart açar: anahtar yüzey biçiminden (küçük harf) gelir, tür "diger". Kartı zaten yanda açık
     /// olan kelimede yalnız seçim tıklanan sözcüğe geçer ve sözcük bu ziyarette bakılmış sayılır (kart önceki sayfadan ya da
-    /// öbür sürümden açık kalmış olabilir); kart çözümsüz açıldıysa çözümle yeniden istenir.
+    /// öbür sürümden açık kalmış olabilir); kartın eş/zıt bölümü tıklanan yerin işaretine geçer. Kart çözümsüz açıldıysa
+    /// çözümle yeniden istenir.
     func kartAc(_ parca: OkumaParcasi, belirtecler: [Belirtec]) {
         guard let anahtar = parca.kartAnahtari else { return }
         tiklanan = parca.id
         ziyaret.bakildi(parca.anahtar)
         let cozumlu = parca.anahtar != nil
-        guard KartIstegi.gerekli(anahtar, cozumlu: cozumlu, acikKart: durum.acikKart, istek: durum.kartIstegi) else { return }
-        let tur = parca.tur ?? .diger
         let c = cumle(iceren: parca.id, belirtecler: belirtecler)
+        let isaret = sozcukIsareti(icerik().ciftler, belirtecler: belirtecler, sira: parca.id)
+        guard KartIstegi.gerekli(anahtar, cozumlu: cozumlu, acikKart: durum.acikKart, istek: durum.kartIstegi) else {
+            durum.kartIsaretiDegisti(isaret, yuzey: parca.metin, cumle: c)
+            return
+        }
+        let tur = parca.tur ?? .diger
         let durum = self.durum
-        Task { await durum.kartAc(anahtar, tur: tur, cumle: c, cozumlu: cozumlu) }
+        Task { await durum.kartAc(anahtar, tur: tur, cumle: c, cozumlu: cozumlu, yuzey: parca.metin, isaret: isaret) }
     }
 
     /// Sağ tık → "Cümleyi çevir": açık resim baloncuğu kapanır (çeviri baloncuğuyla üst üste binmesin).
@@ -410,6 +418,8 @@ final class ZiyaretKaydi {
     private var gosterilenler: Set<Int> = []
     private var kap: CGFloat = 0
     private var icerik: CGFloat = 0
+    /// Metnin altındaki metin sonunun boyu (`MetninSonu`): görülen oran yalnız metne göredir.
+    private(set) var son: CGFloat = 0
 
     func basla() {
         var z = SayfaZiyareti(baslangic: Date())
@@ -442,6 +452,12 @@ final class ZiyaretKaydi {
 
     /// Oranla bildirmeyen düzene geçildi (Sahne): önceki düzenin ölçüleri yeni ziyarette sayfanın başını görülmüş yapmasın.
     func olculeriBirak() {
+        kaydirmayiBirak()
+        son = 0
+    }
+
+    /// Kaydıran ama sözcük sözcük bildiren düzen: `son` kalır, onu kullanır ve metin sonu boyunu bundan önce bildirmiş olabilir.
+    func kaydirmayiBirak() {
         kap = 0
         icerik = 0
     }
@@ -456,10 +472,17 @@ final class ZiyaretKaydi {
         kaydirmadanGorunen()
     }
 
+    /// İçeriğin yeni boyu da gelsin diye bir adım sonra hesaplanır: eskisinden düşülürse metin olduğundan kısa görünürdü.
+    func sonDegisti(_ y: CGFloat) {
+        guard y != son else { return }
+        son = y
+        Task { @MainActor [weak self] in self?.kaydirmadanGorunen() }
+    }
+
     /// Kaydırma ne olursa olsun en az görünür yükseklik kadarı görülmüştür.
     private func kaydirmadanGorunen() {
         guard kap > 0, icerik > 0 else { return }
-        goruldu(Double(kap / icerik))
+        goruldu(metinOrani(gorulenAlt: Double(kap), icerik: Double(icerik), son: Double(son)))
     }
 
     func bakildi(_ a: KelimeAnahtari?) {
@@ -480,8 +503,16 @@ final class ZiyaretKaydi {
 
 // MARK: - Önbellek
 
-/// Sayfanın belirteçleri, resimli parçaları, akış öğeleri ve VoiceOver etiketleri; yalnız sayfa,
-/// sürüm (asıl/kolay), çözüm ya da kelimeler değişince yeniden hesaplanır (gövde her çizimde yeniden
+/// Sayfanın eş ve zıt işaretlerinin geldiği yer: hazır metnin kaydı, kendi metninde ve kolay sayfada sözlük.
+struct IkizKaynagi {
+    /// `UygulamaDurumu.ciftSurumu`: kayıt ya da sözlük gelince artar.
+    let surum: Int
+    let kayit: HazirKayit?
+    let sozluk: IsaretSozlugu?
+}
+
+/// Sayfanın belirteçleri, resimli parçaları, akış öğeleri, VoiceOver etiketleri ve eş/zıt işaretleri; yalnız sayfa,
+/// sürüm (asıl/kolay), çözüm, kelimeler ya da çift verisi değişince yeniden hesaplanır (gövde her çizimde yeniden
 /// belirteçlemez). İki sürüm ayrı tutulur: geri dönüş anındadır ve giden sürümün parçaları ziyaretin
 /// sonu için okunabilir.
 @MainActor
@@ -493,6 +524,7 @@ final class SayfaOnbellegi {
         var parcalar: [OkumaParcasi] = []
         var ogeler: [AkisOgesi] = []
         var etiketler: [Int: String] = [:]
+        var ciftler: SayfaCiftleri = .bos
     }
 
     private struct Anahtar: Equatable {
@@ -503,6 +535,7 @@ final class SayfaOnbellegi {
         let cozum: SayfaCozumu?
         let surum: Int
         let ogrenme: Int
+        let ciftSurumu: Int
     }
 
     private struct Kayit {
@@ -531,18 +564,23 @@ final class SayfaOnbellegi {
     /// `kolay`: gösterilen kolay sayfa (nil: asıl). `surum`: kelimeler, `ogrenmeSurumu`: öğrenme durumları;
     /// `destek` durumdan resim boyutunu verir.
     func hazirla(metin: Metin, sayfa: Int, kolay: KolaySayfa?, cozum: SayfaCozumu?, surum: Int,
-                 ogrenmeSurumu: Int, kelimeler: [KelimeAnahtari: KelimeKaydi],
+                 ogrenmeSurumu: Int, kelimeler: [KelimeAnahtari: KelimeKaydi], ikiz: IkizKaynagi,
                  destek: (KelimeKaydi) -> ResimDestegi?) -> Sonuc {
         let surumKolay = kolay != nil
         sonKolay = surumKolay
         let yeni = Anahtar(metin: metin.id, sayfa: sayfa, kolay: kolay?.metin, cozum: cozum, surum: surum,
-                           ogrenme: ogrenmeSurumu)
+                           ogrenme: ogrenmeSurumu, ciftSurumu: ikiz.surum)
         if let k = kayitlar[surumKolay], k.anahtar == yeni { return k.sonuc }
         let belirtecAnahtari = BelirtecAnahtari(metin: metin.id, sayfa: sayfa, kolay: kolay?.metin)
         var sonuc = Sonuc()
+        func isaretle() {
+            sonuc.ciftler = sayfaCiftleri(kayit: ikiz.kayit, metin: metin, sayfa: sayfa, belirtecler: sonuc.belirtecler,
+                                          sozluk: ikiz.sozluk)
+        }
         if let k = kayitlar[surumKolay], k.belirtecAnahtari == belirtecAnahtari {
             sonuc.belirtecler = k.sonuc.belirtecler
             sonuc.kimlik = k.sonuc.kimlik
+            if k.anahtar.ciftSurumu == ikiz.surum { sonuc.ciftler = k.sonuc.ciftler } else { isaretle() }
         } else {
             if let kolay {
                 sonuc.belirtecler = belirtecle(kolay.metin)
@@ -550,11 +588,13 @@ final class SayfaOnbellegi {
                 sonuc.belirtecler = metin.sayfalar.indices.contains(sayfa) ? belirtecle(metin.sayfalar[sayfa]) : []
             }
             sonuc.kimlik = belirtecKimligi(sonuc.belirtecler)
+            isaretle()
         }
         sonuc.parcalar = resimliMetin(belirtecler: sonuc.belirtecler, cozum: cozum, kelimeler: kelimeler,
                                       destek: destek)
         // Başlık iki sürümde de gizli: kolay metin 0. sayfanın başlık paragrafını aynen taşır.
-        sonuc.ogeler = akisOgeleri(sonuc.parcalar, baslik: sayfa == 0 ? metin.baslik : nil)
+        // Hazır metinlerde şiir de vardır: dizeleri korunur.
+        sonuc.ogeler = akisOgeleri(sonuc.parcalar, baslik: sayfa == 0 ? metin.baslik : nil, dizeli: metin.ikizId != nil)
         sonuc.etiketler = erisimEtiketleri(sonuc.ogeler)
         kayitlar[surumKolay] = Kayit(anahtar: yeni, belirtecAnahtari: belirtecAnahtari, sonuc: sonuc)
         return sonuc
@@ -583,6 +623,10 @@ struct SayfaSurucusu: View {
             .onDisappear { model.bitir() }
             // Asıl ↔ Kolay: gösterilen sürüm değişince ziyaret biter (R3-24).
             .onChange(of: model.gosterilenKolay != nil) { eski, _ in model.surumDegisti(eskiKolay: eski) }
+            // Hazır metnin kaydı (eş ve zıtlar, alıştırma, kaynak): uygulama bu metinle açıldıysa henüz okunmamıştır.
+            .task {
+                if let ikizId = model.metin.ikizId { _ = await durum.hazirKayitYukle(ikizId) }
+            }
             .task(id: "\(model.kolayModu)|\(model.kolayDeneme)|\(durum.ayarlarTamam)") { await model.kolayHazirla() }
             // Bağlantı gelince ya da 60 sn sonra (hangisi önce gelirse) kendiliğinden yeniden denenir.
             .onChange(of: durum.baglantiSurumu) {

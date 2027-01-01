@@ -4,13 +4,22 @@ import CoreGraphics
 import Foundation
 
 /// Pul temasında Kitaplık'ın kart ızgarası ve bir kartın içi. Ölçüler pt, y aşağı; ızgaranın kökeni ilk satırın
-/// üstünde, pencerenin sol kenarında (taslakta pencerenin 228. noktası).
+/// üstünde, pencerenin sol kenarındadır (`izgaraUstu`).
 ///
 /// 1440'ta üç sütun, 452×310 kart, 18 yatay ve 20 dikey ara. Sütun sayısı genişliğe uyar, kart sütunu doldurur;
 /// bütün kartlar eşit boydadır. Geçersiz genişlikte tek sütun ve boş çerçeveler.
 public struct PulKitaplikDuzeni: Equatable, Sendable {
     /// Bir karttaki en çok pul.
     public static let enCokPul = 3
+
+    /// Sayfa pencerenin 76. noktasında başlar: bölümün sekmeleri, altında büyük sayı ve getirme düğmeleri (`basSatiri`),
+    /// sonra `izgaraPayi` kadar boşluk. Sekmeler ızgarayı taslaktaki 228'den 22 pt aşağı indirir.
+    public static let sayfaUstu: CGFloat = 76
+    public static let sekmeSatiri: CGFloat = 42
+    public static let basSatiri: CGFloat = 104
+    public static let izgaraPayi: CGFloat = 28
+    /// Açılış şeridi ve panel kapalıyken ızgaranın penceredeki yeri.
+    public static var izgaraUstu: CGFloat { sayfaUstu + sekmeSatiri + basSatiri + izgaraPayi }
 
     public let sutun: Int
     /// Satır sayısı; metin yoksa 0.

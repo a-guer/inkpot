@@ -5,7 +5,8 @@ import SwiftUI
 /// Sahne temasının Oku'su: sayfa cümle cümle okunur. Ortada resim dairesi, altında önceki cümle (soluk), şimdiki cümle
 /// (büyük), sonraki cümle (soluk) ve kelimenin çipleri; solda ilerleme çizgileri, altta denetimler. ←/→ cümleden cümleye
 /// gider, sayfanın sonunda sonraki sayfaya geçer; dinlerken sahne okunan cümleyi izler. "Bütün sayfa" sayfanın tamamını
-/// kaydırılan bir panelde açar.
+/// kaydırılan bir panelde açar. Metnin son cümlesinden sonra bir durak daha vardır: alıştırma, "Okudum" ve sıradaki metin
+/// (`SahneSonu`).
 ///
 /// Çerçevelerin hepsi çekirdekten (`sahneDuzeni`); parçalar `SahneOkuParcalari.swift`, çipler `SahneCipleri.swift`.
 struct SahneOku: TemaOkuDuzeni {
@@ -14,6 +15,10 @@ struct SahneOku: TemaOkuDuzeni {
     /// Son gezinmenin yönü: yeni cümlenin hangi yandan geleceği.
     @State private var yon = 1
     @State private var butunSayfa = false
+    /// Son cümleden sonraki durak açık.
+    @State private var sonda = Baslatma.simdiki.okuSonu
+    /// Kendi metninde tekrara katılabilecek çift var: metnin sonunda söylenecek bir şey olur.
+    @State private var kendiCiftiVar = false
     /// "Bütün sayfa"da kaydırılan yerin cümlesi: panel kapanınca sahne oradan sürer.
     @State private var panelKonumu: SahneKonumu?
     /// Kartın ayrıntı paneli (geniş pencerede). Ekran görüntüsünde "Daha fazla" açık istenmişse açık başlar.
@@ -36,6 +41,9 @@ struct SahneOku: TemaOkuDuzeni {
         .onChange(of: o.seciliParca?.id) { _, yeni in secileneGit(yeni) }
         .onChange(of: yer, initial: true) { yeriBildir() }
         .onChange(of: gosterilen, initial: true) { gorulduBildir() }
+        .task(id: SonuKaynagi(metin: o.metin.id, sonSayfa: o.sonSayfa, sozluk: o.durum.isaretSozlugu != nil)) {
+            await kendiCiftineBak()
+        }
         .onAppear {
             SahneKitaplik.sonMetin = o.metin.id
             o.model.ziyaret.olculeriBirak()
@@ -46,7 +54,29 @@ struct SahneOku: TemaOkuDuzeni {
     // MARK: Yerleşim
 
     private func olculer(_ boyut: CGSize) -> SahneOkuOlcusu {
-        SahneOkuOlcusu(o: o, konum: konum, pencere: boyut, butunSayfa: butunSayfa, ayrinti: ayrinti, olcum: olcum)
+        SahneOkuOlcusu(o: o, konum: konum, pencere: boyut, butunSayfa: butunSayfa, sonda: sondaAcik, ayrinti: ayrinti,
+                       olcum: olcum)
+    }
+
+    /// Metnin sonundaki durak görünüyor.
+    private var sondaAcik: Bool { sonda && !butunSayfa && o.sonSayfa }
+    /// Metnin son cümlesinden sonra gidilecek bir durak var.
+    private var sonuVar: Bool { o.sonSayfa && (o.kayit != nil || kendiCiftiVar) }
+
+    private struct SonuKaynagi: Equatable {
+        let metin: UUID
+        let sonSayfa: Bool
+        let sozluk: Bool
+    }
+
+    private func kendiCiftineBak() async {
+        guard o.metin.ikizId == nil, o.sonSayfa else {
+            kendiCiftiVar = false
+            return
+        }
+        let ciftler = await o.durum.kendiCiftleri(o.metin)
+        guard !Task.isCancelled else { return }
+        kendiCiftiVar = !o.durum.ciftAnligi.tekrardaOlmayanlar(ciftler).isEmpty
     }
 
     private func sahne(_ s: SahneOkuOlcusu) -> some View {
@@ -59,16 +89,22 @@ struct SahneOku: TemaOkuDuzeni {
                 SahneSayfaPaneli(o: o, gorundu: { panelGorundu(bas: $0, son: $1) })
                     .sahneYeri(s.sayfaPaneli)
                     .transition(.opacity)
+            } else if sondaAcik {
+                SahneSonu(o: o, geri: { git(-1) })
+                    .sahneYeri(s.sayfaPaneli)
+                    .transition(hareketiAzalt ? .opacity : .asymmetric(insertion: .offset(x: 36).combined(with: .opacity),
+                                                                       removal: .opacity))
             } else {
-                SahneOrta(o: o, s: s, konum: konum, yon: yon, ayrinti: $ayrinti, git: { git($0) })
+                SahneOrta(o: o, s: s, konum: konum, yon: yon, sonuVar: sonuVar, ayrinti: $ayrinti, git: { git($0) })
                     .transition(.opacity)
             }
-            SahneCizgiSutunu(konum: konum, yukseklik: s.d.cizgiler.height, git: { siraya($0) })
+            SahneCizgiSutunu(konum: konum, bitti: sondaAcik, yukseklik: s.d.cizgiler.height, git: { siraya($0) })
                 .opacity(butunSayfa ? 0 : 1)
                 .disabled(butunSayfa)
                 .accessibilityHidden(butunSayfa)
                 .sahneYeri(s.d.cizgiler, .topLeading)
-            SahneAltSira(o: o, s: s, konum: konum, butunSayfa: butunSayfa, git: { ok($0) }, panel: { sayfaPaneliniCevir() })
+            SahneAltSira(o: o, s: s, konum: konum, butunSayfa: butunSayfa, sonda: sondaAcik, sonuVar: sonuVar,
+                         git: { ok($0) }, panel: { sayfaPaneliniCevir() })
             if let r = s.ayrintiPaneli {
                 OkuKarti(o)
                     .sahneYeri(r)
@@ -86,14 +122,21 @@ struct SahneOku: TemaOkuDuzeni {
         if butunSayfa { _ = o.cevir(fark) } else { git(fark) }
     }
 
-    /// Cümle ileri ya da geri; sayfanın ucunda sayfa çevirir. Metnin ucunda false.
+    /// Cümle ileri ya da geri; sayfanın ucunda sayfa çevirir, metnin sonunda son durağa geçer. Gidecek yer yoksa false.
     @discardableResult
     private func git(_ fark: Int) -> Bool {
         var yeni = konum
+        if sondaAcik {
+            guard fark < 0 else { return false }
+            degistir(yeni, yon: -1)
+            return true
+        }
         let istek = fark > 0 ? yeni.ileri() : yeni.geri()
         switch istek {
         case .kal:
-            return false
+            guard fark > 0, sonuVar else { return false }
+            if o.dinleme == .duraklatildi { o.durum.seslendirici.durdur() }
+            withAnimation(Tema.Hareket.uygun(hareketiAzalt)) { sonda = true }
         case .cumle:
             degistir(yeni, yon: fark)
             dinlemeyiTasi(yeni)
@@ -107,7 +150,7 @@ struct SahneOku: TemaOkuDuzeni {
     }
 
     private func siraya(_ sira: Int) {
-        guard sira != konum.sira else { return }
+        guard sira != konum.sira || sondaAcik else { return }
         var yeni = konum
         yeni.sirayaGit(sira)
         degistir(yeni, yon: yeni.sira > konum.sira ? 1 : -1)
@@ -117,7 +160,10 @@ struct SahneOku: TemaOkuDuzeni {
 
     private func degistir(_ yeni: SahneKonumu, yon: Int) {
         self.yon = yon
-        withAnimation(Tema.Hareket.uygun(hareketiAzalt)) { konum = yeni }
+        withAnimation(Tema.Hareket.uygun(hareketiAzalt)) {
+            konum = yeni
+            sonda = false
+        }
     }
 
     /// Okur dinlerken kendisi ilerlerse ses de yeni cümleden sürer; duraklatılmışsa bırakılır, Dinle bu cümleden başlar.
@@ -139,6 +185,7 @@ struct SahneOku: TemaOkuDuzeni {
         withAnimation(Tema.Hareket.uygun(hareketiAzalt)) {
             if butunSayfa, let panelKonumu { konum = panelKonumu }
             panelKonumu = nil
+            sonda = false
             butunSayfa.toggle()
         }
     }
@@ -187,13 +234,15 @@ struct SahneOku: TemaOkuDuzeni {
         if let hedef { yeni.belirteceGit(hedef) }
         konum = yeni
         panelKonumu = nil
+        if baskaSayfa { sonda = false }
         if baskaSayfa, !butunSayfa { kartiBirak() }
     }
 
     private func okunaniIzle(_ belirtec: Int?) {
         guard let belirtec else { return }
         var yeni = konum
-        guard yeni.belirteceGit(belirtec) else { return }
+        let degisti = yeni.belirteceGit(belirtec)
+        guard degisti || sondaAcik else { return }
         degistir(yeni, yon: yeni.sira > konum.sira ? 1 : -1)
         if !butunSayfa { kartiBirak() }
     }
@@ -262,17 +311,20 @@ struct SahneOkuOlcusu {
     /// Sahnedeki cümlenin parçaları ve ölçülen yazısı.
     let parcalar: [OkumaParcasi]
     let yazi: SahneMetinOlcusu
+    /// "Bütün sayfa" panelinin ve metnin sonundaki durağın yeri.
     let sayfaPaneli: CGRect
     /// Ayrıntı paneli açıksa yeri. Geniş pencerede sahne onun soluna çekilir; darca pencerede üstüne gelir.
     let ayrintiPaneli: CGRect?
-    /// Sağ alttaki düğmeler yalnız simge.
+    /// Sağ alttaki dört düğme; adlarıyla ancak geniş yerde sığar, yoksa yalnız simgeleri kalır (`kisa`).
+    let sagDugmeler: CGRect
     let kisa: Bool
 
     static let panelGenisligi: CGFloat = 392
 
-    init(o: OkuBaglami, konum: SahneKonumu, pencere: CGSize, butunSayfa: Bool, ayrinti: Bool, olcum: SahneOlcum) {
+    init(o: OkuBaglami, konum: SahneKonumu, pencere: CGSize, butunSayfa: Bool, sonda: Bool, ayrinti: Bool,
+         olcum: SahneOlcum) {
         self.pencere = pencere
-        let panelAcik = o.kartYanda && (butunSayfa || ayrinti)
+        let panelAcik = o.kartYanda && (butunSayfa || ayrinti) && !sonda
         let panel = Self.panelGenisligi
         let cekilir = panelAcik && !butunSayfa && pencere.width - panel - 32 >= 900
         let alan = CGSize(width: cekilir ? pencere.width - panel - 32 : pencere.width, height: pencere.height)
@@ -286,7 +338,9 @@ struct SahneOkuOlcusu {
         self.parcalar = parcalar
         self.yazi = yazi
         self.d = d
-        kisa = d.sagDugmeler.width < 390
+        let sag = min(d.denetimler.minX - 40, 480)
+        sagDugmeler = CGRect(x: alan.width - 24 - sag, y: d.sagDugmeler.minY, width: sag, height: 48)
+        kisa = sag < 450
 
         let ust = d.butunSayfa.minY
         let alt = d.sagDugmeler.minY - 16
@@ -311,6 +365,8 @@ private struct SahneOrta: View {
     let s: SahneOkuOlcusu
     let konum: SahneKonumu
     let yon: Int
+    /// Son cümleden sonra metnin sonundaki durak var.
+    let sonuVar: Bool
     let ayrinti: Binding<Bool>
     let git: (Int) -> Void
 
@@ -341,11 +397,21 @@ private struct SahneOrta: View {
         }
     }
 
-    /// Sonraki cümle; sayfanın son cümlesinde sonraki sayfa (son sayfada Kitaplık).
+    /// Sonraki cümle; sayfanın son cümlesinde sonraki sayfa, metnin sonunda son durak ya da dönüş.
     @ViewBuilder
     private var sonraki: some View {
         if let c = konum.sonraki {
             SahneKomsuCumle(metin: c.metin, ileri: true, git: { git(1) })
+        } else if sonuVar {
+            Button { git(1) } label: {
+                HStack(spacing: 7) {
+                    Text(verbatim: "Metnin sonu")
+                    Image(systemName: "chevron.right")
+                }
+            }
+            .buttonStyle(SahneKomsuBicimi())
+            .help("Metnin sonu (sağ ok)")
+            .accessibilityLabel(Text(verbatim: "Metnin sonu"))
         } else if konum.sayfaSayisi > 0 {
             OkuSonrakiDugmesi(o: o)
                 .buttonStyle(SahneKomsuBicimi())

@@ -294,11 +294,13 @@ extension View {
 /// İçerik gelmeden önce son düzenle aynı yükseklikte çizgiler (anlam, iki satır aha, kasaba satırı).
 struct KartIskeletSatirlari: View {
     var kasabaSatiri = false
+    /// Anlam sözlük verisinden zaten yazılı: yalnız kalanının yeri tutulur.
+    var anlamli = false
     @Environment(\.kartOlcu) private var olcu
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            cizgi(genislik: 150, yukseklik: olcu.anlam * 0.9, satir: (olcu.anlam * 1.22).rounded())
+            if !anlamli { cizgi(genislik: 150, yukseklik: olcu.anlam * 0.9, satir: (olcu.anlam * 1.22).rounded()) }
             // Satır aralıkları CI görüntüsünde ölçüldü (aha satırları 26 pt arayla; yaka 36 pt aşağıda):
             // iskelet sütunu gerçek sütunla aynı yükseklikte, kelime aynı yerde durur.
             VStack(alignment: .leading, spacing: 0) {
@@ -912,6 +914,55 @@ struct KartNotSatiri: View {
     }
 }
 
+/// Kart sözlük verisiyle doluyken (`k.hal == .veri`) en altta duran tek satır: ne eksik ve varsa tek eylem.
+struct KartVeriNotu: View {
+    let k: KartBaglami
+    var yazi: Font = Tema.Yazi.arayuz(13)
+    var eylemYazisi: Font = Tema.Yazi.arayuz(13, .semibold)
+    var renk: Color = Tema.Renk.ikincil
+    var eylemRengi: Color = Tema.Renk.sayilabilir
+
+    var body: some View {
+        if let not = k.veriNotu {
+            // Dar kartta eylem yazının altına iner.
+            SarmaDuzeni(yatay: 10, dikey: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    Image(systemName: not.simge)
+                        .symbolRenderingMode(.hierarchical)
+                        .accessibilityHidden(true)
+                    Text(verbatim: not.metin)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(yazi)
+                .foregroundStyle(renk)
+                switch not.eylem {
+                case .ayarlariAc:
+                    SettingsLink { eylem(KartEylemi.ayarlariAc.metin) }
+                        .buttonStyle(.plain)
+                case .yenidenDene:
+                    Button(action: k.yenidenDene) { eylem(KartEylemi.yenidenDene.metin) }
+                        .buttonStyle(.plain)
+                case nil:
+                    EmptyView()
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .transition(.opacity)
+        }
+    }
+
+    private func eylem(_ ad: String) -> some View {
+        Text(verbatim: ad)
+            .font(eylemYazisi)
+            .foregroundStyle(eylemRengi)
+            .underline()
+            .fixedSize()
+            .padding(.vertical, 3)
+            .contentShape(Rectangle())
+            .pointerStyle(.link)
+    }
+}
+
 // MARK: - Küçük denetimler
 
 /// Kapatma düğmesi: 40 pt etkileşimli cam daire. Esc kısayolu kartın kendisindedir (`KelimeKarti`).
@@ -1117,6 +1168,8 @@ struct KartKasabaSatiri: View {
 struct SarmaDuzeni: Layout {
     var yatay: CGFloat
     var dikey: CGFloat
+    /// Satırlar sola değil ortaya dizilir.
+    var ortala = false
 
     private struct Satir {
         var ogeler: [Int] = []
@@ -1135,7 +1188,7 @@ struct SarmaDuzeni: Layout {
         let (satirlar, boyutlar) = diz(bounds.width, subviews)
         var y = bounds.minY
         for s in satirlar {
-            var x = bounds.minX
+            var x = bounds.minX + (ortala ? max(bounds.width - s.genislik, 0) / 2 : 0)
             for i in s.ogeler {
                 let b = boyutlar[i]
                 subviews[i].place(at: CGPoint(x: x, y: y + (s.yukseklik - b.height) / 2),

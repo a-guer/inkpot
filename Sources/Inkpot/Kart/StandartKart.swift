@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Ortak kelime kartı (kendi kartını çizmeyen tema bunu kullanır; tuvaldeki `Kart.dc.html`). Solda halka renginde 6 pt
 /// halkalı resim; sağda kelime ve yanında "a/an" / "some" / "≠" çipi, altında IPA ve ses düğmesi; anlam, aha ve kasaba
-/// satırı. Altta "Nasıl kurulmuş?" paneli, düğmeler ve "Daha fazla". Dar kartta (yanda ya da dar pencerede) resim üsttedir.
+/// satırı. Altta "Nasıl kurulmuş?" ile "Eş ve zıt" panelleri, düğmeler ve "Daha fazla". Dar kartta (yanda ya da dar pencerede) resim üsttedir.
 struct StandartKart: View {
     let k: KartBaglami
 
@@ -39,7 +39,7 @@ struct StandartKartIcerigi: View {
             let ust = dar ? AnyLayout(VStackLayout(alignment: .center, spacing: olcu.ustAralik))
                 : AnyLayout(HStackLayout(alignment: .center, spacing: olcu.ustAralik))
             ust {
-                KartResmiGorunumu(k: k, boyut: olcu.resim, bicim: KartResimBicimi(halka: olcu.halka))
+                if k.resimAlani { KartResmiGorunumu(k: k, boyut: olcu.resim, bicim: KartResimBicimi(halka: olcu.halka)) }
                 yaziSutunu
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -48,12 +48,19 @@ struct StandartKartIcerigi: View {
             if !k.tuglalar.isEmpty {
                 KartKurulusPaneli(k: k)
                     .transition(.opacity)
-            } else if k.yukleniyor && k.kurulusBeklenir {
+            } else if k.hal == .iskelet && k.kurulusBeklenir {
                 // Parçalı kelimede panel gelir: iskelet yerini tutar. Kartın üst kenarı bu yükseklikle
                 // yerleşir; parça yoksa panel kalkar, kart alttan kısalır, kelime yerinde kalır.
                 // Phrasal verb parça almaz: yer tutulmaz (yoksa ölçü seçimi değişip kart yeniden kurulur).
                 KartIskeletPaneli()
                     .transition(.opacity)
+            }
+
+            if !k.ciftler.isEmpty {
+                KartCiftBolumu(k: k)
+                    .padding(.vertical, 16)
+                    .padding(.horizontal, 20)
+                    .background(Tema.Renk.kartYuzeyi, in: RoundedRectangle(cornerRadius: Tema.Kose.kart, style: .continuous))
             }
 
             dugmeler
@@ -73,12 +80,14 @@ struct StandartKartIcerigi: View {
     private var yaziSutunu: some View {
         VStack(alignment: .leading, spacing: 10) {
             baslikSatiri
-            if let kart = k.kart {
-                Text(kart.anlam)
+            if let anlam = k.anlam {
+                Text(anlam)
                     .font(Tema.Yazi.arayuz(olcu.anlam, .medium))
                     .foregroundStyle(Tema.Renk.murekkep)
                     .fixedSize(horizontal: false, vertical: true)
                     .transition(.opacity)
+            }
+            if let kart = k.kart {
                 if !kart.aha.isEmpty {
                     KartAha(k: k, boyut: olcu.aha)
                         .lineSpacing(olcu.ahaSatirAraligi)
@@ -91,11 +100,11 @@ struct StandartKartIcerigi: View {
                         .padding(.top, 6)
                         .transition(.opacity)
                 }
-            } else if k.hata != nil {
-                KartHataGorunumu(k: k)
+            } else if k.yukleniyor {
+                KartIskeletSatirlari(kasabaSatiri: k.kasabaBeklenir, anlamli: k.anlam != nil)
                     .transition(.opacity)
-            } else {
-                KartIskeletSatirlari(kasabaSatiri: k.kasabaBeklenir)
+            } else if k.hal == .hata {
+                KartHataGorunumu(k: k)
                     .transition(.opacity)
             }
         }
@@ -137,6 +146,8 @@ struct StandartKartIcerigi: View {
         if yanda {
             if k.yukleniyor {
                 iskeletDugmeler
+            } else if k.veriNotu != nil {
+                KartVeriNotu(k: k)
             } else if k.dahaFazlaBasligi != nil || k.yenidenCizGorunur {
                 SarmaDuzeni(yatay: 6, dikey: 8) {
                     KartDahaFazlaDugmesi(k: k, kisa: "Daha fazla")
@@ -155,6 +166,7 @@ struct StandartKartIcerigi: View {
                     .buttonStyle(.tema(.sade, yatayPay: 12))
                 KartNotSatiri(k: k)
                     .transition(.opacity)
+                KartVeriNotu(k: k)
                 Spacer(minLength: 8)
                 Button("Okumaya dön", action: k.kapat)
                     .buttonStyle(.tema(.dolu, yatayPay: 20))

@@ -4,8 +4,10 @@ import SwiftUI
 
 /// Ayarlar'ın Görünüm sekmesi: beş temanın küçük canlı önizlemesi, adı ve tek cümlelik açıklaması. Tıklanan tema bütün
 /// pencerelerde hemen değişir (0,25 sn çapraz solma) ve saklanır; aynı seçim "Görünüm" menüsündedir. Izgara odaktayken
-/// ok tuşları seçimi gezdirir. Örnek kitaplıkta seçim yalnız bellektedir (`TemaDeposu`).
+/// ok tuşları seçimi gezdirir. Örnek kitaplıkta seçim yalnız bellektedir (`TemaDeposu`). Altında metindeki eş ve zıt
+/// kelimelerin izleri (⌘E'nin aynısı).
 struct GorunumSekmesi: View {
+    @Environment(UygulamaDurumu.self) private var durum: UygulamaDurumu?
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
     @FocusState private var odakta: Bool
 
@@ -41,6 +43,22 @@ struct GorunumSekmesi: View {
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+            if let durum {
+                Section {
+                    Toggle(isOn: Binding(get: { durum.ciftlerGorunur }, set: { durum.ciftlerGorunur = $0 })) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Eş ve zıt kelimeler")
+                            Text("Metinde birbirinin eşi ya da zıttı olan kelimeleri işaretler. Okurken ⌘E.")
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .toggleStyle(.switch)
+                } header: {
+                    Text("Okuma")
+                }
             }
         }
         .ayarSekmesi()

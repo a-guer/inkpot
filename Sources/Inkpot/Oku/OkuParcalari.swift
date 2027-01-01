@@ -122,6 +122,68 @@ struct OkuBoyutDugmesi: View {
     }
 }
 
+// MARK: - Eş ve zıt anlamlılar
+
+/// Metindeki eş ve zıt anlamlıların fosforlu izini açar, kapatır (⌘E). Sayfada işaretli sözcük yokken de durur: izler başka
+/// sayfada görünür.
+struct OkuCiftDugmesi: View {
+    let o: OkuBaglami
+    var simge: CGFloat = 17
+    /// Verilirse simgenin yanında yazı da durur.
+    var etiket: String? = nil
+    /// Köşesiz, kalın çizgili simge (Afiş).
+    var koseli = false
+
+    var body: some View {
+        let acik = o.ciftlerGorunur
+        Button { o.durum.ciftleriDegistir() } label: {
+            HStack(spacing: 8) {
+                IzSimgesi(acik: acik, boy: simge, koseli: koseli)
+                if let etiket { Text(verbatim: etiket).lineLimit(1).fixedSize() }
+            }
+        }
+        .help(acik ? "Eş ve zıt anlamlıların izini kapat · ⌘E" : "Eş ve zıt anlamlıları metinde göster · ⌘E")
+        .accessibilityLabel(Text("Eş ve zıt anlamlı izleri"))
+        .accessibilityValue(Text(acik ? "açık" : "kapalı"))
+        .accessibilityAddTraits(acik ? .isSelected : [])
+    }
+}
+
+/// İki fosforlu kalem izi: açıkken çiftin iki renginde dolu, kapalıyken düğmenin renginde yalnız çizgi.
+private struct IzSimgesi: View {
+    let acik: Bool
+    let boy: CGFloat
+    let koseli: Bool
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            iz(.a).offset(x: 1.6 * k, y: 4 * k)
+            iz(.b).offset(x: 7.4 * k, y: 11.2 * k)
+        }
+        .frame(width: boy, height: boy, alignment: .topLeading)
+        .animation(Tema.Hareket.dokunus, value: acik)
+        .accessibilityHidden(true)
+    }
+
+    private var k: CGFloat { boy / 20 }
+
+    private func iz(_ yan: CiftYani) -> some View {
+        let sekil = RoundedRectangle(cornerRadius: koseli ? 0 : 1.6 * k)
+        let renk = Tema.Renk.ciftRengi(yan)
+        return sekil
+            .fill(acik ? renk : .clear)
+            .overlay {
+                let cizgi = StrokeStyle(lineWidth: max((koseli ? 1.7 : 1.5) * k, 1))
+                if acik {
+                    sekil.stroke(renk.mix(with: Tema.Renk.murekkep, by: 0.3), style: cizgi)
+                } else {
+                    sekil.stroke(style: cizgi)
+                }
+            }
+            .frame(width: 11 * k, height: 4.8 * k)
+    }
+}
+
 // MARK: - Kolay sürüm
 
 /// Kolaylaştır / "Asıl | Kolay" (⌘K), ortak cam görünüşüyle (`KolayDenetimi`). Kendi görünüşünü çizen tema
@@ -162,7 +224,8 @@ struct OkuKolayCipi: View {
 // MARK: - Anlayış ve bölüm
 
 /// "Bunun %93'ünü anlıyorsun": yüzde kalın. Ek, sayının okunuşundan (`yuzdeBelirtmeEki`). Değer değişince rakamlar
-/// kayarak değişir. Yüzde henüz bilinmiyorsa boş. E-kitapta altında "çözülen bölümlere göre".
+/// kayarak değişir. Yüzde henüz bilinmiyorsa boş. E-kitapta altında "çözülen bölümlere göre". Hazır metinde tarama
+/// yapılmamışsa sayı yerine sakin bir satır ve taramayı açan eylem durur.
 struct OkuAnlayis: View {
     let o: OkuBaglami
     var boyut: CGFloat = 13
@@ -185,6 +248,9 @@ struct OkuAnlayis: View {
             }
             .accessibilityElement(children: .combine)
             .transition(.opacity)
+        } else if o.seviyeBilinmiyor {
+            OkuSeviyeNotu(o: o, boyut: boyut, renk: renk, vurgu: vurgu, hizalama: hizalama)
+                .transition(.opacity)
         }
     }
 
@@ -202,16 +268,91 @@ struct OkuAnlayis: View {
     }
 }
 
-/// E-kitapta açık bölüm; tıklanınca bölüm listesi bu satıra çapalı açılır (R4-17). Bölümsüz metinde boş. Renkler
-/// kâğıt / cam üstü içindir; koyu renkli zeminde `.environment(\.colorScheme, .dark)` ya da kendi düğmen
-/// (`o.bolumListesiniAc`, `.okuBolumCapasi()`).
+/// Yüzde söylenemezken: "Seviyeni öğrenince burada anlama oranın görünür" ve (yapılabiliyorsa) "Taramayı aç". Yazı dar
+/// yerde iki satıra iner.
+struct OkuSeviyeNotu: View {
+    let o: OkuBaglami
+    var boyut: CGFloat = 13
+    var renk: Color? = nil
+    var vurgu: Color? = nil
+    var hizalama: HorizontalAlignment = .trailing
+    /// Tek satırda yan yana; sığmazsa yalnız düğmesi kalır.
+    var satirda = false
+
+    private var yaziHizasi: TextAlignment {
+        hizalama == .leading ? .leading : (hizalama == .center ? .center : .trailing)
+    }
+
+    var body: some View {
+        Group {
+            if satirda {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        not.lineLimit(1).fixedSize()
+                        tarama
+                    }
+                    tarama
+                }
+            } else {
+                VStack(alignment: hizalama, spacing: 1) {
+                    not
+                        .multilineTextAlignment(yaziHizasi)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.85)
+                        .frame(maxWidth: 190 * boyut / 13, alignment: Alignment(horizontal: hizalama, vertical: .center))
+                    tarama
+                }
+            }
+        }
+        .font(Tema.Yazi.arayuz(boyut - 0.5))
+        .accessibilityElement(children: .contain)
+    }
+
+    private var not: some View {
+        Text(verbatim: "Seviyeni öğrenince burada anlama oranın görünür")
+            .foregroundStyle(renk ?? Tema.Renk.ikincil)
+    }
+
+    @ViewBuilder
+    private var tarama: some View {
+        if o.durum.taramaYenilenebilirMi {
+            Button { o.durum.taramayiYenidenAc() } label: {
+                Text(verbatim: "Taramayı aç")
+                    .font(Tema.Yazi.arayuz(boyut - 0.5, .semibold))
+                    .underline()
+                    .fixedSize()
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(vurgu ?? Tema.Renk.murekkep)
+            .pointerStyle(.link)
+            .help("Seviyeni öğrenince burada anlama oranın görünür")
+        }
+    }
+}
+
+/// E-kitapta açık bölüm; tıklanınca bölüm listesi bu satıra çapalı açılır (R4-17). Eski hazır metnin ilk sayfasında kısa
+/// uyarı; öbür metinlerde boş. Renkler kâğıt / cam üstü içindir; koyu renkli zeminde `.environment(\.colorScheme, .dark)` ya
+/// da kendi düğmen (`o.bolumListesiniAc`, `.okuBolumCapasi()`). `kisa`: dar yerde uyarının yalnız adı, bütünü ipucunda.
 struct OkuBolumDugmesi: View {
     let o: OkuBaglami
+    var kisa = false
+
+    private static var eskiNotu: String { "Eski metin: bazı kelimeler bugün az kullanılır." }
 
     var body: some View {
         if let konum = o.bolumKonumu {
             BolumSatiriDugmesi(metin: konum, acik: o.bolumListesiAcik, ac: o.bolumListesiniAc)
                 .okuBolumCapasi()
+                .transition(.opacity)
+        } else if o.eskiNotuVar {
+            Text(verbatim: kisa ? "Eski metin" : Self.eskiNotu)
+                .font(Tema.Yazi.arayuz(12))
+                .foregroundStyle(Tema.Renk.ikincil)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .help(Self.eskiNotu)
+                .accessibilityLabel(Text(verbatim: Self.eskiNotu))
                 .transition(.opacity)
         }
     }
@@ -245,22 +386,23 @@ struct OkuOncekiDugmesi: View {
     }
 }
 
-/// Sonraki sayfa (→); son sayfada "Kitaplık'a dön".
+/// Sonraki sayfa (→); son sayfada metnin geldiği listeye dönüş (`o.donus`: "Yola dön", "Kitaplık'a dön").
 struct OkuSonrakiDugmesi: View {
     let o: OkuBaglami
     var etiket: String? = "Sonraki sayfa"
-    var sonEtiket: String? = "Kitaplık'a dön"
+    /// Son sayfada dönüşün adı da yazar; yoksa yalnız simgesi (adı ipucunda ve VoiceOver'da kalır).
+    var sonEtiket = true
 
     var body: some View {
         if o.sonSayfa {
-            Button(action: o.kitapliga) {
+            Button(action: o.donus.git) {
                 HStack(spacing: 7) {
-                    Image(systemName: "books.vertical")
-                    if let sonEtiket { Text(sonEtiket) }
+                    CizgiSimge(o.donus.simge, 17)
+                    if sonEtiket { Text(verbatim: o.donus.ad).lineLimit(1).fixedSize() }
                 }
             }
-            .help("Kitaplık'a dön")
-            .accessibilityLabel(Text("Kitaplık'a dön"))
+            .help(o.donus.ad)
+            .accessibilityLabel(Text(verbatim: o.donus.ad))
         } else {
             Button { _ = o.cevir(1) } label: {
                 HStack(spacing: 7) {

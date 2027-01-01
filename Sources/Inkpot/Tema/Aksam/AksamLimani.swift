@@ -92,6 +92,47 @@ struct AksamEvYansimasi: View {
     }
 }
 
+/// Sokağın sonundaki kitapçı (`d.cerceve` boyunda): geniş, düz çatılı; önündeki levha vitrinidir.
+struct AksamKitapciCizimi: View {
+    let d: AksamKitapci
+
+    var body: some View {
+        let d = self.d
+        Canvas { ctx, _ in
+            ctx.translateBy(x: -d.cerceve.minX, y: -d.cerceve.minY)
+            AksamFircasi.kitapci(&ctx, d)
+        }
+        .frame(width: d.cerceve.width, height: d.cerceve.height)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Kitapçının sudaki yansıması; evlerinki gibi rıhtımın altından pencerenin altına.
+struct AksamKitapciYansimasi: View {
+    let d: AksamKitapci
+    let taban: CGFloat
+    let rihtim: CGFloat
+    let alt: CGFloat
+
+    static let yanPay: CGFloat = AksamEvYansimasi.yanPay
+
+    var body: some View {
+        let d = self.d
+        let taban = self.taban
+        let rihtim = self.rihtim
+        Canvas { ctx, _ in
+            ctx.translateBy(x: Self.yanPay - d.cerceve.minX, y: -(taban + rihtim))
+            AksamFircasi.yansima(&ctx, eksen: 2 * taban + rihtim, olcek: d.ev.olcek) { k in
+                AksamFircasi.kitapci(&k, d)
+            }
+        }
+        .frame(width: d.cerceve.width + 2 * Self.yanPay, height: max(0, alt - taban - rihtim))
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Fırça
 
 /// Sahnenin boyası; sıra taslaktaki gibidir.
@@ -176,7 +217,20 @@ enum AksamFircasi {
             ctx.fill(yol, with: boya(AksamBoya.isik, 0.92))
             ctx.stroke(yol, with: boya(AksamBoya.krem, 0.7), lineWidth: 2 * s)
         }
-        for t in e.tente { ctx.fill(t.yol.cizgisi, with: boya(t.kirmizi ? AksamBoya.kirmizi : AksamBoya.krem)) }
+        tente(&ctx, e.tente)
+    }
+
+    /// Kapısı ve vitrini levhanın arkasında kalır, çizilmez.
+    static func kitapci(_ ctx: inout GraphicsContext, _ d: AksamKitapci) {
+        cati(&ctx, d.ev.cati, renk: d.renk)
+        ctx.fill(Path(d.govde), with: boya(d.renk))
+        ctx.fill(Path(d.ev.sacakBandi), with: boya(AksamBoya.krem, 0.5))
+        for p in d.ev.pencereler { pencere(&ctx, p, d.ev.olcek) }
+        tente(&ctx, d.tente)
+    }
+
+    private static func tente(_ ctx: inout GraphicsContext, _ seritler: [AksamEvi.TenteSeridi]) {
+        for t in seritler { ctx.fill(t.yol.cizgisi, with: boya(t.kirmizi ? AksamBoya.kirmizi : AksamBoya.krem)) }
     }
 
     private static func cati(_ ctx: inout GraphicsContext, _ c: AksamEvi.Cati, renk: UInt32) {
