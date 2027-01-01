@@ -1,6 +1,14 @@
 import Foundation
 
-public enum MetinKaynagi: String, Codable, Sendable { case yapistirma, dosya, baglanti, epub }
+/// `yol` ve `hazir`: uygulamayla gelen metin (Yol, hazır kitaplık).
+public enum MetinKaynagi: String, Codable, Sendable {
+    case yapistirma, dosya, baglanti, epub, yol, hazir
+
+    /// Daha yeni bir sürümün yazdığı kaynak metni düşürmez: `yapistirma` okunur.
+    public init(from decoder: any Decoder) throws {
+        self = MetinKaynagi(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .yapistirma
+    }
+}
 
 /// Bir kitabın bölümü (K9): başlığı ve ilk sayfasının (0 tabanlı) indisi.
 public struct MetinBolumu: Codable, Equatable, Sendable {
@@ -36,14 +44,17 @@ public struct Metin: Codable, Identifiable, Equatable, Sendable {
     public var adres: String?
     /// E-kitabın bölümleri, `ilkSayfa`'ya göre artan sırada; `nil` bölümsüz metinler ve eski dosyalar.
     public var bolumler: [MetinBolumu]?
+    /// Hazır metnin veri kimliği (`IkizVerisi`); `nil` kullanıcının kendi metinleri ve eski dosyalar.
+    public var ikizId: String?
 
     public init(id: UUID = UUID(), baslik: String, kaynak: MetinKaynagi, sayfalar: [String],
                 eklenme: Date = Date(), sonSayfa: Int = 0, kolayGorunum: Bool? = nil,
-                adres: String? = nil, bolumler: [MetinBolumu]? = nil) {
+                adres: String? = nil, bolumler: [MetinBolumu]? = nil, ikizId: String? = nil) {
         self.id = id; self.baslik = baslik; self.kaynak = kaynak
         self.sayfalar = sayfalar; self.eklenme = eklenme; self.sonSayfa = sonSayfa
         self.kolayGorunum = kolayGorunum
         self.adres = adres
         self.bolumler = bolumler
+        self.ikizId = ikizId
     }
 }

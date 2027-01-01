@@ -34,6 +34,12 @@ public struct SayfaCozumu: Codable, Equatable, Sendable {
     }
 }
 
+/// Önceki sürüm "man--met"i tek sözcük sayıyordu: öyle bir metnin o günden kalan çözümü kaymıştır, kullanılmaz; yoksa sözcüğe
+/// yanlış kart ve resim bağlanır. Dosya silinmez, yenisi gelince üstüne yazılır. `sozcukSayisi`: çözümün sözcük sayısı.
+public func kaymisCozum(metin: String, sozcukSayisi: Int) -> Bool {
+    metin.contains("--") && sozcukSayisi != belirtecle(metin).count(where: \.kelimeMi)
+}
+
 public enum Cozumleme {
     /// Haiku çağrılarının duvar saati sınırı: Tailscale gibi tünellerde soket açık kalıp yanıt hiç gelmeyebilir.
     public static let zamanAsimi: Duration = .seconds(45)

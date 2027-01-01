@@ -95,16 +95,25 @@ public struct OgrenmeKaydi: Codable, Equatable, Sendable {
 
     /// Bugün (04:00 sınırıyla, K3) notlu bir tekrar var mı.
     public func bugunNotlandi(simdi: Date, takvim: Calendar) -> Bool {
-        let bugun = Zamanlayici.gun(simdi, takvim: takvim)
-        return gecmis.contains { Zamanlayici.gun($0.tarih, takvim: takvim) == bugun }
+        gecmis.bugunNotlandi(simdi: simdi, takvim: takvim)
     }
 
     /// Tekrarı sona ekler; geçmiş `enFazlaGecmis`'i aşarsa en eskiler atılır.
     public mutating func tekrarEkle(_ t: Tekrar) {
-        gecmis.append(t)
-        if gecmis.count > OgrenmeEsikleri.enFazlaGecmis {
-            gecmis.removeFirst(gecmis.count - OgrenmeEsikleri.enFazlaGecmis)
-        }
+        gecmis.tekrarEkle(t)
+    }
+}
+
+/// Tekrar geçmişi: kelimelerin ve çiftlerin ortak kuralları.
+extension Array where Element == Tekrar {
+    func bugunNotlandi(simdi: Date, takvim: Calendar) -> Bool {
+        let bugun = Zamanlayici.gun(simdi, takvim: takvim)
+        return contains { Zamanlayici.gun($0.tarih, takvim: takvim) == bugun }
+    }
+
+    mutating func tekrarEkle(_ t: Tekrar) {
+        append(t)
+        if count > OgrenmeEsikleri.enFazlaGecmis { removeFirst(count - OgrenmeEsikleri.enFazlaGecmis) }
     }
 }
 

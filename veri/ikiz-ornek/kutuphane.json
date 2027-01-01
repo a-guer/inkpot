@@ -1,0 +1,14 @@
+[
+{"id":"ornek-k-01","lvl":"A2","t":"The flat in the city","au":"Claude","w":117,"src":"Bu sayfa için yazıldı","f":"k01","k":["big/small","dark/bright","noisy/quiet"],"own":1},
+{"id":"ornek-k-02","lvl":"A2","t":"The dog in the river","au":"Claude","w":133,"src":"Bu sayfa için yazıldı","f":"k01","k":["brave/afraid","strong/weak","everything/nothing"],"own":1},
+{"id":"ornek-k-03","lvl":"A2","t":"Ten bags of flour","au":"Claude","w":108,"src":"Bu sayfa için yazıldı","f":"k01","k":["cheap/expensive","buy/sell","rich/poor"],"own":1},
+{"id":"ornek-k-04","lvl":"B1","t":"The list","au":"Claude","w":220,"src":"Bu sayfa için yazıldı","f":"k01","k":["advantage/disadvantage","spacious/cramped","modern/old-fashioned"],"own":1},
+{"id":"ornek-k-05","lvl":"B1","t":"The wedding speech","au":"Claude","w":207,"src":"Bu sayfa için yazıldı","f":"k01","k":["outgoing/reserved","confident/nervous","generous/selfish"],"own":1},
+{"id":"ornek-k-06","lvl":"B1","t":"One bakery, two bakers","au":"Claude","w":208,"src":"Bu sayfa için yazıldı","f":"k01","k":["affordable/overpriced","increase/decrease","profit/loss"],"own":1},
+{"id":"ornek-k-07","lvl":"B2","t":"The plan for the harbour","au":"Claude","w":249,"src":"Bu sayfa için yazıldı","f":"k01","k":["demolish/preserve","vast/modest","scarce/plentiful"],"own":1},
+{"id":"ornek-k-08","lvl":"B2","t":"The bus shelter","au":"Claude","w":258,"src":"Bu sayfa için yazıldı","f":"k01","k":["gregarious/introverted","bold/cautious","arrogant/humble"],"own":1},
+{"id":"ornek-k-09","lvl":"B2","t":"Keep the string","au":"Claude","w":253,"src":"Bu sayfa için yazıldı","f":"k01","k":["thrive/struggle","expand/scale down","lavish/thrifty"],"own":1},
+{"id":"ornek-k-10","lvl":"C1","t":"What the warehouse is for","au":"Claude","w":302,"src":"Bu sayfa için yazıldı","f":"k01","k":["opulent/austere","derelict/pristine","enhance/mar"],"own":1},
+{"id":"ornek-k-11","lvl":"C1","t":"The easier half","au":"Claude","w":296,"src":"Bu sayfa için yazıldı","f":"k01","k":["garrulous/taciturn","candid/evasive","diplomatic/blunt"],"own":1},
+{"id":"ornek-k-12","lvl":"C1","t":"Four hundred metres of string","au":"Claude","w":306,"src":"Bu sayfa için yazıldı","f":"k01","k":["frugal/profligate","naive/astute","founder/prosper"],"own":1}
+]

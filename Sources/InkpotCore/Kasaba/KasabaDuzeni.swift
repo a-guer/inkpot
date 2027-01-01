@@ -440,9 +440,34 @@ public struct KasabaAltKarti: Equatable, Sendable {
     }
 }
 
-/// Kasabanın altındaki cam kart: boş kasaba, bu akşamın sönük lambaları ya da hepsi yanık.
-public func kasabaAltKarti(sonuk: Int, evSayisi: Int) -> KasabaAltKarti {
+/// Kasabanın altındaki cam kart: boş kasaba, bu akşamın sönük lambaları ve eş/zıt çiftleri (`cift`) ya da hepsi yanık.
+/// `tekrarda`, `yarin`: zamanlaması olan ve yarın akşam sorulacak çift sayısı; `cizilebilir`: yapay zekâ bağlı, kelimeler
+/// resimlenebilir. Bu üçüne yalnız ev yokken bakılır.
+public func kasabaAltKarti(sonuk: Int, evSayisi: Int, cift: Int = 0, tekrarda: Int = 0, yarin: Int = 0,
+                           cizilebilir: Bool = true) -> KasabaAltKarti {
+    if cift > 0 {
+        let sure = yuruyusSuresiMetni(sonuk + cift)
+        return sonuk > 0
+            ? KasabaAltKarti(baslik: "Bu akşam \(sonuk) evin ışığı söndü.",
+                             aciklama: "Yolda \(cift) eş ve zıt çift de var. \(sure).", dugme: .yuruyus)
+            : KasabaAltKarti(baslik: "Bu akşam \(cift) çift seni bekliyor.",
+                             aciklama: "Eş ve zıt anlamlarını yürürken hatırla. \(sure).", dugme: .yuruyus)
+    }
     if evSayisi == 0 {
+        if tekrarda > 0 {
+            return yarin > 0
+                ? KasabaAltKarti(baslik: "Yarın akşam \(yarin) çift seni bekliyor.",
+                                 aciklama: "Eş ve zıt anlamlarını yürürken hatırlayacaksın.", dugme: .okumayaGit)
+                : KasabaAltKarti(baslik: "Bu akşam sorulacak çift yok.",
+                                 aciklama: "\(tekrarda) eş ve zıt çift tekrarda; sırası gelince akşam sorulur.",
+                                 dugme: .okumayaGit)
+        }
+        if !cizilebilir {
+            return KasabaAltKarti(baslik: "Kasaban seni bekliyor.",
+                                  aciklama: "Yoldan bir metin okuyup “Okudum” dersen eş ve zıtları yarın akşam burada sorulur. "
+                                      + "Evler için Ayarlar’dan bağlantıyı kur.",
+                                  dugme: .okumayaGit)
+        }
         return KasabaAltKarti(baslik: "Kasaban seni bekliyor.",
                               aciklama: "Bir metinde bir kelimeye tıkladığında ilk ev buraya yerleşir.",
                               dugme: .okumayaGit)

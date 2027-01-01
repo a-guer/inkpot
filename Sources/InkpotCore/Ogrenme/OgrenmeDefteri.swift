@@ -48,7 +48,7 @@ struct OgrenmeDosyasi: Codable {
 }
 
 /// Yalnız sürüm alanı: biçimi bilinmeyen yeni bir dosya da önce sürümüyle tanınır.
-private struct SurumBasligi: Decodable { var surum: Int? }
+struct SurumBasligi: Decodable { var surum: Int? }
 
 /// `aksam.json`: o günün lamba seçimi ve yakılanlar (K6).
 struct AksamOzeti: Codable, Equatable, Sendable {

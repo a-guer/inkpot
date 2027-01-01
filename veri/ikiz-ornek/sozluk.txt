@@ -1,0 +1,100 @@
+# Örnek sözlük: yalnız örnek metinlerin çiftleri. düzey|tür|a yanı|b yanı|Türkçe a|Türkçe b
+A1|a|big,large,huge|small,little,tiny|büyük|küçük
+A1|a|old|new|eski|yeni
+A1|a|noisy,loud|quiet,silent|gürültülü|sessiz
+A1|a|tall|short|uzun boylu|kısa boylu
+A1|a|early|late|erken|geç
+A1|v|start,begin|finish,stop|başlamak|bitirmek, durmak
+A1|v|love|hate|çok sevmek|nefret etmek
+A1|a|happy,glad|sad|mutlu, memnun|üzgün
+A1|a|cheap|expensive|ucuz|pahalı
+A1|a|open|closed,shut|açık|kapalı
+A1|a|full,crowded|empty|dolu|boş
+A1|a|good,nice|bad|iyi, güzel|kötü
+A1|a|easy|difficult,hard|kolay|zor
+A1|a|fast,quick|slow|hızlı|yavaş
+A1|a|hot,boiling|cold,freezing|sıcak|soğuk
+A1|a|first|last|ilk, birinci|son, sonuncu
+A1|a|new,modern|old,ancient|yeni, modern|eski, çok eski
+A1|v|buy|sell|satın almak|satmak
+A1|v|arrive|leave|varmak|ayrılmak
+A1|a|asleep|awake|uykuda|uyanık
+A1|a|right|wrong|doğru|yanlış
+A1|a|wet,damp|dry|ıslak, nemli|kuru
+A2|a|dark|bright|karanlık|aydınlık, parlak
+A2|v|remember|forget|hatırlamak|unutmak
+A2|a|brave|afraid,scared,frightened|cesur|korkan, korkmuş
+A2|a|strong|weak|güçlü|zayıf, güçsüz
+A2|x|everything|nothing|her şey|hiçbir şey
+A2|a|alive|dead|hayatta, canlı|ölü
+A2|a|rich|poor|zengin|fakir
+A2|v|lend|borrow|ödünç vermek|ödünç almak
+A2|v|ask|answer,reply|sormak|cevap vermek
+A2|x|get on|get off|binmek|inmek
+B1|n|advantage,benefit|disadvantage,drawback|avantaj, fayda|dezavantaj, olumsuz yan
+B1|x|spacious,roomy|cramped|geniş, ferah|daracık, sıkışık
+B1|a|modern,up-to-date|old-fashioned,outdated|modern, güncel|eski moda, güncelliğini yitirmiş
+B1|x|noisy,deafening|peaceful|gürültülü, sağır edici|huzurlu, sakin
+B1|a|complicated|simple|karmaşık|basit
+B1|v|accept|refuse|kabul etmek|reddetmek
+B1|x|outgoing,sociable|reserved,shy|dışa dönük, girişken|mesafeli, utangaç
+B1|x|confident|nervous,anxious|kendinden emin|gergin, kaygılı
+B1|a|generous|selfish|cömert|bencil
+B1|v|praise|criticise|övmek|eleştirmek
+B1|v|admit|deny|itiraf etmek, kabul etmek|inkâr etmek
+B1|x|affordable,reasonable|overpriced,costly|uygun fiyatlı, makul|fazla pahalı, masraflı
+B1|v|increase,rise|decrease,fall|artmak|azalmak, düşmek
+B1|n|profit|loss|kâr|zarar
+B1|a|temporary|permanent|geçici|kalıcı
+B1|x|hire|fire|işe almak|işten çıkarmak
+B1|n|success|failure|başarı|başarısızlık
+B1|x|easy,straightforward|challenging|kolay, karışık olmayan|zorlu
+B1|x|gradually,little by little|suddenly|yavaş yavaş, azar azar|aniden
+B1|v|appear|disappear|ortaya çıkmak, görünmek|gözden kaybolmak
+B1|a|dangerous,risky|safe|tehlikeli, riskli|güvenli, sağ salim
+B1|x|continue|give up|devam etmek|vazgeçmek, pes etmek
+B1|a|energetic|exhausted|enerjik|bitkin
+B2|x|demolish,tear down|preserve|yıkmak|korumak
+B2|x|vast,enormous|modest|devasa, çok büyük|mütevazı, küçük çaplı
+B2|a|scarce|plentiful|kıt, az bulunan|bol
+B2|x|dilapidated,run-down|immaculate|harap, bakımsız|tertemiz, kusursuz
+B2|x|bustling|tranquil|hareketli, cıvıl cıvıl|sakin, dingin
+B2|x|supporter|opponent|destekçi|karşıt, muhalif
+B2|x|gregarious,outgoing|introverted|girişken, topluluğu seven|içe dönük
+B2|x|bold,daring|cautious,wary|cesur, atılgan|temkinli, tedbirli
+B2|a|arrogant|humble|kibirli|alçakgönüllü
+B2|x|underestimate|overestimate|küçümsemek, olduğundan az sanmak|gözünde büyütmek, olduğundan çok sanmak
+B2|a|fake|genuine|sahte, yapmacık|içten, gerçek
+B2|x|thrive,flourish|struggle|gelişmek, çok iyi gitmek|zorlanmak, ayakta kalmaya çalışmak
+B2|x|expand|scale down|büyümek, genişlemek|küçülmek, küçültmek
+B2|a|lavish,extravagant,wasteful|thrifty,economical|gösterişli, savurgan, israfçı|tutumlu, ekonomik
+B2|x|short-term|long-term|kısa vadeli|uzun vadeli
+B2|x|conscientious|careless|işini titizlikle yapan|özensiz, dikkatsiz
+B2|x|keen,eager|reluctant|istekli, hevesli|isteksiz, gönülsüz
+B2|x|swift,rapid|leisurely|hızlı, süratli|acelesiz, ağır ağır
+B2|x|brief|lengthy|kısa, kısa süren|uzun, uzun süren
+B2|x|unavoidable|preventable|kaçınılmaz|önlenebilir
+B2|x|chilly|sweltering|serin, üşüten|bunaltıcı sıcak
+B2|x|gruelling|effortless|çok yorucu, bitirici|zahmetsiz
+B2|v|conceal|reveal|gizlemek|açığa vurmak
+C1|x|opulent,sumptuous|austere,spartan|şatafatlı, görkemli|sade, gösterişsiz
+C1|x|derelict|pristine|terk edilmiş, metruk|yepyeni gibi, lekesiz
+C1|x|enhance|mar|değerini artırmak, güzelleştirmek|bozmak, gölge düşürmek
+C1|x|state-of-the-art|obsolete|son teknoloji|devri geçmiş, kullanımdan kalkmış
+C1|x|raucous|hushed|gürültülü, şamatalı|fısıltıya dönmüş, sessizleşmiş
+C1|x|ephemeral,fleeting|enduring|geçici, kısa ömürlü|kalıcı, uzun ömürlü
+C1|x|garrulous,loquacious|taciturn,reticent|çenesi düşük, çok konuşan|az konuşan, ketum
+C1|x|candid|evasive|açık sözlü, samimi|kaçamak, lafı dolandıran
+C1|x|diplomatic|blunt|diplomatik, incitmeden söyleyen|dobra, sözünü sakınmayan
+C1|x|exacerbate,aggravate|alleviate|kötüleştirmek, şiddetlendirmek|hafifletmek
+C1|x|circumspect|audacious|ihtiyatlı, ölçüp biçen|gözü pek, cüretkâr
+C1|x|frugal,parsimonious|profligate|tutumlu; cimri|savurgan, müsrif
+C1|x|naive|astute|saf, toy|zeki, işini bilen
+C1|x|founder|prosper|batmak, başarısız olmak|gelişmek, refaha ermek
+C1|x|industrious,assiduous|indolent|çalışkan, gayretli|tembel, uyuşuk
+C1|a|tangible|intangible|elle tutulur, somut|elle tutulmaz, soyut
+C1|x|meticulous,thorough|cursory,perfunctory|titiz, eksiksiz|üstünkörü, baştan savma
+C1|x|disparage|extol|küçümsemek, kötülemek|göklere çıkarmak, övmek
+C1|x|inclement|balmy|sert, yağışlı (hava)|ılık, tatlı (hava)
+C1|x|inadvertent|deliberate|istemeden yapılan|kasıtlı
+C1|x|exhilarating|tedious|heyecan verici, coşturan|sıkıcı, bıktırıcı

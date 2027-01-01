@@ -36,23 +36,30 @@ extension OgrenmeDefteri {
         }
     }
 
-    /// Yürüyüşte verilen bir cevap. Bugün notlanmadıysa `iyi` ya da `unuttu` (`yuruyus`);
+    /// Bugünün bütün seçimi, yakılanlar dahil (çiftlerin akşam payı için); `aksam.json` bugünün değilse boş.
+    public func aksamSecimi() -> [KelimeAnahtari] {
+        guard let aksam = veri.aksam, aksam.gun == Zamanlayici.gun(saat(), takvim: takvim) else { return [] }
+        return aksam.secilenler
+    }
+
+    /// Yürüyüşte verilen bir cevap; çiftin cevabı çift defterinindir, burada yok sayılır. Bugün notlanmadıysa `iyi` ya da `unuttu` (`yuruyus`);
     /// notlandıysa not yok. `hatirladi` ise ve kelime bugünün seçimindeyse lamba yanar: kelime
     /// bugün zaten notlanmış olsa da (R2-4). Önce `ogrenme.json`, sonra `aksam.json` yazılır.
     public func yuruyusCevabi(_ c: YuruyusCevabi) async throws {
+        guard let anahtar = c.anahtar else { return }
         let simdi = saat()
         let takvim = takvim
         let bugun = Zamanlayici.gun(simdi, takvim: takvim)
         try await degistir { veri in
-            if var kayit = veri.kayitlar[c.anahtar], let fsrs = kayit.fsrs,
+            if var kayit = veri.kayitlar[anahtar], let fsrs = kayit.fsrs,
                !kayit.bugunNotlandi(simdi: simdi, takvim: takvim) {
                 let not: Not = c.hatirladi ? .iyi : .unuttu
                 kayit.fsrs = Zamanlayici.sonraki(fsrs, not: not, simdi: simdi, takvim: takvim)
                 kayit.ardisikBasari = c.hatirladi ? kayit.ardisikBasari + 1 : 0
                 kayit.tekrarEkle(Tekrar(tarih: simdi, not: not, kaynak: .yuruyus))
-                veri.kayitlar[c.anahtar] = kayit
+                veri.kayitlar[anahtar] = kayit
             }
-            if c.hatirladi { Self.yak(&veri.aksam, c.anahtar, bugun: bugun) }
+            if c.hatirladi { Self.yak(&veri.aksam, anahtar, bugun: bugun) }
         }
     }
 }
@@ -147,14 +154,16 @@ public func yuruyusGosterimi(_ kart: YuruyusKarti) -> YuruyusGosterimi {
     return YuruyusGosterimi(cip: cip, bicimMetni: uc.joined(separator: " – "), okunacak: uc.joined(separator: ", "))
 }
 
-/// Uygulamanın deftere ilettiği olay. `ilkCevap`: kartın bu yürüyüşteki ilk cevabı.
+/// Uygulamanın deftere ilettiği olay. `ilkCevap`: kartın bu yürüyüşteki ilk cevabı. Çift kartında `anahtar` nil,
+/// `ciftKimligi` doludur: olay kelime defterine değil çift defterine gider.
 public struct YuruyusCevabi: Equatable, Sendable {
-    public let anahtar: KelimeAnahtari
+    public let anahtar: KelimeAnahtari?
+    public let ciftKimligi: String?
     public let hatirladi: Bool
     public let ilkCevap: Bool
 
-    public init(anahtar: KelimeAnahtari, hatirladi: Bool, ilkCevap: Bool) {
-        self.anahtar = anahtar; self.hatirladi = hatirladi; self.ilkCevap = ilkCevap
+    public init(anahtar: KelimeAnahtari?, ciftKimligi: String? = nil, hatirladi: Bool, ilkCevap: Bool) {
+        self.anahtar = anahtar; self.ciftKimligi = ciftKimligi; self.hatirladi = hatirladi; self.ilkCevap = ilkCevap
     }
 }
 
@@ -169,22 +178,34 @@ public struct AksamYuruyusu: Sendable, Equatable {
     /// "Az sonra tekrar" kartı bu sıraya (0 tabanlı) geri koyar: 3. kart.
     private static let geriDonusSirasi = 2
 
-    private let kartlar: [YuruyusKarti]
+    private let ogeler: [YuruyusOgesi]
     private var kuyruk: [Giris]
     public private(set) var gosterildi = false
     public private(set) var lambalar: [Bool]
 
-    public init(kartlar: [YuruyusKarti]) {
-        self.kartlar = kartlar
-        kuyruk = kartlar.indices.map { Giris(sira: $0) }
-        lambalar = Array(repeating: false, count: kartlar.count)
+    public init(ogeler: [YuruyusOgesi]) {
+        self.ogeler = ogeler
+        kuyruk = ogeler.indices.map { Giris(sira: $0) }
+        lambalar = Array(repeating: false, count: ogeler.count)
     }
 
-    public var simdiki: YuruyusKarti? { kuyruk.first.map { kartlar[$0.sira] } }
+    public init(kartlar: [YuruyusKarti]) { self.init(ogeler: kartlar.map(YuruyusOgesi.kelime)) }
+
+    public var simdikiOge: YuruyusOgesi? { kuyruk.first.map { ogeler[$0.sira] } }
+    /// Öndeki kelime kartı; öndeki öğe çiftse nil (yürüyüşün bittiğini yalnız `bitti` söyler).
+    public var simdiki: YuruyusKarti? { if case .kelime(let k)? = simdikiOge { k } else { nil } }
     public var bitti: Bool { kuyruk.isEmpty }
 
     public mutating func goster() {
-        if simdiki != nil { gosterildi = true }
+        if !bitti { gosterildi = true }
+    }
+
+    private func olay(_ giris: Giris, hatirladi: Bool) -> YuruyusCevabi {
+        let ilk = giris.yeniden == 0
+        return switch ogeler[giris.sira] {
+        case .kelime(let k): YuruyusCevabi(anahtar: k.id, hatirladi: hatirladi, ilkCevap: ilk)
+        case .cift(let c): YuruyusCevabi(anahtar: nil, ciftKimligi: c.k, hatirladi: hatirladi, ilkCevap: ilk)
+        }
     }
 
     /// Lambayı yakar; her zaman olay döner (R2-4). Kart kalmadıysa etkisiz bir olay döner
@@ -197,7 +218,7 @@ public struct AksamYuruyusu: Sendable, Equatable {
         kuyruk.removeFirst()
         lambalar[giris.sira] = true
         gosterildi = false
-        return YuruyusCevabi(anahtar: kartlar[giris.sira].id, hatirladi: true, ilkCevap: giris.yeniden == 0)
+        return olay(giris, hatirladi: true)
     }
 
     /// Yalnız ilk cevapsa olay döner. Kart 3 kart sonraya (yoksa sona) girer; en çok 2 kez, sonra
@@ -207,16 +228,16 @@ public struct AksamYuruyusu: Sendable, Equatable {
         guard var giris = kuyruk.first else { return nil }
         kuyruk.removeFirst()
         gosterildi = false
-        let ilk = giris.yeniden == 0
+        let ilk = giris.yeniden == 0 ? olay(giris, hatirladi: false) : nil
         if giris.yeniden < Self.enCokYeniden {
             giris.yeniden += 1
             kuyruk.insert(giris, at: min(Self.geriDonusSirasi, kuyruk.count))
         }
-        return ilk ? YuruyusCevabi(anahtar: kartlar[giris.sira].id, hatirladi: false, ilkCevap: true) : nil
+        return ilk
     }
 
     /// Şimdiki kart gösterildi mi: cevap ancak o zaman kabul edilir.
-    public var cevaplanabilir: Bool { gosterildi && simdiki != nil }
+    public var cevaplanabilir: Bool { gosterildi && !bitti }
 
     /// Arayüzün tek cevap kapısı. Kart gösterilmeden gelen cevap (ör. "Göster"e çift tıklamanın
     /// ikincisi yerine gelen düğmeye düşer) ya da kart kalmadıysa yok sayılır: durum değişmez, nil.

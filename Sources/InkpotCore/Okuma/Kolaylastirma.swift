@@ -24,12 +24,13 @@ public struct KolaySayfa: Codable, Equatable, Sendable {
     }
 }
 
-/// Depodaki kolay sayfa; yoksa, çözülemiyorsa ya da geçersizse (eski asıl, eski istem) `nil`.
+/// Depodaki kolay sayfa; yoksa, çözülemiyorsa ya da geçersizse (eski asıl, eski istem, kaymış çözüm) `nil`.
 func gecerliKolaySayfa(_ depo: Depo, metin: Metin, sayfa: Int) async -> KolaySayfa? {
     guard metin.sayfalar.indices.contains(sayfa),
           let veri = await depo.kolay(metin: metin.id, sayfa: sayfa),
           let k = try? Depo.cozucu().decode(KolaySayfa.self, from: veri),
-          k.gecerli(asilSayfa: metin.sayfalar[sayfa]) else { return nil }
+          k.gecerli(asilSayfa: metin.sayfalar[sayfa]),
+          !kaymisCozum(metin: k.metin, sozcukSayisi: k.cozum.sozcukler.count) else { return nil }
     return k
 }
 

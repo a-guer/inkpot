@@ -10,7 +10,8 @@ public struct Belirtec: Equatable, Codable, Sendable {
     }
 }
 
-/// Metni belirteçlere böler; belirteçler art arda eklenince özgün metni verir.
+/// Metni belirteçlere böler; belirteçler art arda eklenince özgün metni verir. Art arda iki tire uzun çizgidir, sözcükleri ayırır
+/// (`man--met`): o kuraldan önceki çözümler için `kaymisCozum`.
 public func belirtecle(_ sayfa: String) -> [Belirtec] {
     func harfVeyaRakam(_ c: Character) -> Bool { c.isLetter || c.isNumber }
     func sozcukIci(_ c: Character) -> Bool { harfVeyaRakam(c) || c == "'" || c == "’" || c == "-" }
@@ -26,7 +27,8 @@ public func belirtecle(_ sayfa: String) -> [Belirtec] {
             continue
         }
         var son = i
-        while son < karakterler.count, sozcukIci(karakterler[son]) { son += 1 }
+        while son < karakterler.count, sozcukIci(karakterler[son]),
+              !(karakterler[son] == "-" && son + 1 < karakterler.count && karakterler[son + 1] == "-") { son += 1 }
         // Sondaki ' ve - sözcüğe dahil değil.
         var bitis = son
         while bitis > i + 1, !harfVeyaRakam(karakterler[bitis - 1]) { bitis -= 1 }

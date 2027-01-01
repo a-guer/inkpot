@@ -243,7 +243,9 @@ private let kareAyiricisi = "\n\n"
 /// `"\n\n"` öncesi önceki kareye, sonrası (boş değilse) sonrakine girer; iki parça da aynı kimliği taşır.
 public func altyaziParcalari(_ h: Hikaye, kelimeler: [KelimeAnahtari: KelimeKaydi],
                              destek: (KelimeKaydi) -> ResimDestegi?) -> [[OkumaParcasi]] {
-    let parcalar = resimliMetin(belirtecler: belirtecle(altyaziMetni(h)), cozum: h.altyaziCozumu,
+    let metin = altyaziMetni(h)
+    let cozum = h.altyaziCozumu.flatMap { kaymisCozum(metin: metin, sozcukSayisi: $0.sozcukler.count) ? nil : $0 }
+    let parcalar = resimliMetin(belirtecler: belirtecle(metin), cozum: cozum,
                                 kelimeler: kelimeler, destek: destek)
     let son = HikayeKurali.kareSayisi - 1
     var gruplar = Array(repeating: [OkumaParcasi](), count: HikayeKurali.kareSayisi)

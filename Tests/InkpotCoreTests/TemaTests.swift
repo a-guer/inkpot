@@ -54,10 +54,30 @@ private func parca(_ id: Int, _ lemma: String, resimli: Bool = true) -> OkumaPar
         }
     }
 
+    /// Çift izinin üstündeki yazı, iz sayfaya karışınca da rahat okunur.
+    @Test func ciftIziUstundeMurekkepOkunur() {
+        func karisim(_ ust: UInt32, _ alt: UInt32) -> UInt32 {
+            [16, 8, 0].reduce(0) { sonuc, kaydirma in
+                let u = Double((ust >> kaydirma) & 0xFF), a = Double((alt >> kaydirma) & 0xFF)
+                return sonuc | UInt32((a + (u - a) * TemaPaleti.ciftIzi).rounded()) << kaydirma
+            }
+        }
+        #expect(TemaPaleti.ciftIzi == 0.45)
+        for t in TemaKimligi.allCases {
+            let p = TemaPaleti.palet(t)
+            for (yan, c) in [("a", p.ciftA), ("b", p.ciftB)] {
+                #expect(kontrast(p.murekkep.acik, karisim(c.acik, p.sayfa.acik)) >= 7, "\(t) açık \(yan)")
+                #expect(kontrast(p.murekkep.koyu, karisim(c.koyu, p.sayfa.koyu)) >= 7, "\(t) koyu \(yan)")
+            }
+        }
+        #expect(TemaPaleti.palet(.pul).ciftA == RenkCifti(acik: 0xFFD84A, koyu: 0x937C05))
+        #expect(TemaPaleti.palet(.sahne).ciftB == RenkCifti(acik: 0x58D9B4, koyu: 0x0D8B74))
+    }
+
     @Test func aksamHepKoyuAyni() {
         let p = TemaPaleti.palet(.aksam)
         let hepsi = [p.zemin, p.zeminYazi, p.zeminIkincil, p.sayfa, p.murekkep, p.ikincil, p.soluk, p.dugme,
-                     p.dugmeYazi, p.sayilabilir, p.sayilamaz, p.duzensiz]
+                     p.dugmeYazi, p.sayilabilir, p.sayilamaz, p.duzensiz, p.ciftA, p.ciftB]
         #expect(hepsi.allSatisfy { $0.acik == $0.koyu })
     }
 

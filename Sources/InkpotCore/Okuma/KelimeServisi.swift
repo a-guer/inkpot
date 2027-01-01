@@ -76,7 +76,8 @@ public actor KelimeServisi {
 
     private func cozumYap(metin: Metin, sayfa: Int) async throws -> SayfaCozumu {
         if let veri = await depo.cozum(metin: metin.id, sayfa: sayfa),
-           let onbellek = try? JSONDecoder().decode(SayfaCozumu.self, from: veri) {
+           let onbellek = try? JSONDecoder().decode(SayfaCozumu.self, from: veri),
+           !metin.sayfalar.indices.contains(sayfa) || !kaymisCozum(metin: metin.sayfalar[sayfa], sozcukSayisi: onbellek.sozcukler.count) {
             return onbellek
         }
         guard metin.sayfalar.indices.contains(sayfa) else { throw YZHatasi.bicim }

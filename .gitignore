@@ -8,3 +8,9 @@ paket/
 ekran/
 canli/
 .superpowers/
+# Hazır metin verisi bu depoya girmez; yalnız veri/ikiz-ornek vardır. Çıplak `Ikiz/` yazılmaz: kaynak
+# klasörü Sources/InkpotCore/Ikiz da yok sayılırdı.
+*-ikiz/
+/ikiz-veri/
+/Ikiz/
+**/Resources/Ikiz/

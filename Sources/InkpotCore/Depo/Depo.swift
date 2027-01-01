@@ -8,15 +8,18 @@ public enum DepoHatasi: Error, Sendable {
     case klasorYok(String)
 }
 
-/// Öğrenme verisinin düz dosyaları (K10) ve hikâye defteri (Plan 4, K4).
+/// Öğrenme verisinin düz dosyaları (K10), hikâye defteri (Plan 4, K4), okunan hazır metinler ve çiftlerin zamanlaması.
 public enum DepoDosyasi: String, Sendable {
     case ogrenme = "ogrenme.json", tarama = "tarama.json", aksam = "aksam.json", ceviriler = "ceviriler.json"
     case hikaye = "hikaye.json"
+    case yol = "yol.json", ciftler = "ciftler.json"
 }
 
 public actor Depo {
     private let kok: URL
     private let fm = FileManager.default
+    /// Bu açılışta kenara alınan ya da okunamayan veri, bulunma sırasıyla.
+    private var okunamayan: [OkunamayanVeri] = []
 
     public init(kok: URL) throws {
         self.kok = kok
@@ -73,15 +76,32 @@ public actor Depo {
     /// Taşınamazsa fırlatır: çağıran, yedeği alınmamış dosyanın üstüne yazmasın.
     private func kenaraAl(_ url: URL) throws {
         guard fm.fileExists(atPath: url.path) else { return }
-        do { try fm.moveItem(at: url, to: yedekYolu(url)) }
-        catch { throw DepoHatasi.yazilamadi(goreli(url)) }
+        let hedef = yedekYolu(url)
+        do { try fm.moveItem(at: url, to: hedef) }
+        catch {
+            okunamadi(url)
+            throw DepoHatasi.yazilamadi(goreli(url))
+        }
+        okunamadi(url, goreli(hedef))
     }
+
+    /// `ad` verinin şimdi durduğu yerdir; verilmezse yerindedir.
+    private func okunamadi(_ url: URL, _ ad: String? = nil) {
+        let yeni = OkunamayanVeri(yol: goreli(url), ad: ad ?? goreli(url))
+        if let i = okunamayan.firstIndex(where: { $0.yol == yeni.yol }) { okunamayan[i] = yeni } else { okunamayan.append(yeni) }
+    }
+
+    /// Bu açılışta okunamayan veri; hiçbiri silinmemiştir. Önceki açılışların `.bozuk-` dosyaları sayılmaz.
+    public func okunamayanlar() -> [OkunamayanVeri] { okunamayan }
 
     /// Yok -> nil; var ama okunamıyor -> fırlatır; bozuk -> kenara alır, nil.
     private func hamOkuAtar(_ url: URL) throws -> Data? {
         guard fm.fileExists(atPath: url.path) else { return nil }
         do { return try Data(contentsOf: url) }
-        catch { throw DepoHatasi.okunamadi(goreli(url)) }
+        catch {
+            okunamadi(url)
+            throw DepoHatasi.okunamadi(goreli(url))
+        }
     }
 
     private func okuAtar<T: Decodable>(_ tur: T.Type, _ url: URL) throws -> T? {
@@ -116,10 +136,15 @@ public actor Depo {
     }
 
     /// Metinler, en yeni önce. Konum kaydı olan metne kaydın `sonSayfa`'sı (sayfa aralığına kırpılmış)
-    /// ve `kolayGorunum`'u uygulanır (R4-19).
+    /// ve `kolayGorunum`'u uygulanır (R4-19). Okunamayan klasör ya da metin `okunamayanlar()`'a yazılır.
     public func metinler() -> [Metin] {
         let klasor = kok.appendingPathComponent("metinler")
-        let adlar = (try? fm.contentsOfDirectory(atPath: klasor.path)) ?? []
+        let adlar: [String]
+        do { adlar = try fm.contentsOfDirectory(atPath: klasor.path) }
+        catch {
+            okunamadi(klasor)
+            return []
+        }
         return adlar.filter { $0.hasSuffix(".json") }
             .compactMap { oku(Metin.self, klasor.appendingPathComponent($0)) }
             .map { m in
@@ -179,7 +204,10 @@ public actor Depo {
         guard let veri = try hamOkuAtar(kelimelerURL) else { return [:] }
         let dizi: [KelimeKaydi]
         do { dizi = try Self.cozucu().decode([KelimeKaydi].self, from: veri) }
-        catch { throw DepoHatasi.okunamadi(goreli(kelimelerURL)) }
+        catch {
+            okunamadi(kelimelerURL)
+            throw DepoHatasi.okunamadi(goreli(kelimelerURL))
+        }
         return Dictionary(dizi.map { ($0.id, $0) }, uniquingKeysWith: { _, son in son })
     }
 
@@ -290,6 +318,9 @@ public actor Depo {
 
     /// `dosya(_:)` gibi; ama var olup okunamayan dosyada fırlatır (çağıran üstüne yazmasın).
     func dosyaOkuAtar(_ d: DepoDosyasi) throws -> Data? { try hamJSONAtar(url(d)) }
+
+    /// Yalnız bakar: bozuk dosyaya dokunmaz, `okunamayanlar()`'a yazmaz. Yok ya da okunamıyor -> nil.
+    func dosyayaBak(_ d: DepoDosyasi) -> Data? { try? Data(contentsOf: url(d)) }
 
     /// Atomik yazma.
     public func dosyaKaydet(_ veri: Data, _ d: DepoDosyasi) throws { try yaz(veri, url(d)) }
