@@ -16,9 +16,9 @@ enum EkranGoruntusu {
         if Baslatma.simdiki.koyu { NSApplication.shared.appearance = NSAppearance(named: .darkAqua) }
         NSApplication.shared.activate()
         // Gerçek imleç pencerenin üstünde kalmasın: cam düğmeler fareye doğru esner (üstüne gelme
-        // durumu) ve görüntüye karışır. İmleç ana ekranın sağ kenarının ortasına alınır.
+        // durumu) ve görüntüye karışır. İmleç sol kenara alınır: ekrandan taşan pencerede sağ kenar Yol'un listesine düşer.
         if let ekran = NSScreen.main?.frame {
-            CGWarpMouseCursorPosition(CGPoint(x: ekran.maxX - 2, y: ekran.height / 2))
+            CGWarpMouseCursorPosition(CGPoint(x: 1, y: ekran.height / 2))
         }
         durum.bolum = .kitaplik
         // Örnek verinin en yeni metni (sayfa çözümü ve resimlerle); kolay durumlarında kolay sürümlü ders

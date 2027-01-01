@@ -30,34 +30,42 @@ import Testing
     /// Taslağın ölçüsü çift yokken değişmez.
     @Test func ciftsizKartTaslaktakiGibi() throws {
         let kart = try #require(AksamOkuYerlesimi(boyut: CGSize(width: 1440, height: 900), kartAcik: true).kart)
-        #expect(aksamKartResmi(kart: kart.size, kurulusVar: true, ciftSatiri: 0) == 256)
-        #expect(aksamKartResmi(kart: kart.size, kurulusVar: false, ciftSatiri: 0) == 256)
+        #expect(aksamKartResmi(kart: kart.size, kurulus: .parcalar, ciftSatiri: 0) == 256)
+        #expect(aksamKartResmi(kart: kart.size, kurulus: .yok, ciftSatiri: 0) == 256)
     }
 
-    @Test(arguments: [CGSize(width: 1440, height: 900), CGSize(width: 900, height: 600)], [true, false])
-    func ciftSatiriResmiKucultur(pencere: CGSize, kurulusVar: Bool) {
+    @Test(arguments: [CGSize(width: 1440, height: 900), CGSize(width: 900, height: 600)], [AksamKurulus.yok, .aile(2), .parcalar])
+    func ciftSatiriResmiKucultur(pencere: CGSize, kurulus: AksamKurulus) {
         let kart = AksamOkuYerlesimi(boyut: pencere, kartAcik: true).kartYeri.size
-        let caplar = [0, 2, 4].map { aksamKartResmi(kart: kart, kurulusVar: kurulusVar, ciftSatiri: $0) }
+        let caplar = [0, 2, 4].map { aksamKartResmi(kart: kart, kurulus: kurulus, ciftSatiri: $0) }
         #expect(caplar[0] > caplar[1] && caplar[1] >= caplar[2])
         #expect(caplar.allSatisfy { $0 >= 96 && $0 <= kart.width / 2 })
     }
 
     /// Düğme (kartın ayağı) kaydırmadan görünür: bir eş ve zıt çiftiyle parçalı kelimede bile.
-    @Test(arguments: [true, false])
-    func dugmeKartinIcindeKalir(kurulusVar: Bool) {
+    @Test(arguments: [AksamKurulus.yok, .aile(2), .aile(4), .parcalar])
+    func dugmeKartinIcindeKalir(kurulus: AksamKurulus) {
         for pencere in [CGSize(width: 1440, height: 900), CGSize(width: 1728, height: 1117)] {
             let kart = AksamOkuYerlesimi(boyut: pencere, kartAcik: true).kartYeri.size
-            let cap = aksamKartResmi(kart: kart, kurulusVar: kurulusVar, ciftSatiri: 2)
-            #expect(cap + aksamKartYazisi(kart: kart, kurulusVar: kurulusVar, ciftSatiri: 2) <= kart.height)
+            let cap = aksamKartResmi(kart: kart, kurulus: kurulus, ciftSatiri: 2)
+            #expect(cap + aksamKartYazisi(kart: kart, kurulus: kurulus, ciftSatiri: 2) <= kart.height)
         }
+    }
+
+    /// Yalnız ailesi olan kelimede ("bigger", "biggest") parça kutularının yeri boş kalmaz: resim büyür.
+    @Test func ailedeResimBuyur() {
+        let kart = AksamOkuYerlesimi(boyut: CGSize(width: 1440, height: 900), kartAcik: true).kartYeri.size
+        let cap = { aksamKartResmi(kart: kart, kurulus: $0, ciftSatiri: 2) }
+        #expect(cap(.aile(2)) >= 190)
+        #expect(cap(.parcalar) < cap(.aile(4)) && cap(.aile(4)) < cap(.aile(2)) && cap(.aile(2)) <= cap(.yok))
     }
 
     /// En küçük pencerede kart kipseldir ve kayar; orada resim en küçüğüne iner, yazıya yer bırakır.
     @Test func enKucukPencerede() {
         let y = AksamOkuYerlesimi(boyut: CGSize(width: 900, height: 600), kartAcik: true)
         #expect(y.kartKatman)
-        #expect(aksamKartResmi(kart: y.kartYeri.size, kurulusVar: true, ciftSatiri: 2) == 96)
-        #expect(aksamKartResmi(kart: y.kartYeri.size, kurulusVar: true, ciftSatiri: 0) == 120)
+        #expect(aksamKartResmi(kart: y.kartYeri.size, kurulus: .parcalar, ciftSatiri: 2) == 96)
+        #expect(aksamKartResmi(kart: y.kartYeri.size, kurulus: .parcalar, ciftSatiri: 0) == 120)
     }
 
     @Test func satirSayisiAcikGruplardan() {

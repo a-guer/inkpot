@@ -88,13 +88,14 @@ struct AnaGorunum: View {
 
     /// Temanın kabuğu ve seçili bölüm; gecede (Kasaba, Akşam yürüyüşü, Yol) arkada tam pencere sahne.
     private var anaDuzen: some View {
-        let d = DuzenBaglami(durum: durum, pencere: pencere, hareketiAzalt: hareketiAzalt)
+        let d = DuzenBaglami(durum: durum, pencere: pencere, hareketiAzalt: hareketiAzalt, ciftAcik: oturum.yol.acikCift != nil)
         let pay = TemaKabugu<EmptyView>.gecePayi(pencere)
         return TemaKabugu(d: d) {
             icerik(d, pay)
                 // Boş araç çubuğu yalnız trafik ışıklarını konumlar; içerik üstünde kenar bulanıklığı olmaz.
                 .scrollEdgeEffectHidden(true, for: .top)
         }
+        .overlay { if d.bolum == .yol { YolKatmani(d: d) } }
         // Kabuğun dışında: tema değişince yalnız görünüm yenilenir, bölümün işleri sürer.
         .background { BolumSurucusu() }
         .environment(oturum)

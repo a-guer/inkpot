@@ -433,7 +433,8 @@ struct YuruyusCami: ViewModifier {
     func body(content: Content) -> some View {
         let sekil = RoundedRectangle(cornerRadius: YuruyusOlcu.kose, style: .continuous)
         content
-            .camYuzey(sekil, ton: Color.white.opacity(0.68), opak: Tema.AcikKart.kagit)
+            // Sistem camı arkasındaki göğün rengini doyurur: ton, kart kâğıt kalacak kadar yoğundur.
+            .camYuzey(sekil, ton: Color.white.opacity(0.84), opak: Tema.AcikKart.kagit)
             .overlay {
                 sekil.strokeBorder(Color.white.opacity(0.6), lineWidth: 0.5)
                     .allowsHitTesting(false)
@@ -689,7 +690,7 @@ private struct SesDairesi: View {
                     .foregroundStyle(AksamRenkleri.krem)
                     .symbolEffect(.bounce, value: tetik)
                     .frame(width: olcu.sesDugmesi, height: olcu.sesDugmesi)
-                    .background(AksamRenkleri.murekkep, in: Circle())
+                    .background(Tema.AcikKart.murekkep, in: Circle())
                     .shadow(color: Color.black.opacity(0.25), radius: 10, y: 6)
                     .contentShape(Circle())
             }
@@ -758,7 +759,7 @@ struct YuruyusDugmesi: View {
                 }
                 Text(baslik)
                     .font(Tema.Yazi.arayuz(yaziBoyutu, tur == .murekkep ? .semibold : .medium))
-                    .foregroundStyle(tur == .murekkep ? AksamRenkleri.krem : AksamRenkleri.murekkep)
+                    .foregroundStyle(tur == .murekkep ? AksamRenkleri.krem : Tema.AcikKart.murekkep)
                     .lineLimit(1)
                     .fixedSize()
             }
@@ -785,10 +786,10 @@ private struct KapsulBicimi: ButtonStyle {
         var body: some View {
             let basili = configuration.isPressed
             configuration.label
-                .background(tur == .murekkep ? AksamRenkleri.murekkep : Color.white.opacity(0.9), in: Capsule())
+                .background(tur == .murekkep ? Tema.AcikKart.murekkep : Color.white.opacity(0.9), in: Capsule())
                 .overlay {
                     Capsule()
-                        .fill((tur == .murekkep ? Color.white : AksamRenkleri.murekkep)
+                        .fill((tur == .murekkep ? Color.white : Tema.AcikKart.murekkep)
                             .opacity(basili ? 0.1 : (ustunde ? 0.06 : 0)))
                         .allowsHitTesting(false)
                 }

@@ -33,7 +33,7 @@ struct SahneDuzen<Icerik: View>: TemaDuzeni {
                 // Kipsel kartın örtüsü üst sırayı da kaplar.
                 .zIndex(d.kipselKart ? 2 : 0)
             SahneUstSira(d: d)
-                .kabukKapali(d)
+                .kabukKapali(d, bulanik: true)
                 .zIndex(1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

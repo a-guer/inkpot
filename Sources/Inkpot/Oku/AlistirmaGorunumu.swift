@@ -126,10 +126,15 @@ private struct SoruMetni: View {
             .accessibilityLabel(Text(verbatim: p.joined(separator: dolu ? soru.dogru : " boşluk ")))
     }
 
-    /// Boşluk en az 64 pt: kırılmayan rakam boşlukları (her biri yaklaşık yarım punto).
+    /// Boşluk en az 64 pt: kırılmayan rakam boşlukları. Enleri yazıdan yazıya iki kat değişir, kaç tane olacağı ölçülür.
+    private var boslukSayisi: Int {
+        let en = Tema.Yazi.en("\u{2007}", Tema.Yazi.okumaCT(Self.boyut), boyut: Self.boyut)
+        return InkpotCore.boslukSayisi(enAz: 64, birim: Double(en))
+    }
+
     private var bosluk: Text {
         dolu ? Text(verbatim: soru.dogru).font(Tema.Yazi.okuma(Self.boyut, agirlik: 600)).underline(true, color: cizgi)
-            : Text(verbatim: String(repeating: "\u{2007}", count: 7)).underline(true, color: Tema.Renk.murekkep.opacity(0.4))
+            : Text(verbatim: String(repeating: "\u{2007}", count: boslukSayisi)).underline(true, color: Tema.Renk.murekkep.opacity(0.4))
     }
 }
 

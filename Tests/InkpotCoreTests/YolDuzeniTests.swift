@@ -30,6 +30,19 @@ import Testing
         #expect(p.ufuk == 288 && p.on < b.on && p.nokta(6).x > b.nokta(6).x)
     }
 
+    /// Kart lambayı örtüyorsa sahne sağa kayar, şekli değişmez; örtmüyorsa yerinde durur.
+    @Test func kalinanLambaKartinSaginda() throws {
+        let boyut = CGSize(width: 900, height: 666)
+        func bakis(_ kay: Double) -> YolBakisi { YolBakisi(boyut: boyut, sahneEni: 468, ust: 36, alt: 0, sol: 0, kay: kay) }
+        let b = bakis(0), once = try #require(b.lamba(ondekiYol))
+        #expect(yolKaymasi(b, kartSagi: 200, sahneEni: 468) == 0)
+        let kay = yolKaymasi(b, kartSagi: 300, sahneEni: 468), sonra = try #require(bakis(kay).lamba(ondekiYol))
+        #expect(kay > 0 && esit(sonra.x - once.x, kay) && sonra.y == once.y && sonra.r == once.r)
+        #expect(sonra.x - 46 * sonra.k > 300)
+        // Listenin altına girmez.
+        #expect(once.x + yolKaymasi(b, kartSagi: 460, sahneEni: 468) < 468 - 30)
+    }
+
     @Test func lambaIsabeti() {
         let b = YolBakisi(boyut: CGSize(width: 1440, height: 900), sahneEni: 988, ust: 0, alt: 0, sol: 0), yerler = (0..<40).map(Double.init)
         for i in [0, 3, 8] {

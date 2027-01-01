@@ -49,14 +49,14 @@ struct KitapDuzen<Icerik: View>: TemaDuzeni {
             icerik
                 .padding(.top, hikaye ? 40 : 0)
                 .padding(.trailing, hikaye ? 64 : 0)
-                // Fareyle hep görünen sistem çubuğu masada, sekmelerin yanında kara bir şerit olur.
-                .scrollIndicators(hikaye ? .never : .automatic)
+                // Fareyle hep görünen sistem çubuğu masada, sekmelerin arkasından çıkan kara bir şerit olur.
+                .scrollIndicators(d.oku ? .automatic : .never)
                 .frame(width: pencere.width, height: pencere.height)
                 // Kipsel kartın örtüsü sekmelerin de üstüne çıkar.
                 .zIndex(d.kipselKart ? 3 : 1)
             KitapUstSatir(d: d)
                 .kitapYeri(duzen.ustSatir, .leading)
-                .kabukKapali(d)
+                .kabukKapali(d, bulanik: true)
                 .zIndex(2)
             KitapSekmeleri(d: d, duzen: duzen, kitapta: kitapAcik, pencere: pencere)
                 .kabukKapali(d)

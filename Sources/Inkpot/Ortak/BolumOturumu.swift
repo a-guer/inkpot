@@ -29,8 +29,12 @@ final class YolOturumu {
     var cift = CiftSuzgeci() {
         didSet { if cift != oldValue { ciftKayma = 0 } }
     }
-    /// Ayrıntısı açık çift.
+    /// Ayrıntısı açık çift (`YolKatmani`).
     var acikCift: CiftGrubu? = nil
+    /// Çift ayrıntısından istenen metin; `YolGorunumu` açar ve siler.
+    var acilacak: String? = nil
+    /// Bölüm ve kipsel katmanı aynı haritayı okur.
+    @ObservationIgnored let bellek = YolBellegi()
 }
 
 /// Kitaplık'ın oturum boyunca süren durumu. Süzgeç değişince liste baştan başlar.

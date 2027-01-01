@@ -394,6 +394,15 @@ private func icinde(_ r: CGRect, _ p: CGSize) -> Bool {
     r.minX >= -0.01 && r.minY >= -0.01 && r.maxX <= p.width + 0.01 && r.maxY <= p.height + 0.01
 }
 
+    /// Dar pencerede "Resimler için bağlantıyı kur · Ayarlar'ı aç" (290 pt) Dinle'nin kapsülüne 8 kalana dek sığar.
+    @Test func durumSeridiDarPenceredeSigar() {
+        let dar = sahneDuzeni(pencere: CGSize(width: 900, height: 666), karakter: 30)
+        #expect(dar.durumEni(duruyor: true) == 302)
+        #expect(dar.durumEni(duruyor: false) == dar.solEtiket.width)
+        let genis = sahneDuzeni(pencere: CGSize(width: 1440, height: 900), karakter: 30)
+        #expect(genis.solEtiket.minX + genis.durumEni(duruyor: true) <= genis.denetimler.midX - 124)
+    }
+
 @Suite struct SahneDuzeniTests {
     @Test func taslakOlculeri() {
         let d = sahneDuzeni(pencere: CGSize(width: 1440, height: 900), karakter: 57)

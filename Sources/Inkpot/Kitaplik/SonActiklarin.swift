@@ -30,6 +30,8 @@ struct SonActiklarin: View {
             }
             .frame(height: Self.kartBoyu)
         }
+        // Süzgecin parçası gibi durmasın.
+        .padding(.top, 8)
         .padding(.bottom, 12)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: "Son açtıkların"))

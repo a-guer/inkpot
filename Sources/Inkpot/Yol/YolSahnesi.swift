@@ -23,6 +23,10 @@ struct YolSahnesi: View {
         ZStack(alignment: .topLeading) {
             ZeminKati(cerceve: cerceve)
                 .equatable()
+            // Çiftler'de hilal arama kutusuyla kartların arasında kesik kalır: orada doğmaz.
+            AyKati(cerceve: cerceve)
+                .equatable()
+                .opacity(sonuk ? 0 : 1)
             YolKati(harita: harita, hal: hal, cerceve: cerceve, gezinti: gezinti)
             if !sonuk {
                 if let kalan { NefesKati(yer: harita.duzen.yerler[kalan], cerceve: cerceve, kamera: gezinti.kamera) }
@@ -103,6 +107,17 @@ struct YolSahnesi: View {
 }
 
 // MARK: - Çizim katları
+
+private struct AyKati: View, Equatable {
+    let cerceve: YolCercevesi
+
+    nonisolated static func == (a: AyKati, b: AyKati) -> Bool { a.cerceve == b.cerceve }
+
+    var body: some View {
+        Canvas { ctx, _ in YolCizeri.ay(ctx, cerceve) }
+            .allowsHitTesting(false)
+    }
+}
 
 /// Gök, deniz, tepeler ve yolun taşı: yalnız boy değişince çizilir.
 private struct ZeminKati: View, Equatable {
@@ -196,11 +211,14 @@ private struct LevhaKati: View {
             return n.k > 0.012 ? Levha(sira: i, durak: d, uzak: uzak, taban: n, ust: n.y - 0.92 * b.birim * n.k - 10) : nil
         }
         LevhaDuzeni(levhalar: levhalar, enUst: cerceve.ust + 118, sag: cerceve.sahneEni, kart: kart) {
+            // Levha ve direği ayrı yerleşir: direğin boyu levhanın çıktığı yere bağlıdır. Önce bütün direkler: uzaktakinin
+            // direği öndeki levhanın yazısından değil, arkasından geçer.
             ForEach(levhalar) { l in
-                // Levha ve direği ayrı yerleşir: direğin boyu levhanın çıktığı yere bağlıdır.
                 LinearGradient(colors: [Tema.Renk.sabit(0x6B628C), Tema.Renk.sabit(0x2A2446)], startPoint: .top, endPoint: .bottom)
                     .allowsHitTesting(false)
                     .opacity(l.gorunurluk)
+            }
+            ForEach(levhalar) { l in
                 Button { sec(l.sira) } label: {
                     HStack(spacing: 7) {
                         Text(verbatim: l.durak.lvl)
@@ -242,7 +260,7 @@ private struct Levha: Identifiable {
 }
 
 /// Levhaları yakından uzağa yerleştirir: üst üste binen uzaktaki göğe doğru çıkar, kartın altında kalan gizlenir. Alt
-/// görünümler levha başına ikidir: direk, levha.
+/// görünümler önce direkler, sonra aynı sırayla levhalardır.
 private struct LevhaDuzeni: Layout {
     static let boy: CGFloat = 26
     private static let ara: CGFloat = 5
@@ -257,8 +275,8 @@ private struct LevhaDuzeni: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var konan: [CGRect] = []
-        for (i, l) in levhalar.enumerated() where subviews.indices.contains(2 * i + 1) {
-            let direk = subviews[2 * i], levha = subviews[2 * i + 1], en = levha.sizeThatFits(.unspecified).width
+        for (i, l) in levhalar.enumerated() where subviews.count == 2 * levhalar.count {
+            let direk = subviews[i], levha = subviews[levhalar.count + i], en = levha.sizeThatFits(.unspecified).width
             let x = min(max(CGFloat(l.taban.x) - en / 2, 8), sag - en - 12)
             var kutu = CGRect(x: x, y: max(CGFloat(l.ust), enUst) - Self.boy, width: en, height: Self.boy)
             for o in konan where o.insetBy(dx: -Self.ara, dy: -Self.ara).intersects(kutu) { kutu.origin.y = o.minY - Self.boy - Self.ara }
@@ -284,7 +302,7 @@ private struct LevhaBicimi: ButtonStyle {
         var body: some View {
             let sekil = RoundedRectangle(cornerRadius: min(Tema.Kose.dugme, 13), style: .continuous)
             etiket
-                .background(uzerinde ? Tema.Renk.sabit(0x343062, 0.95) : Tema.Renk.sabit(0x181838, 0.82), in: sekil)
+                .background(uzerinde ? Tema.Renk.sabit(0x343062, 0.95) : Tema.Renk.sabit(0x181838, 0.9), in: sekil)
                 .overlay(sekil.strokeBorder(Tema.Renk.sabit(0xFFE7AE, 0.34), lineWidth: 1).allowsHitTesting(false))
                 .contentShape(sekil)
                 .opacity(basili ? 0.8 : 1)

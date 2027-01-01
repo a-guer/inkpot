@@ -40,12 +40,13 @@ private struct AksamYandaKart: View {
         .background { AksamGolgesi(kose: AksamOlcu.panelKosesi) }
     }
 
-    private var kurulusVar: Bool {
-        !k.tuglalar.isEmpty || !k.aile.isEmpty || (k.hal == .iskelet && k.kurulusBeklenir)
+    private var kurulus: AksamKurulus {
+        if !k.tuglalar.isEmpty || (k.hal == .iskelet && k.kurulusBeklenir) { return .parcalar }
+        return k.aile.isEmpty ? .yok : .aile(min(k.aile.count, AksamKartKurulusu.enCokAile))
     }
 
     private func resimCapi(_ alan: CGSize) -> CGFloat {
-        CGFloat(aksamKartResmi(kart: alan, kurulusVar: kurulusVar, ciftSatiri: ciftSatirSayisi(k.ciftler)))
+        CGFloat(aksamKartResmi(kart: alan, kurulus: kurulus, ciftSatiri: ciftSatirSayisi(k.ciftler)))
     }
 
     private func icerik(_ alan: CGSize) -> some View {
@@ -255,6 +256,7 @@ private struct AksamKartYazisi: View {
 
 /// "rain + coat": parçalar cam kutularda, altında aynı parçaları taşıyan kelimeler. Parçasız kelimede boş.
 private struct AksamKartKurulusu: View {
+    static let enCokAile = 4
     let k: KartBaglami
     let dar: Bool
     var aralik: CGFloat = 16
@@ -263,7 +265,7 @@ private struct AksamKartKurulusu: View {
         if !k.tuglalar.isEmpty || !k.aile.isEmpty {
             VStack(spacing: aralik) {
                 if !k.tuglalar.isEmpty { AksamParcalar(k: k, dar: dar) }
-                if !k.aile.isEmpty { AksamAile(aile: Array(k.aile.prefix(4))) }
+                if !k.aile.isEmpty { AksamAile(aile: Array(k.aile.prefix(Self.enCokAile))) }
             }
             .transition(.opacity)
         } else if k.hal == .iskelet && k.kurulusBeklenir {

@@ -30,7 +30,7 @@ struct PulDuzen<Icerik: View>: TemaDuzeni {
             // Gündüz bölüm satırın üstündedir (kipsel kartın örtüsü bütün pencereyi kaplar); gecede bölüm tam pencere
             // olduğundan satır üstte kalmalıdır.
             PulUstSatir(d: d)
-                .kabukKapali(d)
+                .kabukKapali(d, bulanik: true)
                 .zIndex(d.gece ? 2 : 0)
             icerik
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -194,9 +194,47 @@ import InkpotCore
         #expect(baglam(.kasaba).gece && baglam(.kasaba).kasabada)
         #expect(baglam(.yuruyus).gece && baglam(.yuruyus).kasabada)
         #expect(baglam(.yol).satirlar.filter(\.secili).map(\.id) == [.yol])
-        #expect(baglam(.yuruyus).satirlar.filter(\.secili).isEmpty)
+        // Yürüyüş kasabada geçer.
+        #expect(baglam(.yuruyus).satirlar.filter(\.secili).map(\.id) == [.kasaba])
         baglam(.kitaplik).satir(.yol).ac()
         #expect(d.bolum == .yol)
+    }
+
+    /// Kabuk, Oku'nun dar penceredeki kartında ve Yol'un katmanında kapanır; yandaki kartta ve ayrıntı başka bölümdeyken açıktır.
+    @Test @MainActor func kipselKatmandaKabukKapali() throws {
+        let kok = FileManager.default.temporaryDirectory.appendingPathComponent("inkpot-katman-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: kok) }
+        let d = try UygulamaDurumu(kok: kok, ekranModu: true)
+        func baglam(_ b: Bolum, en: CGFloat, cift: Bool = false) -> DuzenBaglami {
+            d.bolum = b
+            return DuzenBaglami(durum: d, pencere: CGSize(width: en, height: 900), hareketiAzalt: true, ciftAcik: cift)
+        }
+        #expect(!baglam(.yol, en: 1440).kipselKatman)
+        #expect(baglam(.yol, en: 1440, cift: true).kipselKatman && !baglam(.yol, en: 1440, cift: true).kipselKart)
+        #expect(!baglam(.kasaba, en: 1440, cift: true).kipselKatman)
+        d.acikKart = KelimeAnahtari(lemma: "big", anlamNo: 1)
+        #expect(baglam(.yol, en: 1440).kipselKatman)
+        #expect(baglam(.oku(UUID()), en: 900).kipselKart && baglam(.oku(UUID()), en: 900).kipselKatman)
+        #expect(!baglam(.oku(UUID()), en: 1440).kipselKatman)
+    }
+
+    /// Yol'da kaldığın lamba hiçbir temada ve pencerede kartının ya da listenin altında kalmaz.
+    @Test(arguments: TemaKimligi.allCases, [CGSize(width: 900, height: 600), CGSize(width: 900, height: 666), CGSize(width: 999, height: 700),
+                                            CGSize(width: 1000, height: 700), CGSize(width: 1440, height: 900), CGSize(width: 1920, height: 1080)])
+    @MainActor func kalinanLambaGorunur(tema: TemaKimligi, pencere: CGSize) throws {
+        let pay = switch tema {
+        case .aksam: AksamDuzen<EmptyView>.gecePayi(pencere)
+        case .pul: PulDuzen<EmptyView>.gecePayi(pencere)
+        case .kitap: KitapDuzen<EmptyView>.gecePayi(pencere)
+        case .afis: AfisDuzen<EmptyView>.gecePayi(pencere)
+        case .sahne: SahneDuzen<EmptyView>.gecePayi(pencere)
+        }
+        // Bölüm kabuğun solundan başlar.
+        let y = YolYerlesimi(CGSize(width: pencere.width - pay.solu, height: pencere.height), pay, tema)
+        let l = try #require(y.cerceve.bakis.lamba(ondekiYol))
+        #expect(l.x - 46 * l.k >= Double(pay.solu + y.kartSolu + y.kartEni))
+        #expect(l.x + 46 * l.k <= y.cerceve.sahneEni)
+        if pencere.width >= 1440 { #expect(y.cerceve.kay == 0) }
     }
 
     /// Rozet bu akşamın kelimeleriyle çiftlerinin toplamıdır.

@@ -125,7 +125,7 @@ final class YolHali {
 final class YolBellegi {
     private struct Anahtar: Equatable {
         let cift, ogrenme, kelime: Int
-        let siklikVar: Bool
+        let siklikVar, hazir: Bool
         let anlayislar: [UUID: MetinAnlayisi]
     }
 
@@ -134,7 +134,7 @@ final class YolBellegi {
 
     func al(_ durum: UygulamaDurumu, _ oturum: YolOturumu) -> (YolHaritasi, YolHali) {
         let anahtar = Anahtar(cift: durum.ciftSurumu, ogrenme: durum.ogrenmeSurumu, kelime: durum.kelimelerSurumu,
-                              siklikVar: durum.siklik != nil, anlayislar: durum.metinAnlayislari)
+                              siklikVar: durum.siklik != nil, hazir: durum.yolDurumu == .hazir, anlayislar: durum.metinAnlayislari)
         let h: YolHaritasi
         if let harita, harita.liste == durum.yolListesi {
             h = harita

@@ -66,15 +66,18 @@ struct DuzenBaglami {
     var kasabada: Bool { gece && bolum != .yol }
     /// Pencere geniş (≥ 1080): kart yanda.
     let genis: Bool
-    /// Okuyucunun üstünde kipsel kart açık: kabuk soluk ve kapalı (`.kabukKapali(d)`).
+    /// Okuyucunun üstünde kipsel kart açık: kabuk soluk, kartın örtüsünün altında.
     let kipselKart: Bool
+    /// Kipsel kart ya da Yol'un kipsel katmanı (`YolKatmani`) açık: kabuk kapalı (`.kabukKapali(d)`).
+    let kipselKatman: Bool
     /// Pencerenin boyu; ilk ölçümden önce sıfır.
     let pencere: CGSize
 
     /// Oku açık.
     var oku: Bool { bolum.okuMu }
 
-    init(durum: UygulamaDurumu, pencere: CGSize, hareketiAzalt: Bool) {
+    /// `ciftAcik`: Yol'da çift ayrıntısı açık.
+    init(durum: UygulamaDurumu, pencere: CGSize, hareketiAzalt: Bool, ciftAcik: Bool = false) {
         self.durum = durum
         self.pencere = pencere
         let bolum = durum.bolum
@@ -82,6 +85,7 @@ struct DuzenBaglami {
         gece = bolum == .kasaba || bolum == .yuruyus || bolum == .yol
         genis = Inkpot.kartKipi(pencereGenisligi: pencere.width) == .yanda
         kipselKart = bolum.okuMu && durum.acikKart != nil && !genis
+        kipselKatman = kipselKart || (bolum == .yol && (ciftAcik || durum.acikKart != nil))
 
         func gec(_ degistir: @escaping () -> Void) -> () -> Void {
             { withAnimation(Tema.Hareket.uygun(hareketiAzalt), degistir) }
@@ -94,7 +98,7 @@ struct DuzenBaglami {
                   ac: gec { durum.okuyaGit() }),
             Satir(id: .yol, ad: "Yol", simge: "lamp.desk", secili: bolum == .yol, erisim: "Yol",
                   ac: gec { durum.bolum = .yol }),
-            Satir(id: .kasaba, ad: "Kasaba", simge: "house", secili: bolum == .kasaba,
+            Satir(id: .kasaba, ad: "Kasaba", simge: "house", secili: bolum == .kasaba || bolum == .yuruyus,
                   rozet: sonuk > 0 ? sonuk : nil,
                   erisim: sonuk > 0 ? "Kasaba, bu akşam \(sonuk) lamba sönük" : "Kasaba",
                   ac: gec { durum.bolum = .kasaba }),
@@ -191,8 +195,11 @@ extension View {
     /// Kaydırma görünümü kabuğun panosunun yuvarlak köşelerinde biter (`panoKosesi`); panosuz kabukta kendi kenarında.
     func panoyaKirp() -> some View { modifier(PanoKirpmasi()) }
 
-    /// Kipsel kart açıkken kabuk soluk ve kapalıdır (dar pencere); yandaki kart kabuğu kapatmaz.
-    func kabukKapali(_ d: DuzenBaglami) -> some View { modifier(KabukKapali(kapali: d.kipselKart)) }
+    /// Kipsel katman açıkken kabuk kapalıdır; yandaki kart kabuğu kapatmaz. Oku'daki kartın arkasında ayrıca soluktur,
+    /// `bulanik` ise sayfa gibi bulanık (pencere kenarına dayanmayan kabukta). Yol'da karartma katmanın örtüsündendir.
+    func kabukKapali(_ d: DuzenBaglami, bulanik: Bool = false) -> some View {
+        modifier(KabukKapali(kapali: d.kipselKatman, soluk: d.kipselKart, bulanik: bulanik))
+    }
 }
 
 private struct PanoKirpmasi: ViewModifier {
@@ -213,12 +220,15 @@ private struct PanoKirpmasi: ViewModifier {
 
 private struct KabukKapali: ViewModifier {
     let kapali: Bool
+    let soluk: Bool
+    let bulanik: Bool
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     func body(content: Content) -> some View {
         content
             .disabled(kapali)
-            .opacity(kapali ? 0.7 : 1)
+            .blur(radius: soluk && bulanik ? 3 : 0)
+            .opacity(soluk ? 0.7 : 1)
             .accessibilityHidden(kapali)
             .animation(Tema.Hareket.uygun(hareketiAzalt), value: kapali)
     }

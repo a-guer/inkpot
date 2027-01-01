@@ -468,7 +468,7 @@ private struct KitapKartAyagi: View {
         VStack(spacing: 6) {
             // Sığarsa tek satır, dar sayfada iki.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
                     KartKasabaSatiri(k: k)
                     if dugmeVar { dugmeler }
                 }

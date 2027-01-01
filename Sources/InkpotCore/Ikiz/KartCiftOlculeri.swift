@@ -16,16 +16,34 @@ public func ciftSatirSayisi(_ gruplar: [KartCiftGrubu]) -> Int {
     gruplar.prefix(KartCiftleri.acikGrup).reduce(0) { $0 + ($1.es.isEmpty ? 0 : 1) + ($1.zit.isEmpty ? 0 : 1) }
 }
 
+/// Akşam'ın kartında kelimenin nasıl kurulduğunu anlatan bölüm.
+public enum AksamKurulus: Equatable, Sendable {
+    case yok
+    /// Yalnız aynı aileden kelimelerin çipleri (sayısı).
+    case aile(Int)
+    /// Parça kutuları; altında ailesi de olabilir.
+    case parcalar
+
+    /// Üstündeki aralıkla tuttuğu boy. İki çip tek sıraya sığar, fazlası ikinci sıraya inebilir.
+    var boy: Double {
+        switch self {
+        case .yok: 0
+        case .aile(let n): n > 2 ? 88 : 48
+        case .parcalar: 130
+        }
+    }
+}
+
 /// Akşam'ın yandaki kartında resmin dışındaki her şeyin (kelime, anlam, parçalar, eş ve zıtlar, ayak) tuttuğu boy.
-/// `kurulusVar`: kelimenin parçaları ya da ailesi var; `ciftSatiri`: `ciftSatirSayisi`.
-public func aksamKartYazisi(kart: CGSize, kurulusVar: Bool, ciftSatiri: Int) -> Double {
-    (kart.height < 700 ? 432 : 462) - (kurulusVar ? 0 : 130) + (ciftSatiri > 0 ? 62 + 38 * Double(ciftSatiri) : 0)
+/// `ciftSatiri`: `ciftSatirSayisi`.
+public func aksamKartYazisi(kart: CGSize, kurulus: AksamKurulus, ciftSatiri: Int) -> Double {
+    (kart.height < 700 ? 302 : 332) + kurulus.boy + (ciftSatiri > 0 ? 62 + 38 * Double(ciftSatiri) : 0)
 }
 
 /// Akşam'ın yandaki kartındaki yuvarlak resmin çapı. Taslak: 516 × 718 kartta 256. Alçak kartta resim, altındakiler
 /// kaydırmadan sığacak kadar küçülür: en az 120, eş ve zıtlar da varsa 96. Dar kartta da küçülür.
-public func aksamKartResmi(kart: CGSize, kurulusVar: Bool, ciftSatiri: Int) -> Double {
-    let yazi = aksamKartYazisi(kart: kart, kurulusVar: kurulusVar, ciftSatiri: ciftSatiri)
+public func aksamKartResmi(kart: CGSize, kurulus: AksamKurulus, ciftSatiri: Int) -> Double {
+    let yazi = aksamKartYazisi(kart: kart, kurulus: kurulus, ciftSatiri: ciftSatiri)
     let sigan = min(256 * kart.height / 718, kart.width * 0.5, kart.height - yazi)
     return max(ciftSatiri > 0 ? 96 : 120, sigan).rounded()
 }

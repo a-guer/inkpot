@@ -322,8 +322,8 @@ extension View {
 /// oradan görünür alanın altına çekilir. Yarım satır göstermeyen biçimlerle (`OkuMetniBicimi.satirSonu`) kullanılır.
 struct OkuDevami: View {
     var body: some View {
-        Image(systemName: "chevron.compact.down")
-            .font(.system(size: 17, weight: .medium))
+        Image(systemName: "chevron.down")
+            .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(Tema.Renk.soluk)
             .frame(height: 12)
             .visualEffect { icerik, yer in

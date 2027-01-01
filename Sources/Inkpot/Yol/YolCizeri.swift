@@ -9,8 +9,14 @@ struct YolCercevesi: Equatable {
     let ust: Double
     let alt: Double
     let sol: Double
+    /// Yolun sağa kayması (`yolKaymasi`).
+    let kay: Double
 
-    var bakis: YolBakisi { YolBakisi(boyut: boyut, sahneEni: sahneEni, ust: ust, alt: alt, sol: sol) }
+    var bakis: YolBakisi { YolBakisi(boyut: boyut, sahneEni: sahneEni, ust: ust, alt: alt, sol: sol, kay: kay) }
+
+    func kaymis(_ kay: Double) -> YolCercevesi {
+        YolCercevesi(boyut: boyut, sahneEni: sahneEni, ust: ust, alt: alt, sol: sol, kay: kay)
+    }
 }
 
 /// Yürüyüşün bir karesi. `kamera`: sahnenin adımı; `guc`: lambanın ışığı (0 sönük, 1 yanık; arası yanarken); `oranlar`:
@@ -131,20 +137,28 @@ enum YolCizeri {
 
     // MARK: Zemin
 
-    /// Gök, ay, tepeler, deniz, kara ve taş yol.
+    /// Hilalin ortası: körfezin üstünde.
+    private static func ayYeri(_ c: YolCercevesi) -> Nokta {
+        let sol = c.sol * 0.8
+        return (sol + (c.sahneEni - sol) * 0.27, c.ust + (c.bakis.ufuk - c.ust) * 0.56)
+    }
+
+    /// Hilal ve ışıltısı.
+    static func ay(_ ctx: GraphicsContext, _ c: YolCercevesi) {
+        let n = ayYeri(c), boy = max(9, min(15, (c.sahneEni - c.sol * 0.8) * 0.0155))
+        isilti(ctx, n.x, n.y, boy * 1.4, sigma: boy * 1.5, YolBoyasi.ay, 0.3)
+        var hilal = ctx
+        hilal.translateBy(x: n.x, y: n.y)
+        hilal.rotate(by: .radians(-0.32))
+        hilal.scaleBy(x: boy, y: boy)
+        hilal.fill(hilalYolu, with: .color(boya(YolBoyasi.ay)))
+    }
+
+    /// Gök, tepeler, deniz, kara ve taş yol.
     static func zemin(_ ctx: GraphicsContext, _ c: YolCercevesi) {
         let b = c.bakis, w = Double(c.boyut.width), h = Double(c.boyut.height), ufuk = b.ufuk, s = c.sahneEni
-        let gokBoyu = max(ufuk, 1), burun = b.yatay(0), sol = c.sol * 0.8, en = s - sol
+        let gokBoyu = max(ufuk, 1), burun = b.yatay(0)
         gok(ctx, w: w, ufuk: ufuk)
-
-        // Hilal, körfezin üstünde.
-        let ay: Nokta = (sol + en * 0.27, c.ust + (ufuk - c.ust) * 0.56), ayBoyu = max(9, min(15, en * 0.0155))
-        isilti(ctx, ay.x, ay.y, ayBoyu * 1.4, sigma: ayBoyu * 1.5, YolBoyasi.ay, 0.3)
-        var hilal = ctx
-        hilal.translateBy(x: ay.x, y: ay.y)
-        hilal.rotate(by: .radians(-0.32))
-        hilal.scaleBy(x: ayBoyu, y: ayBoyu)
-        hilal.fill(hilalYolu, with: .color(boya(YolBoyasi.ay)))
 
         // Batan ışık: fenerin burnunun ardında.
         var batis = ctx
@@ -164,7 +178,7 @@ enum YolCizeri {
         }
         ctx.fill(pencereler, with: .color(boya(YolBoyasi.yanik, 0.75)))
 
-        deniz(ctx, w: w, h: h, ufuk: ufuk, ay: ay.x)
+        deniz(ctx, w: w, h: h, ufuk: ufuk, ay: ayYeri(c).x)
 
         // Kara: yolun sağında ufka uzanan yamaç.
         let sag = kenar(b, 1)

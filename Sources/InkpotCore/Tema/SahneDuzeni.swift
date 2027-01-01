@@ -129,6 +129,12 @@ public struct SahneDuzeni: Equatable, Sendable {
     public let yazi: SahneYazisi
     /// Cümle, yer açıldıktan sonra da `cumle`'ye sığmıyor (tahminde punto 26'dır, ölçümde daha büyük olabilir).
     public let kayar: Bool
+
+    /// `solEtiket`'in üstündeki durum şeridinin eni. Dinle dururken kapsülü 232'dir, yerinden (280) dar: dar pencerede şerit
+    /// ona 8 kalana dek uzar.
+    public func durumEni(duruyor: Bool) -> CGFloat {
+        duruyor ? max(solEtiket.width, denetimler.midX - 116 - 8 - solEtiket.minX) : solEtiket.width
+    }
 }
 
 /// Oku sahnesini yerleştirir. `karakter` şimdiki cümlenin uzunluğu (`metin.count`). `olculenYukseklik` verilirse

@@ -232,6 +232,7 @@ struct SahneOku: TemaOkuDuzeni {
         // sayfanındır. "Bütün sayfa"da kart açık kalır, sahne onun cümlesini izler.
         let hedef = baskaSayfa ? (butunSayfa ? o.seciliParca?.id : nil) : o.okunan ?? o.seciliParca?.id ?? birakilan
         if let hedef { yeni.belirteceGit(hedef) }
+        if let sira = Baslatma.simdiki.sahneSirasi(yeni.cumleler.count) { yeni.sirayaGit(sira) }
         konum = yeni
         panelKonumu = nil
         if baskaSayfa { sonda = false }

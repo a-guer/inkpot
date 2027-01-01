@@ -141,10 +141,12 @@ private struct PulSayfasi: View {
                               satirSonu: 14)
     }
 
-    /// Kayan metin başlığın altında sert kesilmesin; baştayken görünmez.
+    /// Kayan metin başlığın altında sert kesilmesin; baştayken görünmez. Başlığa değen ilk 9 pt düz kâğıttır: yarım harf
+    /// başlığa yapışmaz.
     private var ustSolma: some View {
-        LinearGradient(colors: [Tema.Renk.sayfa, Tema.Renk.sayfa.opacity(0)], startPoint: .top, endPoint: .bottom)
-            .frame(height: 18)
+        LinearGradient(stops: [.init(color: Tema.Renk.sayfa, location: 0), .init(color: Tema.Renk.sayfa, location: 0.3),
+                               .init(color: Tema.Renk.sayfa.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+            .frame(height: 30)
             .opacity(kaydi ? 1 : 0)
             .animation(Tema.Hareket.solma, value: kaydi)
             .allowsHitTesting(false)
@@ -159,8 +161,8 @@ private struct PulSayfasi: View {
             OkuSeridi(o: o)
         }
         .frame(height: 28)
-        .padding(.horizontal, max(olcu.yan - 10, 0))
-        .padding(.top, 4)
+        .padding(.horizontal, olcu.yan)
+        .padding(.top, 2)
     }
 }
 
@@ -168,7 +170,7 @@ extension MetninSonuBicimi {
     /// Araya kâğıdın kenarındaki dikiş girer, kutu krem kâğıttır.
     static var pul: MetninSonuBicimi {
         var b = MetninSonuBicimi()
-        b.ayrac = .dikis(PulRenk.dikis)
+        b.ayrac = .dikis(PulRenk.kagitDikisi)
         b.aralik = 22
         b.altPay = 14
         b.kose = 12

@@ -104,8 +104,8 @@ private struct KitapDevami: View {
 
     var body: some View {
         let devam: Bool = gorus.sonSatir != nil
-        Image(systemName: "chevron.compact.down")
-            .font(.system(size: 20, weight: .medium))
+        Image(systemName: "chevron.down")
+            .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(Tema.Renk.soluk)
             .opacity(devam ? 0.8 : 0)
             .animation(Tema.Hareket.solma, value: devam)
@@ -145,7 +145,8 @@ private struct KitapSayfaIcerigi: View {
     private var bicim: OkuMetniBicimi {
         let yazi: CGFloat = duzen.okumaYazisi
         let halka: HalkaRengi = o.seciliParca.map { SozcukGorunumu.halka($0) } ?? .notr
-        let secili = OkuMetniBicimi.Secili(zemin: KitapRenk.sozcukZemini(halka), kose: 0, pay: 1, altCizgi: true)
+        // Kutu sözcüğün eş ve zıt izini (iki yana 2 pt taşar) örter.
+        let secili = OkuMetniBicimi.Secili(zemin: KitapRenk.sozcukZemini(halka), kose: 0, pay: 3, altCizgi: true)
         return OkuMetniBicimi(katsayi: yazi / OkumaOlculeri.varsayilan, satirKati: 44.0 / 25.0,
                               paragrafKati: 26.0 / 25.0, enGenis: duzen.metinSutunu, resim: .yok, altCizgi: 2.5,
                               secili: secili, butunKonumlar: true)
@@ -314,16 +315,25 @@ private struct KitapAyak: View {
 
     private var orta: some View {
         HStack(spacing: 2) {
-            // Önceki sayfa ilk sayfada yoktur; yeri durur, yazı ortada kalır.
-            OkuOncekiDugmesi(o: o, etiket: nil)
-                .buttonStyle(KitapSimgeBicimi(boyut: 32, simge: 13))
-                .frame(width: 32, height: 44)
-            if o.seviyeBilinmiyor { seviyesiz } else { yerVeOran }
-            OkuSonrakiDugmesi(o: o, etiket: nil, sonEtiket: false)
-                .buttonStyle(KitapSimgeBicimi(boyut: 32, simge: 13))
-                .frame(width: 32, height: 44)
+            if donusAdi {
+                yerVeOran
+                OkuSonrakiDugmesi(o: o)
+                    .buttonStyle(KitapDugmesi(yazi: 16, yatayPay: 10))
+            } else {
+                // Önceki sayfa ilk sayfada yoktur; yeri durur, yazı ortada kalır.
+                OkuOncekiDugmesi(o: o, etiket: nil)
+                    .buttonStyle(KitapSimgeBicimi(boyut: 32, simge: 13))
+                    .frame(width: 32, height: 44)
+                if o.seviyeBilinmiyor { seviyesiz } else { yerVeOran }
+                OkuSonrakiDugmesi(o: o, etiket: nil, sonEtiket: false)
+                    .buttonStyle(KitapSimgeBicimi(boyut: 32, simge: 13))
+                    .frame(width: 32, height: 44)
+            }
         }
     }
+
+    /// Tek sayfalı metinde çevrilecek sayfa yoktur: kalan yere dönüşün adı yazılır ("Yola dön").
+    private var donusAdi: Bool { o.toplam == 1 && o.sonSayfa && !dar && !o.seviyeBilinmiyor }
 
     private var yerVeOran: some View {
         VStack(spacing: 0) {
@@ -372,10 +382,11 @@ private struct KitapAyak: View {
         .minimumScaleFactor(0.85)
     }
 
-    /// "%85 anlıyorsun · 1 / 2"; tek sayfalı metinde yalnız sayfa numarası, yüzde bilinmiyorken yalnız konum.
+    /// "%85 anlıyorsun · 1 / 2"; tek sayfalı metinde yalnız yüzde, yüzde bilinmiyorken yalnız konum.
     private var konum: String {
         let sayfa: String = o.toplam > 1 ? "\(o.sayfa + 1) / \(o.toplam)" : "\(o.sayfa + 1)"
         guard let y = o.yuzde else { return sayfa }
+        if o.toplam == 1 { return "%\(y) anlıyorsun" }
         return "%\(y) anlıyorsun · \(sayfa)"
     }
 

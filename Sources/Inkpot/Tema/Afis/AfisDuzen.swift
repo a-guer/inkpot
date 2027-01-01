@@ -22,7 +22,8 @@ struct AfisDuzen<Icerik: View>: TemaDuzeni {
             }
             .frame(width: AfisOlcu.ray)
             .kabukKapali(d)
-            // Kipsel kartın örtüsü içerikten taşıp rayı da kaplar: içerik üstte.
+            // Gündüz içerik üstte: kipsel kartın örtüsü taşıp rayı da kaplar. Gecede ray üstte: Yol'un sahnesi altına uzanır.
+            .zIndex(d.gece ? 2 : 0)
             icerik
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .zIndex(1)

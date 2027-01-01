@@ -41,10 +41,16 @@ extension Tema {
 
         /// Başlıklar ve kelimenin kendisi. `agirlik` ortak ekranların dilidir (500–650); her tema onu kendi yazısının
         /// karakterine çevirir (Garamond inceltir, Archivo hep geniş ve 850). Tam denetim gereken tema `Tema.yazi`'yi
-        /// çağırır.
-        static func baslik(_ boyut: CGFloat, agirlik: CGFloat = 650, italik: Bool = false,
+        /// çağırır. `dar`: iki sözcüğün yan yana durduğu dar yer (kapak, çift penceresi); Archivo orada normal enindedir.
+        static func baslik(_ boyut: CGFloat, agirlik: CGFloat = 650, italik: Bool = false, dar: Bool = false,
                            tema: TemaKimligi? = nil) -> Font {
-            let ct: CTFont? = switch tema ?? secili {
+            baslikCT(boyut, agirlik: agirlik, italik: italik, dar: dar, tema: tema).map { Font($0) }
+                ?? .system(size: boyut, weight: .semibold, design: .serif)
+        }
+
+        static func baslikCT(_ boyut: CGFloat, agirlik: CGFloat = 650, italik: Bool = false, dar: Bool = false,
+                             tema: TemaKimligi? = nil) -> CTFont? {
+            switch tema ?? secili {
             case .aksam:
                 Tema.degiskenCT(.literata, boyut: boyut, eksenler: [.wght: agirlik, .opsz: sikistir(boyut, 7, 72)],
                                 egik: italik)
@@ -56,11 +62,17 @@ extension Tema {
                 Tema.degiskenCT(italik ? .garamondItalik : .garamond, boyut: boyut,
                                 eksenler: [.wght: sikistir(agirlik - 130, 400, 520)])
             case .afis:
-                Tema.degiskenCT(.archivo, boyut: boyut, eksenler: [.wght: 850, .wdth: 125], egik: italik)
+                Tema.degiskenCT(.archivo, boyut: boyut, eksenler: [.wght: 850, .wdth: dar ? 100 : 125], egik: italik)
             case .sahne:
                 Tema.degiskenCT(.onest, boyut: boyut, eksenler: [.wght: agirlik], egik: italik)
             }
-            return ct.map { Font($0) } ?? .system(size: boyut, weight: .semibold, design: .serif)
+        }
+
+        /// Tek satırın eni, pt. Yazıda olmayan karakter, yerine geçen yazıyla ölçülür. Yazı yoksa harf başına 0,6 em.
+        static func en(_ metin: String, _ ct: CTFont?, boyut: CGFloat) -> CGFloat {
+            guard let ct else { return CGFloat(metin.count) * 0.6 * boyut }
+            let dizgi = NSAttributedString(string: metin, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): ct])
+            return CGFloat(CTLineGetTypographicBounds(CTLineCreateWithAttributedString(dizgi as CFAttributedString), nil, nil, nil))
         }
 
         /// Arayüz metni: düğme, etiket, not. `.system(size:weight:)` ile aynı biçimde çağrılır. SF Symbols, yerel ayar

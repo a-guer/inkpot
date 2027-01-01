@@ -13,7 +13,6 @@ struct YolGorunumu: View {
     @Environment(UygulamaDurumu.self) private var durum
     @Environment(BolumOturumu.self) private var oturum
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
-    @State private var bellek = YolBellegi()
     @State private var gezinti = YolGezintisi()
     /// Açılmakta olan metin.
     @State private var acilan: String? = nil
@@ -33,7 +32,7 @@ struct YolGorunumu: View {
     private var okunamadi: Bool { durum.yolDurumu == .hata || (durum.yolDurumu == .hazir && durum.yolListesi.isEmpty) }
 
     var body: some View {
-        let (harita, hal) = bellek.al(durum, oturum.yol)
+        let (harita, hal) = oturum.yol.bellek.al(durum, oturum.yol)
         GeometryReader { g in
             if g.size.width > 0, g.size.height > 0 { sayfa(harita, hal, YolYerlesimi(g.size, pay, TemaDeposu.ortak.secili)) }
         }
@@ -86,19 +85,18 @@ struct YolGorunumu: View {
         .frame(width: y.boyut.width, height: y.boyut.height, alignment: .topLeading)
         .coordinateSpace(.named(Self.alan))
         .accessibilityHidden(yol.acikCift != nil || durum.acikKart != nil)
-        .overlay {
-            ZStack {
-                if let g = yol.acikCift {
-                    CiftAyrintisi(g: g, harita: harita, hal: hal, kapat: { ayrintiyiKapat(g) }, ac: ac)
-                        .transition(.opacity)
-                }
-            }
-        }
-        .modifier(YolKelimeKarti(boy: y.boyut.height))
         .animation(Tema.Hareket.solma, value: yol.sekme)
         .animation(Tema.Hareket.solma, value: hazir)
-        .animation(Tema.Hareket.uygun(hareketiAzalt), value: yol.acikCift)
         .animation(Tema.Hareket.solma, value: not)
+        // Odak ayrıntıyı açan karta döner.
+        .onChange(of: yol.acikCift) { eski, yeni in
+            if yeni == nil, let eski { Task { ciftOdagi = eski.k } }
+        }
+        .onChange(of: yol.acilacak) { _, id in
+            guard let id else { return }
+            yol.acilacak = nil
+            ac(id)
+        }
         .onChange(of: yol.sekme) {
             gezinti.dur()
             gezinti.ipucu = nil
@@ -110,7 +108,7 @@ struct YolGorunumu: View {
         kart()
             .frame(width: y.kartEni)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.alan)) } action: { kartYeri = $0 }
-            .padding(.leading, y.dar ? 16 : 28)
+            .padding(.leading, y.kartSolu)
             .padding(.bottom, y.altPay)
             .frame(width: y.boyut.width, height: y.boyut.height, alignment: .bottomLeading)
             .transition(.opacity)
@@ -184,14 +182,6 @@ struct YolGorunumu: View {
         if let kalan = hal.kalan, oturum.yol.sekme == .metinler { gezinti.git(kalan, hemen: hareketiAzalt) }
         gezinti.yanis = nil
     }
-
-    // MARK: Çift ayrıntısı
-
-    /// Odak ayrıntıyı açan karta döner.
-    private func ayrintiyiKapat(_ g: CiftGrubu) {
-        oturum.yol.acikCift = nil
-        Task { ciftOdagi = g.k }
-    }
 }
 
 private struct Okunanlar: Equatable {
@@ -211,6 +201,7 @@ struct YolYerlesimi {
     let panelEni: CGFloat
     let panelSagi: CGFloat
     let panelAlti: CGFloat
+    let kartSolu: CGFloat
     let kartEni: CGFloat
     let kartOlcusu: KaldiginYerOlcusu
     let ciftlerUstu: CGFloat
@@ -234,8 +225,37 @@ struct YolYerlesimi {
         kartOlcusu = KaldiginYerOlcusu(dar: dar, alcak: boy - ust - pay.alt < 600)
         ciftlerUstu = ust + (tema == .aksam ? 68 : 58)
         ciftlerEni = kitap ? en - 64 : en
-        cerceve = YolCercevesi(boyut: CGSize(width: en + pay.solu, height: boy), sahneEni: en + pay.solu - panelEni - panelSagi,
-                               ust: max(0, ust - 20), alt: pay.alt, sol: pay.solu)
+        kartSolu = dar ? 16 : 28
+        let c = YolCercevesi(boyut: CGSize(width: en + pay.solu, height: boy), sahneEni: en + pay.solu - panelEni - panelSagi,
+                             ust: max(0, ust - 20), alt: pay.alt, sol: pay.solu, kay: 0)
+        cerceve = c.kaymis(yolKaymasi(c.bakis, kartSagi: pay.solu + kartSolu + kartEni, sahneEni: c.sahneEni))
+    }
+}
+
+/// Yol'un kipsel katmanı: çift ayrıntısı, üstünde ondan açılan kelime kartı. Bölümün içinde duramaz: kabuk gecede bölümün
+/// üstündedir. Kabuğun dışında, pencerenin en üstündedir (`AnaGorunum`); örtüsü gezinmeyi de karartır.
+struct YolKatmani: View {
+    let d: DuzenBaglami
+    @Environment(UygulamaDurumu.self) private var durum
+    @Environment(BolumOturumu.self) private var oturum
+    @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
+
+    var body: some View {
+        let yol = oturum.yol
+        ZStack {
+            if let g = yol.acikCift {
+                let (harita, hal) = yol.bellek.al(durum, yol)
+                CiftAyrintisi(g: g, harita: harita, hal: hal, kapat: { yol.acikCift = nil }, ac: { yol.acilacak = $0 })
+                    .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .modifier(YolKelimeKarti(boy: d.pencere.height))
+        // Kabuğun kendi bölümüne verdiği ölçüler: kelime kartı temanındır.
+        .environment(\.kitapDuzeni, KitapDuzeni(pencere: d.pencere, sekmeSayisi: d.satirlar.count,
+                                                seciliSekme: d.satirlar.firstIndex { $0.secili }))
+        .environment(\.sahneZemini, SahneZeminBilgisi(pencere: d.pencere))
+        .animation(Tema.Hareket.uygun(hareketiAzalt), value: yol.acikCift)
     }
 }
 

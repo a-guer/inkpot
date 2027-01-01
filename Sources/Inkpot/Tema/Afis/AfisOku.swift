@@ -79,6 +79,9 @@ private struct AfisMetinSutunu: View {
     var body: some View {
         let ust: CGFloat = 72
         let alt = yerel(y.altCubuk)
+        let boy = max(alt.minY - 16 - ust, 0)
+        // Şerit metnin ve "devamı var" okunun üstüne binmez: görünürken sayfa ondan önce biter.
+        let seritPayi: CGFloat = o.model.serit == nil ? 0 : 34
         ZStack(alignment: .topLeading) {
             Tema.Renk.sayfa
                 .okuBosTiklama(o)
@@ -87,13 +90,11 @@ private struct AfisMetinSutunu: View {
                 AfisSayfa(o: o, en: y.sutun.width)
                     .overlay(alignment: .bottom) { OkuDevami() }
             }
-            .overlay(alignment: .bottom) {
-                OkuSeridi(o: o)
-                    .background(Tema.Renk.sayfa)
-                    .padding(.bottom, 6)
-            }
-            .frame(width: y.metin.width, height: max(alt.minY - 16 - ust, 0))
+            .frame(width: y.metin.width, height: max(boy - seritPayi, 0))
             .offset(y: ust)
+            OkuSeridi(o: o)
+                .frame(width: y.metin.width, height: 28)
+                .offset(y: ust + boy - 28)
             AfisUstDugmeler(o: o)
                 .afisYeri(yerel(y.ustDugmeler), .trailing)
             AfisAltCubuk(o: o)

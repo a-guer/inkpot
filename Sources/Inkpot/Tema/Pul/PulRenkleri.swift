@@ -9,8 +9,10 @@ enum PulRenk {
     static var murekkep: Color { Tema.Renk.sabit(0x1F2B27) }
     /// Pulun beyaz kenarı.
     static var pul: Color { Tema.Renk.ikili(0xFFFEFA, 0xE6E2D5) }
-    /// Kenardaki ince dikişin rengi.
+    /// Pulun kenarındaki ince dikişin rengi; pul koyu görünümde de açıktır.
     static var dikis: Color { Tema.Renk.sabit(0x1E4A40, 0.28) }
+    /// Kartın ve sayfanın kâğıdındaki dikiş: kâğıt koyulaşınca krem.
+    static var kagitDikisi: Color { Tema.Renk.ikili(0x1E4A40, 0xEDE9DC, acikAlfa: 0.28, koyuAlfa: 0.24) }
     /// Dikişin yeşil duvardaki tonu: taslakta zemin deliklerden görünür.
     static var duvarDikisi: Color { Tema.Renk.sabit(0x1E4A40, 0.72) }
     /// Koyu görünümde sayfanın ve kartların kenarı: zeminden az ayrılan kâğıt. Açık görünümde görünmez.

@@ -118,10 +118,11 @@ public struct YolBakisi: Equatable, Sendable {
     private let x0: Double
     private let en: Double
 
-    public init(boyut: CGSize, sahneEni: Double, ust: Double, alt: Double, sol: Double) {
+    /// `kay`: sahne bu kadar sağa kayar, boyu değişmez.
+    public init(boyut: CGSize, sahneEni: Double, ust: Double, alt: Double, sol: Double, kay: Double = 0) {
         let h = Double(boyut.height)
-        x0 = sol * 0.8
-        en = sahneEni - x0
+        x0 = sol * 0.8 + kay
+        en = sahneEni - sol * 0.8
         ufuk = (ust + (h - ust - alt) * 0.3).rounded()
         on = h - alt - max(46, (h - alt) * 0.085)
         derin = on - ufuk
@@ -164,6 +165,14 @@ public struct YolBakisi: Equatable, Sendable {
         }
         return bulunan
     }
+}
+
+/// Kaldığın lamba "Kaldığın yer" kartının arkasında kalmasın diye sahnenin sağa kayması (`YolBakisi.kay`). `kartSagi`: kartın
+/// sağ kenarı, `b`: kaymamış bakış. Geniş pencerede 0.
+public func yolKaymasi(_ b: YolBakisi, kartSagi: Double, sahneEni: Double) -> Double {
+    guard let l = b.lamba(ondekiYol) else { return 0 }
+    let halka = 46 * l.k + 8
+    return max(0, min(kartSagi + halka, sahneEni - halka) - l.x).rounded(.up)
 }
 
 // MARK: Arama

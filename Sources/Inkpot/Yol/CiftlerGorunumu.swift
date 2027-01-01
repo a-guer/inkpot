@@ -341,7 +341,7 @@ struct CiftPencereleri: View {
             : [Tema.Renk.sabit(0x78CFBA), Tema.Renk.sabit(0xAEE9DA), Tema.Renk.sabit(0xD2F5EC)]
         return VStack(spacing: 0) {
             Text(verbatim: ilk)
-                .font(Tema.Yazi.baslik(boyut(ilk)))
+                .font(Tema.Yazi.baslik(boyut(ilk), dar: true))
                 .environment(\.locale, ingilizceYerel)
                 .minimumScaleFactor(0.7)
                 .lineLimit(iri ? nil : 2)

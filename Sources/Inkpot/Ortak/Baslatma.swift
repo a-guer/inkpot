@@ -360,6 +360,16 @@ struct Baslatma: Equatable, Sendable {
     /// Ekran modunda okuyucu metnin sonuna kaydırılmış açılır (Sahne'de metnin sonundaki durakta).
     var okuSonu: Bool { ekranModu && ekran == .okuSon }
 
+    /// Ekran modunda Sahne'nin açılacağı cümle: eş ve zıt izleri için çift geçen ikinci cümle, metnin sonunda sonuncusu.
+    func sahneSirasi(_ sayi: Int) -> Int? {
+        guard ekranModu, sayi > 1 else { return nil }
+        return switch ekran {
+        case .okuIsaret: 1
+        case .okuSon: sayi - 1
+        default: nil
+        }
+    }
+
     /// Ekran modunda Oku'nun sabitlenen çözüm durumu.
     var okuZorlamasi: OkuZorlamasi? {
         guard ekranModu else { return nil }

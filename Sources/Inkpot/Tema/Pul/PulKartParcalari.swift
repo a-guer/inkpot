@@ -218,7 +218,7 @@ struct PulCiftler: View {
                 .padding(.top, orta ? 13 : 16)
                 .overlay(alignment: .top) {
                     PulCiftDikisi()
-                        .stroke(PulRenk.dikis, style: StrokeStyle(lineWidth: 1.5, dash: [6, 6]))
+                        .stroke(PulRenk.kagitDikisi, style: StrokeStyle(lineWidth: 1.5, dash: [6, 6]))
                         .frame(height: 1.5)
                         .accessibilityHidden(true)
                 }

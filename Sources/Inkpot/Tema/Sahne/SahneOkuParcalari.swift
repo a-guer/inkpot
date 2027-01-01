@@ -285,7 +285,7 @@ struct SahneAltSira: View {
         let durumY = max(s.d.solEtiket.minY - 34, butunSayfa || sonda ? s.sayfaPaneli.maxY + 6 : 0)
         return ZStack(alignment: .topLeading) {
             durumSatiri
-                .sahneYeri(CGRect(x: s.d.solEtiket.minX, y: durumY, width: s.d.solEtiket.width, height: 28), .leading)
+                .sahneYeri(CGRect(x: s.d.solEtiket.minX, y: durumY, width: s.d.durumEni(duruyor: o.dinleme == .durgun), height: 28), .leading)
             SahneYerEtiketi(o: o, en: s.d.solEtiket.width)
                 .sahneYeri(s.d.solEtiket, .leading)
             SahneDenetimleri(o: o, geriVar: geriVar, ileriVar: ileriVar, butunSayfa: butunSayfa,
@@ -302,7 +302,8 @@ struct SahneAltSira: View {
     /// Çözüm ve kolaylaştırma şeridi, kolay metin çipi; söylenecek bir şey yokken boş.
     private var durumSatiri: some View {
         HStack(spacing: 8) {
-            OkuKolayCipi(o: o)
+            // Boş çip de aralık bırakır: şerit altındaki adla hizalı kalsın.
+            if o.kolayGosteriliyor { OkuKolayCipi(o: o) }
             OkuSeridi(o: o)
         }
         .kartBulaniklastir()
@@ -529,6 +530,8 @@ struct SahneSonu: View {
     let o: OkuBaglami
     /// Son cümleye döner.
     let geri: () -> Void
+    /// Panelin altında görünmeyen kısım var: alt kenar solar.
+    @State private var asagidaVar = false
 
     /// Panelin kendisi metnin sonudur: ayıran çizgi gereksiz.
     private static var bicim: MetninSonuBicimi {
@@ -579,6 +582,16 @@ struct SahneSonu: View {
         }
         .scrollIndicators(.never)
         .scrollBounceBehavior(.basedOnSize)
+        .onScrollGeometryChange(for: Bool.self) { $0.visibleRect.maxY < $0.contentSize.height - 2 } action: { _, yeni in
+            withAnimation(Tema.Hareket.solma) { asagidaVar = yeni }
+        }
+        .mask {
+            VStack(spacing: 0) {
+                Rectangle()
+                LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: asagidaVar ? 48 : 0)
+            }
+        }
         .frame(maxWidth: 760)
         .clipShape(sekil)
         .sahneCam(sekil, .panel)

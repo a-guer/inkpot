@@ -19,7 +19,7 @@ struct CiftAyrintisi: View {
 
     var body: some View {
         ZStack {
-            // Örtü kabuğu da kaplar.
+            // Örtü kabuğu da kaplar (`YolKatmani`).
             Color.black.opacity(0.42)
                 .padding(-3000)
                 .contentShape(Rectangle().inset(by: -3000))

@@ -40,7 +40,7 @@ struct AksamDuzen<Icerik: View>: TemaDuzeni {
                 .zIndex(1)
             // Kipsel kartın örtüsü gezinmenin de üstünü kaplar.
             AksamGezinmesi(d: d)
-                .kabukKapali(d)
+                .kabukKapali(d, bulanik: true)
                 .zIndex(d.kipselKart ? 0 : 2)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -334,6 +334,8 @@ private struct AksamNotCipi<Kutu: View>: View {
             .frame(minWidth: 30)
             .frame(height: 30)
             .background(Color.white.opacity(uzerinde || acik ? 0.16 : 0.07), in: Capsule())
+            // Arkasındaki yıldız yazının içinden parlamasın.
+            .background(AksamTon.gece.opacity(0.6), in: Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
