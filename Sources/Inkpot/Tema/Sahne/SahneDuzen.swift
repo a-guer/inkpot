@@ -98,7 +98,7 @@ private struct SahneUstSira: View {
                 HStack(spacing: 8) {
                     simge(not)
                         .foregroundStyle(not.uyari ? Tema.Renk.het : SahneRenk.vurgu)
-                    Text(not.metin).monospacedDigit()
+                    Text(not.metin)
                 }
             }
             .buttonStyle(SahneDugmesi(tur: .cam, yukseklik: 44, yatayPay: 16, yazi: 13))

@@ -36,6 +36,8 @@ struct MetninSonuBicimi {
     var baslikAraligi: CGFloat = 0
     var onay: Color = Tema.Renk.sayilabilir
     var alistirma = AlistirmaBicimi()
+    /// `OkuMetniBicimi.satirSonu`: altta yarım başlık, soru ya da kutu görünmez. Alttaki solması 0 olan kaydırmada verilir.
+    var satirSonu: CGFloat? = nil
 
     fileprivate func punto(_ p: CGFloat, _ agirlik: Font.Weight = .regular) -> Font {
         Tema.Yazi.arayuz((p * yaziKati * 2).rounded() / 2, agirlik)
@@ -71,6 +73,7 @@ struct MetninSonu: View {
                 .id(o.metin.id)
             }
         }
+        .sonuSatirPayi(bicim.satirSonu)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { ziyaret.sonDegisti($0) }
     }
 }
@@ -247,6 +250,7 @@ private struct OkudumKutusu: View {
         }
         .frame(minHeight: 40)
         .sonuKutusu(b, dolgu: b.kutu, yan: 16, dikey: 10, cizgili: cizgili)
+        .sonuParcasi()
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: okundu)
         .animation(Tema.Hareket.solma, value: hal)
         .onChange(of: okundu) { _, yeni in
@@ -295,7 +299,6 @@ private struct MetninCiftleri: View {
                         .foregroundStyle(Tema.Renk.murekkep)
                     Text(verbatim: "\(ciftli ? kayit.g.count : kayit.v.count)")
                         .font(b.punto(12.5))
-                        .monospacedDigit()
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.down")
                         .font(.system(size: 12, weight: .semibold))
@@ -309,13 +312,15 @@ private struct MetninCiftleri: View {
             if acik {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 250), spacing: 24, alignment: .topLeading)],
                           alignment: .leading, spacing: 16) {
-                    ForEach(Array(kayit.g.enumerated()), id: \.offset) { _, g in Grup(g: g, b: b) }
-                    ForEach(Array(kayit.v.enumerated()), id: \.offset) { _, v in Not(v: v, b: b) }
+                    ForEach(Array(kayit.g.enumerated()), id: \.offset) { _, g in Grup(g: g, b: b).sonuParcasi() }
+                    ForEach(Array(kayit.v.enumerated()), id: \.offset) { _, v in Not(v: v, b: b).sonuParcasi() }
                 }
                 .transition(.opacity)
             }
         }
         .sonuKutusu(b, kenar: Tema.Renk.murekkep.opacity(0.14))
+        // Açık kutu sayfadan uzun olabilir: başlığı görününce belirir, içindekiler tek tek.
+        .sonuParcasi(ilk: 48)
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: acik)
     }
 
@@ -423,6 +428,7 @@ private struct SiradakiDugmesi: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(SonuBasmaBicimi())
+        .sonuParcasi()
         .onHover { uzerinde = $0 }
         .pointerStyle(.link)
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: uzerinde)
@@ -451,6 +457,7 @@ private struct KaynakSatiri: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(verbatim: kunye.metin)
                 .textSelection(.enabled)
+                .sonuParcasi()
             HStack(spacing: 16) {
                 if let adres = kunye.adres {
                     Button { adresiAc(adres) } label: { etiket("Kaynağı aç", CizgiSimge(.disari, 12)) }
@@ -465,8 +472,10 @@ private struct KaynakSatiri: View {
                 }
             }
             .buttonStyle(KaynakBaglantiBicimi(yazi: b.punto(12.5, .semibold)))
+            .sonuParcasi()
             if uyari {
                 Text(verbatim: "Kitaplık metinlerinde eş ve zıtlar otomatik işaretlenir; arada yanlış bir işaret görebilirsin.")
+                    .sonuParcasi()
             }
         }
         .font(b.punto(12.5))
@@ -569,6 +578,7 @@ private struct KendiSonu: View {
         }
         .frame(minHeight: 40)
         .sonuKutusu(b, dolgu: b.kutu, yan: 16, dikey: 10, cizgili: false)
+        .sonuParcasi()
     }
 
     @ViewBuilder

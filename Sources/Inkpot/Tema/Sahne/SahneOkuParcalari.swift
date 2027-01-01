@@ -139,7 +139,6 @@ private struct SahneSirasi: View {
                     .foregroundStyle(Tema.Renk.ikincil)
             }
         }
-        .monospacedDigit()
         .frame(width: cap, height: cap)
         .accessibilityHidden(true)
     }
@@ -347,7 +346,6 @@ private struct SahneYerEtiketi: View {
             if o.toplam > 1 {
                 Text(verbatim: "Sayfa \(o.sayfa + 1) / \(o.toplam)")
                     .font(Tema.yazi(.onest, 13, [.wght: 500]))
-                    .monospacedDigit()
                     .foregroundStyle(Tema.Renk.zeminIkincil)
                     .fixedSize()
             }
@@ -361,7 +359,6 @@ private struct SahneYerEtiketi: View {
     private func yuzde(_ y: Int) -> some View {
         let sayi = Text(verbatim: "%\(y)").font(Tema.yazi(.onest, 15, [.wght: 700]))
         return Text("· \(sayi) anlıyorsun")
-            .monospacedDigit()
             .fixedSize()
             .contentTransition(.numericText(value: Double(y)))
             .help(yuzdeIpucu)
@@ -510,7 +507,6 @@ struct SahneSayfaPaneli: View {
         HStack(spacing: 10) {
             Text("Sayfa \(o.sayfa + 1) / \(o.toplam)")
                 .font(Tema.yazi(.onest, 13, [.wght: 500]))
-                .monospacedDigit()
                 .foregroundStyle(Tema.Renk.ikincil)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)

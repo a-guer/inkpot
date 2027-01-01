@@ -1,5 +1,17 @@
 # Inkpot sürüm notları
 
+## 0.5.1
+
+**Düzeltmeler:** görünüşte küçük kusurlar.
+
+- **Metnin sonu:** Pul, Akşam ve Afiş'te sayfanın altında yarım kesilmiş başlık, soru ya da kutu görünmez; Afiş'te kayan
+  metin üstte de yumuşak biter.
+- **Kelime kartı:** Pul ve Açık kitap'ta eş ve zıt simgesi kelimelerinin yanında durur.
+- **Hazır kitaplık:** kapaktaki kelimeler kendi renginin dışına taşmaz, iki yan aynı sayıda satıra bölünür. Uzun başlıklar
+  kartlarda ve son açtıklarında daha az kesilir; üstüne gelince tamamı görünür.
+- **Yol:** "Kaldığın yer" satırında metnin Türkçe adı kesilmez, alta iner.
+- **Sahne:** sayılarda 1'in iki yanı açık kalmaz.
+
 ## 0.5.0
 
 **Yol:** Oku'nun yanında yeni bölüm. Hazır İngilizce metinler kolaydan zora dizilir; okuduğun her metnin lambası

@@ -182,6 +182,7 @@ extension MetninSonuBicimi {
     /// Camın içinde açık tonlu, kenarsız kutular; doğru yanıt pencere ışığında yanar.
     static var aksam: MetninSonuBicimi {
         var b = MetninSonuBicimi()
+        b.satirSonu = 16
         b.enGenis = 760
         b.kose = 20
         b.kutu = AksamTon.kutu

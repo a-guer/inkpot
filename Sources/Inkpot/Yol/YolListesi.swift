@@ -302,7 +302,7 @@ private struct YolSatirGorunumu: View {
         return "\(r.t), \(r.tt). \(hali)\(r.s) \(r.w) sözcük\(r.eski ? ", eski metin" : "")\(yuzde.map { ", \(YolMetni.anliyorsun($0))" } ?? "")"
     }
 
-    /// Satırın boyu sabittir: başlık iki satıra taşarsa özete bir satır az kalır.
+    /// Satırın boyu sabittir: başlık ya da kaldığın metnin adı iki satıra taşarsa özete bir satır az kalır.
     private var yazi: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -315,13 +315,12 @@ private struct YolSatirGorunumu: View {
                 if let yuzde {
                     Text(verbatim: "%\(yuzde)")
                         .font(Tema.Yazi.arayuz(13, .semibold))
-                        .monospacedDigit()
                         .foregroundStyle(IkizGecesi.baglanti)
                         .help(Text(verbatim: YolMetni.anliyorsun(yuzde)))
                 }
             }
             .layoutPriority(1)
-            HStack(spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 if burada {
                     Text("Kaldığın yer")
                         .font(Tema.Yazi.arayuz(11, .bold))
@@ -334,7 +333,8 @@ private struct YolSatirGorunumu: View {
                 Text(verbatim: r.tt)
                     .font(Tema.Yazi.arayuz(13))
                     .foregroundStyle(Tema.Renk.sabit(0xDCD8EA))
-                    .lineLimit(1)
+                    // Yanında rozet varken ad alta iner, kesilmez.
+                    .lineLimit(burada ? 2 : 1)
             }
             .padding(.top, 1)
             .layoutPriority(1)
@@ -347,7 +347,6 @@ private struct YolSatirGorunumu: View {
             HStack(spacing: 10) {
                 Text(verbatim: "\(r.w) sözcük\(r.eski ? " · eski" : "")")
                     .font(Tema.Yazi.arayuz(12))
-                    .monospacedDigit()
                     .foregroundStyle(IkizGecesi.soluk)
                     .fixedSize()
                 CiftOrnekleri(r.k)

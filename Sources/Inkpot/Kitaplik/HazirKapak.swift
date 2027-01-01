@@ -38,7 +38,7 @@ struct HazirKapak: View {
                 zeminRengi(y.yuz)
                 if y.yuz == .ikiDaire { KapakSekli(yuz: y.yuz, ikinci: false).fill(bir) }
                 KapakSekli(yuz: y.yuz, ikinci: true).fill(iki)
-                ForEach(Array(zip(sozcukler, y.yerler).enumerated()), id: \.offset) { _, s in
+                ForEach(Array(zip(y.yazilar, y.yerler).enumerated()), id: \.offset) { _, s in
                     sozcuk(s.0, CGFloat(y.punto))
                         .frame(width: s.1.width, height: s.1.height)
                         .offset(x: s.1.minX, y: s.1.minY)
@@ -65,7 +65,7 @@ struct HazirKapak: View {
             .tracking(-0.01 * boy)
             .foregroundStyle(yazi)
             .multilineTextAlignment(.center)
-            .lineLimit(s.contains(" ") ? 2 : 1)
+            .lineLimit(s.contains("\n") ? 2 : 1)
             // Ölçü ile çizim arasındaki küçük fark için; asıl boyu `KapakYerlesimi` seçer.
             .minimumScaleFactor(0.7)
     }
@@ -92,8 +92,7 @@ private struct KapakSekli: Shape {
         case .ufuk:
             return daire(w * (0.5 - 0.95), h * 0.52, w * 1.9)
         case .ikiDaire:
-            let cap = w * 0.62
-            return daire(ikinci ? w * 1.07 - cap : w * -0.07, (h - cap) / 2, cap)
+            return Path(ellipseIn: KapakYuzu.daireler(r)[ikinci ? 1 : 0])
         case .tek:
             let cap = w * 0.76
             return daire((w - cap) / 2, h / 2 - cap * 0.34, cap)

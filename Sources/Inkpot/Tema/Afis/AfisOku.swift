@@ -90,6 +90,7 @@ private struct AfisMetinSutunu: View {
                 AfisSayfa(o: o, en: y.sutun.width)
                     .overlay(alignment: .bottom) { OkuDevami() }
             }
+            .okuUstSolmasi()
             .frame(width: y.metin.width, height: max(boy - seritPayi, 0))
             .offset(y: ust)
             OkuSeridi(o: o)
@@ -172,6 +173,7 @@ extension MetninSonuBicimi {
     /// Kalın mürekkep çizgisi, köşesiz bloklar, kalın kenarlı sıradaki metin.
     static var afis: MetninSonuBicimi {
         var b = MetninSonuBicimi()
+        b.satirSonu = 14
         b.ayrac = .cizgi(Tema.Renk.murekkep, 2)
         b.ustPay = 26
         b.altPay = 14

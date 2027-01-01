@@ -74,7 +74,6 @@ struct CiftlerGorunumu: View {
         }
         let adet = Text(verbatim: sayi.map { "\(binlik($0)) \(f.wrappedValue == CiftSuzgeci() ? "eş ve zıt çift" : "çift bulundu")" } ?? "")
             .font(Tema.Yazi.arayuz(13))
-            .monospacedDigit()
             .foregroundStyle(IkizGecesi.ikincil)
             .fixedSize()
         ViewThatFits(in: .horizontal) {

@@ -35,6 +35,7 @@ struct AlistirmaGorunumu: View {
                     .tracking(bicim.baslikAraligi * bicim.baslik)
                     .foregroundStyle(Tema.Renk.murekkep)
                     .accessibilityAddTraits(.isHeader)
+                    .sonuParcasi()
                 VStack(alignment: .leading, spacing: 26) {
                     ForEach(sorular) { s in
                         Soru(soru: s, secim: secimler[s.no], bicim: bicim) { sec(s.no, $0) }
@@ -61,6 +62,7 @@ private struct Soru: View {
         let sonuc = secim.map { Alistirma.denetle(soru, yanit: $0) }
         VStack(alignment: .leading, spacing: 11) {
             SoruMetni(soru: soru, dolu: sonuc != nil, cizgi: bicim.dogru)
+                .sonuParcasi()
             SarmaDuzeni(yatay: 8, dikey: 8) {
                 ForEach(Array(soru.secenekler.enumerated()), id: \.offset) { i, s in
                     Button { if secim == nil { sec(s) } } label: { Text(verbatim: s) }
@@ -76,6 +78,7 @@ private struct Soru: View {
                         }
                         .accessibilityLabel(Text(verbatim: hal(s) == .dogru ? "\(s), doğru yanıt" : s))
                         .accessibilityAddTraits(s == secim ? .isSelected : [])
+                        .sonuParcasi()
                 }
             }
             .environment(\.locale, ingilizceYerel)
@@ -85,6 +88,7 @@ private struct Soru: View {
                     .lineSpacing(3)
                     .foregroundStyle(Tema.Renk.ikincil)
                     .fixedSize(horizontal: false, vertical: true)
+                    .sonuParcasi()
                     .transition(hareketiAzalt ? .opacity : .opacity.combined(with: .offset(y: 6)))
             }
         }

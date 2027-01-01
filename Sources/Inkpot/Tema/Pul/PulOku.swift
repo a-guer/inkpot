@@ -77,8 +77,6 @@ struct PulSayfaOlcusu: Equatable {
 private struct PulSayfasi: View {
     let o: OkuBaglami
     let olcu: PulSayfaOlcusu
-    /// Metin yukarı kaydı: başlığın altında solma ancak o zaman görünür, baştayken ilk satırın resmini soldurmasın.
-    @State private var kaydi = false
 
     init(o: OkuBaglami, olcu: PulSayfaOlcusu) {
         self.o = o
@@ -100,12 +98,7 @@ private struct PulSayfasi: View {
                 .padding(.horizontal, olcu.yan)
                 .overlay(alignment: .bottom) { OkuDevami() }
             }
-            .onScrollGeometryChange(for: Bool.self) { g in
-                g.contentOffset.y + g.contentInsets.top > 2
-            } action: { _, yeni in
-                kaydi = yeni
-            }
-            .overlay(alignment: .top) { ustSolma }
+            .okuUstSolmasi()
             // Kısa metnin altındaki boşluk da kâğıttır (sözcükler kendi tıklamalarını önce alır).
             .okuBosTiklama(o)
             PulSayfaAyagi(o: o, dar: olcu.dar)
@@ -141,18 +134,6 @@ private struct PulSayfasi: View {
                               satirSonu: 14)
     }
 
-    /// Kayan metin başlığın altında sert kesilmesin; baştayken görünmez. Başlığa değen ilk 9 pt düz kâğıttır: yarım harf
-    /// başlığa yapışmaz.
-    private var ustSolma: some View {
-        LinearGradient(stops: [.init(color: Tema.Renk.sayfa, location: 0), .init(color: Tema.Renk.sayfa, location: 0.3),
-                               .init(color: Tema.Renk.sayfa.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
-            .frame(height: 30)
-            .opacity(kaydi ? 1 : 0)
-            .animation(Tema.Hareket.solma, value: kaydi)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-
     /// Sayfanın üst payında: solda "Kolay metin" çipi, sağda durum şeridi. Metni itmezler.
     private var isaretler: some View {
         HStack(alignment: .center, spacing: 8) {
@@ -171,6 +152,7 @@ extension MetninSonuBicimi {
     static var pul: MetninSonuBicimi {
         var b = MetninSonuBicimi()
         b.ayrac = .dikis(PulRenk.kagitDikisi)
+        b.satirSonu = 14
         b.aralik = 22
         b.altPay = 14
         b.kose = 12

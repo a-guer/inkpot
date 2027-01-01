@@ -192,7 +192,6 @@ private struct SahneOrtaOneri: View {
                 .padding(.top, 10 * olcek)
             bilgi
                 .sahneYazisi(satirBoyu, 400)
-                .monospacedDigit()
                 .foregroundStyle(Tema.Renk.murekkep)
                 .lineLimit(2)
                 .padding(.top, 10 * olcek)
@@ -363,7 +362,6 @@ private struct SahneOrtaKitap: View {
         VStack(spacing: 2) {
             bilgiMetni
                 .sahneYazisi(satirBoyu, 400)
-                .monospacedDigit()
                 .lineLimit(2)
             if let not = oge.yuzdeNotu, oge.yuzde != nil {
                 Text(verbatim: not)
@@ -411,7 +409,6 @@ private struct SahneYanYerlesimi<Resim: View, Bilgi: View>: View {
             Spacer(minLength: 0)
             bilgi
                 .sahneYazisi(max((15 * olcek).rounded(), 12), 400)
-                .monospacedDigit()
                 .foregroundStyle(Tema.Renk.murekkep)
                 .lineLimit(1)
         }

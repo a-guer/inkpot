@@ -255,6 +255,12 @@ ikiz_cekimleri() {
     [ "$e" = yuruyus-cift ] && ek=(--yuruyus-cevap)
     cek "$on$e" "$e" ornek ${tema[@]+"${tema[@]}"} --pencere 1440x900 ${ek[@]+"${ek[@]}"}
   done
+  # Sayfa ve kart büyük pencerede; EKRAN_TEMA boşken yukarıdaki kabul görüntülerindedir.
+  if [ -n "${EKRAN_TEMA:-}" ]; then
+    cek oku-genis oku ornek --pencere 1440x900
+    cek kart-genis kart ornek --pencere 1440x900
+    [ "$t" = aksam ] || cek oku-genis-koyu oku ornek --pencere 1440x900 --koyu
+  fi
   for e in yol kitaplik-hazir oku-son kart-cift; do
     cek "$on$e-dar" "$e" ornek ${tema[@]+"${tema[@]}"} --pencere 900x600
   done

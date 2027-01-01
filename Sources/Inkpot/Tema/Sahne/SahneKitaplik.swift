@@ -278,7 +278,6 @@ private struct SahneListeSatiri: View {
                 if let bilgi {
                     Text(verbatim: bilgi)
                         .font(Tema.yazi(.onest, 13, [.wght: 500]))
-                        .monospacedDigit()
                         .foregroundStyle(Tema.Renk.ikincil)
                 }
             }

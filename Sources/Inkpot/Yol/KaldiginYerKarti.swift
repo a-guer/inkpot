@@ -94,7 +94,6 @@ struct KaldiginYerKarti: View {
     private func bilgi(_ r: YolSatiri) -> some View {
         let sayi = HStack(spacing: 12) {
             Text(verbatim: "\(r.w) sözcük")
-                .monospacedDigit()
                 .foregroundStyle(IkizGecesi.ikincil)
             if let y = hal.yuzdeler?[r.id] {
                 Text(verbatim: YolMetni.anliyorsun(y))

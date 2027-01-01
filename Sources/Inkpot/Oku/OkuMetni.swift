@@ -302,17 +302,63 @@ private struct OkuAkisi: View {
 
 extension View {
     /// Görünümün altı, kaydırma görünümünün alt kenarının `pay` üstüne inmişse görünmez (`OkuMetniBicimi.satirSonu`).
-    /// Yalnız çizimi etkiler; kaydırdıkça yerleşim değişmez.
+    /// Yalnız çizimi etkiler; kaydırdıkça yerleşim değişmez. `ilk`: `satirSaydamligi`.
     @ViewBuilder
-    func bitenSatir(_ pay: CGFloat?) -> some View {
+    func bitenSatir(_ pay: CGFloat?, ilk: CGFloat = .infinity) -> some View {
         if let pay {
             visualEffect { icerik, yer in
-                let kalan = yer.bounds(of: .scrollView).map { $0.maxY - yer.size.height - pay } ?? 0
-                return icerik.opacity(Double(min(max((kalan + 6) / 6, 0), 1)))
+                icerik.opacity(yer.bounds(of: .scrollView).map {
+                    satirSaydamligi(gorunenAlt: $0.maxY, boy: yer.size.height, pay: pay, ilk: ilk)
+                } ?? 1)
             }
         } else {
             self
         }
+    }
+
+    /// Metin sonunun bir parçası (başlık, soru, seçenek, kutu): metnin satırları gibi, altta yarım görünmez. Payı
+    /// `MetninSonuBicimi.satirSonu` verir; verilmeyen biçimde etkisizdir.
+    func sonuParcasi(ilk: CGFloat = .infinity) -> some View { modifier(SonuParcasi(ilk: ilk)) }
+
+    /// Kayan metin üstte sert kesilmesin: sayfanın renginde solma, yalnız kaydırılınca görünür ki baştayken ilk satırın
+    /// resmini soldurmasın. Kenara değen ilk 9 pt düz kâğıttır: yarım harf üstündekine yapışmaz. `OkuKaydirma`ya uygulanır.
+    func okuUstSolmasi() -> some View { modifier(OkuUstSolmasi()) }
+}
+
+extension EnvironmentValues {
+    @Entry var sonuSatirPayi: CGFloat? = nil
+}
+
+extension View {
+    func sonuSatirPayi(_ pay: CGFloat?) -> some View { environment(\.sonuSatirPayi, pay) }
+}
+
+private struct SonuParcasi: ViewModifier {
+    let ilk: CGFloat
+    @Environment(\.sonuSatirPayi) private var pay
+
+    func body(content: Content) -> some View { content.bitenSatir(pay, ilk: ilk) }
+}
+
+private struct OkuUstSolmasi: ViewModifier {
+    @State private var kaydi = false
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Bool.self) { g in
+                g.contentOffset.y + g.contentInsets.top > 2
+            } action: { _, yeni in
+                kaydi = yeni
+            }
+            .overlay(alignment: .top) {
+                LinearGradient(stops: [.init(color: Tema.Renk.sayfa, location: 0), .init(color: Tema.Renk.sayfa, location: 0.3),
+                                       .init(color: Tema.Renk.sayfa.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 30)
+                    .opacity(kaydi ? 1 : 0)
+                    .animation(Tema.Hareket.solma, value: kaydi)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
     }
 }
 

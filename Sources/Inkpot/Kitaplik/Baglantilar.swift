@@ -54,7 +54,7 @@ struct Baglantilar: View {
     }
 
     private var bilgi: some View {
-        let sayi = Text(verbatim: bulunan.map { "\(binlik($0.count)) okuma, başka sitelerde" } ?? "").monospacedDigit()
+        let sayi = Text(verbatim: bulunan.map { "\(binlik($0.count)) okuma, başka sitelerde" } ?? "")
         let not = Text(verbatim: k.baglantiKapali ? "Buraya getir: örnek kitaplıkta kapalı"
                                                   : "Buraya getirdiğin sayfa Metinlerin’e eklenir.")
         return ViewThatFits(in: .horizontal) {

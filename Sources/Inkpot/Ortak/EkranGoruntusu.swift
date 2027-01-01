@@ -17,8 +17,9 @@ enum EkranGoruntusu {
         NSApplication.shared.activate()
         // Gerçek imleç pencerenin üstünde kalmasın: cam düğmeler fareye doğru esner (üstüne gelme
         // durumu) ve görüntüye karışır. İmleç sol kenara alınır: ekrandan taşan pencerede sağ kenar Yol'un listesine düşer.
+        // Boyu verilmeyen pencere yalnız yanlardan taşar: imleç altına, Dock'un hizasına iner.
         if let ekran = NSScreen.main?.frame {
-            CGWarpMouseCursorPosition(CGPoint(x: 1, y: ekran.height / 2))
+            CGWarpMouseCursorPosition(CGPoint(x: 1, y: Baslatma.simdiki.pencere == nil ? ekran.height - 2 : ekran.height / 2))
         }
         durum.bolum = .kitaplik
         // Örnek verinin en yeni metni (sayfa çözümü ve resimlerle); kolay durumlarında kolay sürümlü ders

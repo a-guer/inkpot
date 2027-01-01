@@ -114,7 +114,7 @@ struct HazirKitaplik: View {
             s = "\(binlik(bulunan.count)) metin"
             if !bulunan.isEmpty, suzgec.sira == .uygun, k.biliniyor { s += ", çoğunu anlayacakların önce" }
         }
-        return Text(verbatim: s).monospacedDigit().lineLimit(1)
+        return Text(verbatim: s).lineLimit(1)
     }
 
     @ViewBuilder private var oranDaveti: some View {

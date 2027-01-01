@@ -10,7 +10,7 @@ struct SonActiklarin: View {
 
     /// Listenin başından kaçı gösterilebilir.
     static let enFazla = 6
-    private static let kartBoyu: CGFloat = 66
+    private static let kartBoyu: CGFloat = 70
     private static let aralik: CGFloat = 14
 
     var body: some View {
@@ -41,21 +41,23 @@ struct SonActiklarin: View {
         let kimlik = m.ikizId ?? ""
         let okundu = okunanlar.contains(kimlik)
         let yer = Self.yer(m, okundu: okundu)
+        // Afiş'in yazısı geniştir.
+        let punto: CGFloat = TemaDeposu.ortak.secili == .afis ? 13.5 : 15
         return Button { ac(kimlik) } label: {
             HStack(spacing: 11) {
                 YolLambasi(yanik: okundu, boy: 26)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: m.baslik)
-                        .font(Tema.Yazi.baslik(15, agirlik: 600))
+                        .font(Tema.Yazi.baslik(punto, agirlik: 600))
                         .foregroundStyle(Tema.Renk.murekkep)
-                        .truncationMode(.tail)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
                         .environment(\.locale, ingilizceYerel)
                     Text(verbatim: yer)
                         .font(Tema.Yazi.arayuz(12.5))
-                        .monospacedDigit()
                         .foregroundStyle(Tema.Renk.soluk)
+                        .lineLimit(1)
                 }
-                .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 CizgiSimge(.sag, 14, kalinlik: 2.3)
                     .foregroundStyle(Tema.Renk.soluk)
@@ -65,6 +67,7 @@ struct SonActiklarin: View {
             .frame(height: Self.kartBoyu)
         }
         .buttonStyle(SonMetinBicimi())
+        .help(m.baslik)
         .accessibilityLabel(Text(verbatim: "\(m.baslik), \(yer)"))
     }
 

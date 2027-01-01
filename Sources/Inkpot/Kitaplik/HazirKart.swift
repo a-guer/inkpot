@@ -15,6 +15,8 @@ struct HazirKart: View {
     let ac: () -> Void
 
     private var pul: Bool { TemaDeposu.ortak.secili == .pul }
+    /// Afiş'in yazısı geniştir, satırları sıktır: uzun başlık üçüncü satıra sığar.
+    private var baslikSatiri: Int { TemaDeposu.ortak.secili == .afis ? 3 : 2 }
 
     var body: some View {
         let pul = self.pul
@@ -26,7 +28,7 @@ struct HazirKart: View {
                     .font(Tema.Yazi.baslik(16.5, agirlik: pul ? 700 : 650))
                     .tracking(pul ? -0.25 : 0)
                     .foregroundStyle(Tema.Renk.murekkep)
-                    .lineLimit(2)
+                    .lineLimit(baslikSatiri)
                     .multilineTextAlignment(.leading)
                     .environment(\.locale, ingilizceYerel)
                     .padding(.top, pul ? 10 : 11)
@@ -47,7 +49,7 @@ struct HazirKart: View {
             .frame(height: Self.boy)
         }
         .buttonStyle(RafKartiBicimi(pul: pul))
-        .help(r.t.count > 44 ? r.t : (okundu ? "Okudun" : ""))
+        .help(okundu ? "\(r.t) · Okudun" : r.t)
         .accessibilityLabel(Text(verbatim: etiket))
         .accessibilityValue(Text(verbatim: aciliyor ? "açılıyor" : ""))
     }
@@ -99,7 +101,6 @@ struct HazirKart: View {
                     .foregroundStyle(pul ? PulHazirKapagi.yuzde : Tema.Renk.murekkep)
             }
         }
-        .monospacedDigit()
         .lineLimit(1)
         .frame(height: 18)
     }

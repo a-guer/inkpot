@@ -87,7 +87,6 @@ struct AmberRozet: View {
     var body: some View {
         Text(verbatim: "\(sayi)")
             .font(Tema.Yazi.arayuz(12, .semibold))
-            .monospacedDigit()
             .foregroundStyle(Self.yazi)
             .contentTransition(.numericText(value: Double(sayi)))
             .padding(.horizontal, 8)

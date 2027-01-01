@@ -125,7 +125,8 @@ struct KartCiftBolumu: View {
     }
 }
 
-/// Bir yanın satırı: simge, sözcükler ve Türkçeleri; sığmayan alta iner.
+/// Bir yanın satırı: simge, sözcükler ve Türkçeleri; sığmayan alta iner. Ortalı satırda simge ilk sözcüğün yanında kalır,
+/// sola yaslıda sütunun başında durur.
 private struct CiftSatiri: View {
     let sozler: [String]
     let simge: String
@@ -137,13 +138,9 @@ private struct CiftSatiri: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: b.simgeArasi) {
-            Text(verbatim: simge)
-                .font(b.simge)
-                .foregroundStyle(b.simgeRengi)
-                .frame(width: b.simgeEni, height: b.sozBoyu)
-                .help(ad)
-                .accessibilityHidden(true)
+            if !b.ortali { isaret }
             SarmaDuzeni(yatay: 7, dikey: 7, ortala: b.ortali) {
+                if b.ortali { isaret }
                 ForEach(Array(sozler.enumerated()), id: \.offset) { _, s in
                     Button { ac(s) } label: { Text(verbatim: s) }
                         .buttonStyle(KartCiftSozu(yan: yan, b: b))
@@ -162,6 +159,15 @@ private struct CiftSatiri: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: ad))
+    }
+
+    private var isaret: some View {
+        Text(verbatim: simge)
+            .font(b.simge)
+            .foregroundStyle(b.simgeRengi)
+            .frame(width: b.simgeEni, height: b.sozBoyu)
+            .help(ad)
+            .accessibilityHidden(true)
     }
 }
 
