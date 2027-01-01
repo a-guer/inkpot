@@ -245,6 +245,8 @@ enum AksamFircasi {
             ctx.fill(Path(baca), with: boya(AksamBoya.cati))
         case .duz(let kornis, let ustKat):
             ctx.fill(Path(ustKat), with: boya(renk))
+            // Yarı saydam kornişin altı duvar: yoksa arkadaki fener içinden görünür.
+            ctx.fill(Path(kornis), with: boya(renk))
             ctx.fill(Path(kornis), with: boya(AksamBoya.krem, 0.9))
         }
     }

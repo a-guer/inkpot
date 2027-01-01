@@ -97,6 +97,8 @@ public struct KasabaDuzeni: Sendable {
     static let tekneGovdeYuksekligi = 0.31
     static let sahneGenisligi = 1190.0
     static let sahneYuksekligi = 900.0
+    /// Sıra binasının (ev, vitrin, köşe) yüksekliği, `k = 1`.
+    static let binaBoyu = 280.0
 
     /// Bir sıradaki bina: ev/vitrin ya da köşe.
     private struct SiraBinasi: Sendable {
@@ -293,7 +295,7 @@ public struct KasabaDuzeni: Sendable {
     /// Sıra binası: solda ev, sağda (aynalı) vitrin.
     private func ev(_ kelime: KasabaKelimesi, _ tur: KasabaOgesiTuru, d: Double, sag: Bool, _ o: Olcek) -> KasabaOgesi {
         let k = pow(Self.perspektif, d)
-        let h = o.sy * 280 * k
+        let h = o.sy * Self.binaBoyu * k
         let g = 0.58 * h
         let kenar = o.sx * (14 + 581 * (1 - k))
         let x = sag ? o.W - kenar - g : kenar
@@ -307,7 +309,7 @@ public struct KasabaDuzeni: Sendable {
     /// geniş); resmi evinki kadar, binanın ortasında ve evdeki yükseklikte.
     private func kose(_ kelime: KasabaKelimesi, d: Double, sag: Bool, _ o: Olcek) -> KasabaOgesi {
         let k = pow(Self.perspektif, d)
-        let h = o.sy * 280 * k
+        let h = o.sy * Self.binaBoyu * k
         let g = 0.8 * h
         let kenar = o.sx * (14 + 581 * (1 - k))
         let x = sag ? o.W - kenar - g : kenar
@@ -416,6 +418,9 @@ extension KasabaDuzeni {
     public static func liman(genislik: Double, yukseklik: Double) -> KasabaLimani {
         KasabaLimani(genislik: genislik, yukseklik: yukseklik)
     }
+
+    /// En öndeki evin ve vitrinin (`k = 1`) çatısının üst kenarı; kabuğun sağ kenardaki sekmeleri bunun üstünde biter.
+    public static func onCatiUstu(yukseklik: Double) -> Double { yukseklik / sahneYuksekligi * (470 + 380 - binaBoyu) }
 
     /// Pazar iskelesinin derinlik aralığı: ilk tezgâh sırasının 0,75 önünden son sıranın 0,6 ardına.
     /// Tekneler ve binalar hep önündedir (pazar onların bitiminden 1,5 sonra başlar). Tezgâh yoksa nil.

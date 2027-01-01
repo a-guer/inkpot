@@ -78,6 +78,7 @@ import Testing
         #expect(o.sagSira && o.tur == .vitrin)
         #expect(yakin(o.x + o.genislik, 1176))
         #expect(yakin(o.y, 570))
+        #expect(yakin(o.y, KasabaDuzeni.onCatiUstu(yukseklik: Self.H)))
         #expect(yakin(o.resimMerkezX, 1094.8))
         #expect(yakin(o.resimMerkezY, 672.2))
     }

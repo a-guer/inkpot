@@ -357,7 +357,10 @@ private struct AfisBosAfis: View {
     /// Metinler yüklenirken yazı yok: kitaplığın boş olduğu henüz belli değil.
     let yazili: Bool
 
-    private var punto: CGFloat { min(max((boyut.width - 60) / 6.4, 34), 72).rounded() }
+    private static let satirlar = ["Rafların", "seni bekliyor"]
+    private var punto: CGFloat {
+        afisBosPuntosu(genislik: boyut.width, satirEnleri: Self.satirlar.map { AfisYazi.devEni($0) })
+    }
 
     var body: some View {
         let renk = AfisRenkleri.kutu(0)
@@ -376,9 +379,10 @@ private struct AfisBosAfis: View {
     }
 
     private var yazi: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let punto = self.punto
+        return VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(["Rafların", "seni bekliyor"], id: \.self) { satir in
+                ForEach(Self.satirlar, id: \.self) { satir in
                     Text(verbatim: satir)
                         .font(AfisYazi.dev(punto))
                         .tracking(AfisYazi.devAralik * punto)

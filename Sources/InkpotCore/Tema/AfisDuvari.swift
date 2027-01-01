@@ -214,6 +214,16 @@ private func sonrakiBlok(_ g: CGFloat, _ ekran: CGFloat, _ adet: Int, _ j: Int) 
     return (enIyi, boy)
 }
 
+// MARK: - Boş duvar
+
+/// Boş Kitaplık'ın sağındaki afişin dev yazısının puntosu: en uzun satır, iki yanda 30 pt payla `genislik`e sığar; en çok
+/// 72. `satirEnleri`: satırların 1 puntodaki eni. Geçersiz ya da 120'den küçük genişlik 120 sayılır.
+public func afisBosPuntosu(genislik: CGFloat, satirEnleri: [CGFloat]) -> CGFloat {
+    let em = satirEnleri.filter { $0.isFinite && $0 > 0 }.max() ?? 1
+    // 1 pt: ölçü ile çizim arasındaki fark satırı taşırmasın.
+    return max(min(72, ((afisOlcusu(genislik, enAz: 120) - 61) / em).rounded(.down)), 1)
+}
+
 // MARK: - Kutunun içi
 
 /// Bir metin kutusunun içi; kutunun kendi koordinatında, pt.

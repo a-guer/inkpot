@@ -54,4 +54,22 @@ import Testing
             }
         }
     }
+
+    /// Kasaba'da sekmeler pencerenin sağ kenarındadır: beşincisi alçak pencerede en öndeki vitrinin çatısına biniyordu.
+    @Test func kitapSekmeleriOndekiVitrineInmez() throws {
+        for g in [CGFloat(900), 1080, 1280, 1440, 2560] {
+            for y in stride(from: CGFloat(600), through: 1440, by: 13) {
+                let d = KitapDuzeni(pencere: CGSize(width: g, height: y), sekmeSayisi: Self.bolum, seciliSekme: 2)
+                let cati = CGFloat(KasabaDuzeni.onCatiUstu(yukseklik: Double(y)))
+                #expect(try #require(d.sekmeler.last).gorunen.maxY + 6 <= cati, "\(g)×\(y)")
+                #expect(d.sekmeler.allSatisfy { $0.gorunen.height >= 44 }, "\(g)×\(y)")
+                for (a, c) in zip(d.sekmeler, d.sekmeler.dropFirst()) {
+                    #expect(c.gorunen.minY - a.gorunen.maxY >= 6, "\(g)×\(y)")
+                }
+            }
+        }
+        // Yer varken taslağın aralığı durur.
+        let taslak = KitapDuzeni(pencere: Self.taslak, sekmeSayisi: Self.bolum)
+        #expect(taslak.sekmeler.map(\.cizim.minY) == [120, 186, 252, 318, 384])
+    }
 }

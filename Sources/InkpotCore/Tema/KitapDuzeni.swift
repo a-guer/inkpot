@@ -80,7 +80,7 @@ public struct KitapDuzeni: Equatable, Sendable {
 
     /// - Parameters:
     ///   - pencere: içerik alanının boyu (pt).
-    ///   - sekmeSayisi: 0 ve altı sekmesiz; sayfaya sığmayacak kadar çok sekme alçalır.
+    ///   - sekmeSayisi: 0 ve altı sekmesiz; sayfaya ya da Kasaba'nın ön vitrininin üstüne sığmayan sekmeler alçalır.
     ///   - seciliSekme: daha uzun çizilen sekmenin sırası; nil ya da aralık dışıysa hiçbiri.
     public init(pencere: CGSize, sekmeSayisi: Int = 4, seciliSekme: Int? = nil) {
         func kenar(_ x: CGFloat) -> CGFloat { x.isFinite ? min(max(x, 360), 100_000) : 360 }
@@ -111,10 +111,19 @@ public struct KitapDuzeni: Equatable, Sendable {
         // Sekmeler sayfanın kenarından çıkar; pencerenin kenarına 8 pt kalır.
         let sagKenar = sol.minX + kitapGen
         let uzun = min(72, gen - sagKenar - 8), n = max(0, sekmeSayisi)
-        let adim = min(66, (y - 66) / CGFloat(max(n, 1)))
+        let ilk = sol.minY + 56
+        var adim = min(66, (y - 66) / CGFloat(max(n, 1))), boy = adim * 52 / 66
+        // Kasaba'da sekmeler en öndeki vitrinin üstünde biter: alçak pencerede sıkışırlar (en az 44 boy, 6 ara; o da
+        // sığmazsa sıkışmazlar). Her bölümde aynı yerdedirler ki bölüm değişince kaymasınlar.
+        let yer = CGFloat(KasabaDuzeni.onCatiUstu(yukseklik: Double(yuk))) - 6 - ilk, aralik = CGFloat(n - 1)
+        if n > 1, aralik * adim + boy > yer {
+            let b = max(44, (yer * 52 / (66 * CGFloat(n) - 14)).rounded(.down)), a = ((yer - b) / aralik).rounded(.down)
+            if a >= b + 6 { (adim, boy) = (min(adim, a), min(boy, b)) }
+        }
+        let sekmeAdimi = adim, sekmeBoyu = boy
         sekmeler = (0..<n).map { i in
-            let cizim = CGRect(x: sagKenar, y: sol.minY + 56 + CGFloat(i) * adim,
-                               width: i == seciliSekme ? uzun : uzun - 14, height: adim * 52 / 66)
+            let cizim = CGRect(x: sagKenar, y: ilk + CGFloat(i) * sekmeAdimi,
+                               width: i == seciliSekme ? uzun : uzun - 14, height: sekmeBoyu)
             return KitapSekmesi(cizim: cizim, gorunen: CGRect(x: cizim.minX + 6, y: cizim.minY,
                                                               width: cizim.width - 6, height: cizim.height))
         }

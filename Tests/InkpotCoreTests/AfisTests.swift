@@ -415,6 +415,19 @@ private let bozukOlculer: [CGSize] = [
         }
     }
 
+    /// Boş Kitaplık'ın afişi: "seni bekliyor" 7,24 em'dir; 1280 pt pencerede 523 pt'lik kutudan taşıp kesiliyordu.
+    @Test func bosAfisinYazisiKutuyaSigar() {
+        let enler: [CGFloat] = [4.55, 7.24]
+        #expect(afisBosPuntosu(genislik: 523, satirEnleri: enler) == 63)
+        #expect(afisBosPuntosu(genislik: 593, satirEnleri: enler) == 72)
+        for g in stride(from: CGFloat(300), through: 1400, by: 7) {
+            let p = afisBosPuntosu(genislik: g, satirEnleri: enler)
+            #expect(p <= 72 && p * 7.24 <= g - 60, "\(g)")
+        }
+        #expect(afisBosPuntosu(genislik: 0, satirEnleri: enler) > 0)
+        #expect(afisBosPuntosu(genislik: .nan, satirEnleri: []) > 0)
+    }
+
     @Test func bosDuvarYalnizGetirKutusudur() {
         let d = afisDuvari(genislik: 1348, ekranYuksekligi: 900, metinSayisi: 0)
         #expect(d.kutular.isEmpty && d.getir == CGRect(x: 0, y: 0, width: 1348, height: 900) && d.yukseklik == 900)
